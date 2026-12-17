@@ -1338,6 +1338,11 @@ SKINS.push(
  {n:'Candy Pop',p:1600,weapon:'Shotgun',pal:[[1,.45,.7],[.4,.85,1],[1,.95,.4]],gloss:.8},{n:'Thunder Run',p:2500,weapon:'LMG',pal:[[.15,.2,.3],[.95,.85,.1],[.05,.07,.1]],gloss:.8},
  {n:'Glacier',p:2000,weapon:'P90',pal:[[.7,.9,1],[.3,.6,.9],[1,1,1]],gloss:.9},{n:'Hellfire',p:3100,anim:1,pal:[[1,.3,.05]],gloss:1,weapon:'Auto Sniper'});
 {const PATS={'Dune Camo':'camo','Arctic Ops':'camo','Crimson Web':'web','Deep Ocean':'wave','Jade Fang':'stripe','Midnight Chrome':'fade','Solar Flare':'flame','Voltage Guard':'grid','Frostline':'web','Neon Circuit':'grid','Ember Serpent':'flame','Blood Moon':'flame','Gold Rush':'hex','Cherry Blossom':'dots','Dragon Scale':'hex','Nebula Drift':'fade','Bone Yard':'camo','Obsidian Gold':'stripe','Candy Cane':'stripe','Toxic Waste':'web','Sakura Pistol':'dots','Volt Strike':'stripe','Cyber Samurai':'grid','Void Walker':'fade','Gilded Throne':'hex','Candy Pop':'dots','Thunder Run':'stripe','Glacier':'camo'};for(const q of SKINS)if(PATS[q.n]&&!q.kb)q.pat=PATS[q.n]}
+
+{const CS0=SKINS.length;const WL=[['Glock',500],['USP',500],['Deagle',700],['Revolver',700],['MP5',500],['P90',500],['Uzi',500],['Shotgun',500],['AK-47',700],['M4',700],['SG 556',700],['G3A3',700],['Scout',1000],['AWP',1000],['Auto Sniper',1000],['LMG',700]];
+ for(const [w,p] of WL){SKINS.push({n:'Printline '+w,p,weapon:w,pat:'grid',pal:[[.95,.95,.97],[.07,.07,.09],[.88,.72,.3]],gloss:.95});SKINS.push({n:'Orbital '+w,p,weapon:w,pat:'stripe',pal:[[.96,.96,.98],[.96,.46,.08],[.14,.14,.17]],gloss:.9});SKINS.push({n:'Redline '+w,p,weapon:w,pat:'stripe',pal:[[.85,.05,.08],[.08,.08,.1],[.95,.95,.95]],gloss:.85});SKINS.push({n:'Frostbite '+w,p,weapon:w,pat:'hex',pal:[[.75,.92,1],[.25,.55,.85],[.95,.98,1]],gloss:.95});SKINS.push({n:'Hyperbeam '+w,p,weapon:w,pat:'wave',pal:[[.95,.2,.6],[.2,.4,.98],[.2,.95,.8]],gloss:.9})}
+ SKINS.push({n:'Printline Karambit',p:1000,weapon:'Knife',kb:1,pal:[[.95,.95,.97],[.07,.07,.09],[.88,.72,.3]],gloss:.95},{n:'Orbital Karambit',p:1000,weapon:'Knife',kb:1,pal:[[.96,.96,.98],[.96,.46,.08],[.14,.14,.17]],gloss:.95});
+ SKINS.push({n:'Golden Wyrm',p:1000,weapon:'AWP',pat:'hex',pal:[[.95,.75,.2],[.45,.28,.05],[.12,.08,.02]],gloss:1.1},{n:'Emerald Drake',p:1000,weapon:'AWP',pat:'hex',pal:[[.1,.7,.35],[.04,.25,.12],[.85,.75,.3]],gloss:1.1},{n:'Ashen Dragon',p:1000,weapon:'Scout',pat:'hex',pal:[[.75,.2,.1],[.2,.06,.04],[.95,.7,.2]],gloss:1},{n:'Ivory Wyrm',p:1000,weapon:'AK-47',pat:'hex',pal:[[.95,.92,.82],[.7,.55,.2],[.2,.15,.1]],gloss:1.1},{n:'Inferno Drake',p:1000,weapon:'M4',pat:'flame',pal:[[1,.35,.05],[.6,.05,.02],[1,.8,.2]],gloss:1.1},{n:'Street Tag',p:700,weapon:'AK-47',pat:'dots',pal:[[.95,.3,.6],[.2,.85,.9],[.95,.9,.2],[.15,.15,.2]],gloss:.5},{n:'Jungle Rot',p:500,weapon:'M4',pat:'camo',pal:[[.2,.38,.15],[.1,.2,.08],[.4,.45,.2]],gloss:.05},{n:'Neon Beast',p:1000,weapon:'M4',pat:'wave',pal:[[.95,.15,.45],[.2,.9,.4],[.15,.3,.95]],gloss:.9},{n:'Graffiti Jam',p:700,weapon:'SG 556',pat:'dots',pal:[[.95,.5,.1],[.3,.8,.95],[.9,.2,.5],[.1,.1,.12]],gloss:.5},{n:'Karambit Gamma',p:1000,weapon:'Knife',kb:1,pal:[[.1,.75,.5],[.05,.3,.35],[.3,.95,.7]],gloss:.9},{n:'Karambit Graffiti',p:700,weapon:'Knife',kb:1,pal:[[.95,.3,.6],[.2,.85,.9],[.95,.9,.2]],gloss:.6});for(let q=CS0;q<SKINS.length;q++)SKINS[q].case=1}
 const SKIN_BASE=SKINS.length;
 const CUSTOM=(()=>{try{return JSON.parse(localStorage.getItem('hs_custom')||'[]')}catch(e){return[]}})();
 for(const c of CUSTOM)SKINS.push(Object.assign({p:0,cus:1,gloss:.8},c));
@@ -1471,7 +1476,7 @@ function renderSkins(){renderCharacterSkins();const el=$('skins');if(!el)return;
  const gs=$('skgun');if(gs){gs.innerHTML=W.map((w,i)=>(['Minigun','Plasma Rifle','Rocket Launcher','Double Barrel'].includes(W[i][0]))?'':`<button data-g="${i}" class="${i==skSel?'on':''}" title="${w[0]}"><img src="${ICON[i]}"><span>${w[0]}</span></button>`).join('');
   gs.querySelectorAll('button').forEach(b=>b.onclick=()=>{skSel=+b.dataset.g;renderSkins()})}
  el.innerHTML='';const cur=eqMap[skSel]||0;
- SKINS.forEach((s,i)=>{if(s.cus||s.weapon&&s.weapon!==W[skSel][0])return;const own=ownedSk.includes(i),eq=cur==i,locked=!!s.weapon&&s.weapon!=W[skSel][0],d=document.createElement('div');d.className='sk'+(eq?' eq':'')+(locked?' no':'');
+ SKINS.forEach((s,i)=>{if(s.cus||s.weapon&&s.weapon!==W[skSel][0]||s.case&&!ownedSk.includes(i))return;const own=ownedSk.includes(i),eq=cur==i,locked=!!s.weapon&&s.weapon!=W[skSel][0],d=document.createElement('div');d.className='sk'+(eq?' eq':'')+(locked?' no':'');
   d.innerHTML=`<div class="pv">${s.model?`<model-viewer class="skin-model-preview" src="${s.model}" loading="lazy" camera-controls disable-zoom orientation="0deg 0deg 90deg" camera-orbit="0deg 72deg 105%" field-of-view="32deg" camera-target="auto auto auto" shadow-intensity=".7" exposure="1.1" interaction-prompt="none" alt="${s.n} model preview"></model-viewer>`:`<img src="${skPrev(skSel,i)}" alt="${s.n} skin preview">`}</div><b>${s.n}${s.weapon?' · '+s.weapon+' exclusive':''}</b><button>${locked?(s.weapon.toUpperCase()+' ONLY'):eq?'EQUIPPED':own?'EQUIP ON '+W[skSel][0].toUpperCase():'BUY $'+s.p}</button>`;
   d.querySelector('button').onclick=()=>{if(locked){d.classList.add('no');setTimeout(()=>d.classList.remove('no'),400);return}if(own)eqMap[skSel]=i;else if(wallet>=s.p){wallet-=s.p;ownedSk.push(i);eqMap[skSel]=i}else{d.classList.add('no');setTimeout(()=>d.classList.remove('no'),400);return}saveAll();renderSkins();updWal()};
   el.appendChild(d)});updWal();if(window.renderMySkins)renderMySkins()}
@@ -1795,6 +1800,57 @@ body[data-lobby="1"] #pf{display:none!important}
 const TEAMW={T:['Glock','AK-47','Uzi','Revolver','SG 556'],CT:['USP','M4','MP5','Auto Sniper','G3A3']};
 {const b2=buy;buy=function(id){if(typeof id=='number'&&id>=0&&W[id]&&!(typeof dm!='undefined'&&dm)){const n=W[id][0];for(const t of['T','CT'])if(TEAMW[t].includes(n)&&me.team!==t){say(n+' is only for '+t+' team');try{snd(120,.15,.2,'square')}catch(e){}return}}return b2.apply(this,arguments)}}
 {const nr=newRound;newRound=function(){const r=nr.apply(this,arguments);try{if(!(typeof dm!='undefined'&&dm)){if(me.team==='CT'){armor=Math.max(armor,100);hasKit=true}if(round<=1)say(me.team==='CT'?'CT perk: free armor + defuse kit. CT-only: USP, M4, G3A3, MP5, Auto Sniper':'T perk: +6% move speed. T-only: Glock, AK-47, SG 556, Uzi, Revolver')}}catch(e){}return r}}
+
+</script>
+<script>
+
+(function(){
+const COST=1000;
+const tier=s=>s.kb&&s.p>=2000||s.p>=2400?3:s.p>=1000?2:s.p>=700?1:0;
+const TN=['COMMON','RARE','LEGENDARY','COVERT'],TC=['#4b69ff','#8847ff','#d32ce6','#eb4b4b'];
+if(window.HS_DEV_BUILD){ownedSk=SKINS.map((_,i)=>i).filter(i=>!SKINS[i].del);}
+const pool=()=>{const o=[[],[],[],[]];SKINS.forEach((s,i)=>{if(s.case&&!s.del)o[tier(s)].push(i)});return o};
+const roll=()=>{const P=pool(),r=Math.random();const t=r<.012?3:r<.07?2:r<.28?1:0;let a=P[t];if(!a.length)a=P[0];return a[Math.random()*a.length|0]};
+const gunOf=s=>{const k=s.weapon?widx(s.weapon):widx('AK-47');return k<0?widx('AK-47'):k};
+const col=s=>{const c=(s.pal&&s.pal[0])||[.7,.7,.75];return`rgb(${c.map(v=>Math.round(Math.min(1,v)*255)).join(',')})`};
+let busy=false;
+function open(){
+ if(document.getElementById('csBox'))return;
+ const m=document.createElement('div');m.id='csBox';m.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;background:#0a0e16;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:auto;white-space:normal;color:#fff;font-family:system-ui,sans-serif';
+ m.innerHTML='<div style="position:relative;pointer-events:auto;white-space:normal;font-size:26px;font-weight:800;letter-spacing:3px;margin-bottom:6px">📦 HOP CASE</div><div style="position:relative;pointer-events:auto;white-space:normal;opacity:.7;margin-bottom:14px">'+(window.HS_DEV_BUILD?'DEV: free, you own everything':'$'+COST+' per open')+' · case-exclusive skins · knives are the rarest</div><div id="csWin" style="position:relative;pointer-events:auto;overflow:hidden;width:min(900px,92vw);height:150px;border:2px solid #333;background:#0b0f18"><div id="csStrip" style="position:absolute;left:0;top:0;height:100%;display:flex;pointer-events:auto;white-space:nowrap"></div><div style="position:absolute;left:50%;top:0;width:3px;height:100%;background:#ffd24a;pointer-events:none"></div></div><div id="csRes" style="position:relative;pointer-events:auto;white-space:normal;min-height:210px;margin-top:14px;text-align:center"></div><div style="position:relative;pointer-events:auto;white-space:normal;display:flex;gap:12px;margin-top:8px"><button id="csGo" style="padding:12px 26px;font-size:16px;font-weight:700;cursor:pointer;background:#ffb300;color:#111;text-shadow:none;border:0;border-radius:6px">OPEN CASE'+(window.HS_DEV_BUILD?'':' · $'+COST)+'</button><button id="csX" style="padding:12px 22px;font-size:16px;cursor:pointer;border:1px solid #555;background:#1a2030;color:#fff;border-radius:6px">CLOSE</button></div>';
+ document.body.appendChild(m);
+ const strip=m.querySelector('#csStrip'),res=m.querySelector('#csRes');
+ const card=i=>{const s=SKINS[i],t=tier(s);return`<div style="position:relative;pointer-events:none;white-space:normal;flex:0 0 130px;width:130px;height:150px;box-sizing:border-box;border-bottom:5px solid ${TC[t]};background:linear-gradient(${col(s)},#10141c 85%);display:flex;align-items:flex-end;justify-content:center;text-align:center;font-size:12px;font-weight:700;padding:6px;text-shadow:0 1px 3px #000">${s.n}</div>`};
+ const fill=win=>{const a=[];for(let k=0;k<60;k++)a.push(k==48?win:roll());strip.style.transition='none';strip.style.transform='translateX(0)';strip.innerHTML=a.map(card).join('');return a};
+ fill(roll());
+ m.querySelector('#csX').onclick=()=>{if(!busy){m.remove();if(typeof renderSkins=='function')renderSkins()}};
+ m.querySelector('#csGo').onclick=()=>{
+  if(busy)return;
+  if(wallet<COST){res.innerHTML='<b style="color:#f66">Not enough money - win matches to earn $'+COST+'</b>';return}
+  busy=true;wallet-=COST;saveAll();updWal();res.innerHTML='';
+  const win=roll();fill(win);
+  const w=m.querySelector('#csWin').clientWidth;void strip.offsetWidth;
+  const off=48*130+65+(Math.random()*80-40)-w/2;
+  strip.style.transition='transform 5.2s cubic-bezier(.08,.6,.12,1)';strip.style.transform='translateX(-'+off+'px)';
+  let n=0;const tk=setInterval(()=>{try{snd(900+(n++%4)*60,.03,.1,'square')}catch(e){}},170);
+  setTimeout(()=>{clearInterval(tk);const s=SKINS[win],t=tier(s);let note;
+   if(ownedSk.includes(win)){const back=s.p;if(!window.HS_DEV_BUILD)wallet+=back;note=window.HS_DEV_BUILD?'Already owned (DEV owns all)':'Duplicate - refunded $'+back}
+   else{ownedSk.push(win);note='NEW! Find it in Skins'}
+   if(s.weapon){eqMap[gunOf(s)]=win}
+   saveAll();updWal();
+   let img='';try{img=`<img src="${skPrev(gunOf(s),win)}" style="width:260px;height:130px;object-fit:contain;pointer-events:none">`}catch(e){}
+   res.innerHTML=`<div style="position:relative;pointer-events:none;white-space:normal;color:${TC[t]};font-weight:800;letter-spacing:2px">${TN[t]}</div>${img}<div style="position:relative;pointer-events:none;white-space:normal;font-size:20px;font-weight:800">${s.n}</div><div style="position:relative;pointer-events:none;white-space:normal;opacity:.75">${note}${s.weapon?' - equipped on '+s.weapon:''}</div>`;
+   busy=false;try{snd(1400,.2,.2,'triangle')}catch(e){}},5400);
+ };
+}
+function mount(){
+ const h=document.getElementById('skwal');if(!h||!h.parentNode||document.getElementById('csBtn'))return;
+ const b=document.createElement('button');b.id='csBtn';b.textContent='📦 OPEN CASE'+(window.HS_DEV_BUILD?'':' · $'+COST);b.style.cssText='margin-left:14px;padding:6px 14px;font-weight:800;cursor:pointer;background:#ffb300;color:#111;text-shadow:none;border:0;border-radius:6px;pointer-events:auto;position:relative';
+ b.onclick=open;h.parentNode.appendChild(b);
+}
+mount();window.hsOpenCase=open;
+if(typeof renderSkins=='function')renderSkins();
+})();
 
 </script>
 <script>
