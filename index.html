@@ -1151,7 +1151,7 @@ document.querySelectorAll('.side small').forEach(()=>{});
 </style>
 <script>
 // ============ v12: grenades, ragdolls, CS2-style buy menu, skins, new sound engine ============
-const LSget=k=>{try{return localStorage.getItem(k)}catch(e){return null}},LSset=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const LSK=k=>window.HS_DEV_BUILD&&/^hs_(wallet|owned2|skins2|char_owned|char)$/.test(k)?'dv_'+k:k;const LSget=k=>{try{return localStorage.getItem(LSK(k))}catch(e){return null}},LSset=(k,v)=>{try{localStorage.setItem(LSK(k),v)}catch(e){}};
 const widx=n=>W.findIndex(w=>w[0]==n);
 const fires=[],rags=[],drops=[],medkits=[];let flashT=0,flashMax=1,medkitTimer=4;
 
@@ -1408,7 +1408,7 @@ function drawDecalR(i,sk,o,r,at,k){const src=sk.imgR||sk.img;if(!src)return;cons
   part(o,r,[at[0]+(x+.0002)*k,at[1]+(g.b[1]-(ry+.5)*g.ch)*k,at[2]+(g.b[2]-(cx+.5)*g.cw)*k],[.0012*k,g.ch*k*.94,g.cw*k*.94],[src[j]/255,src[j+1]/255,src[j+2]/255],0,CUBE,0,.5)}}
 function skinColor(c,n,sk,q){if(sk.cus)return cusColor(c,n,sk,q);if(sk.model)return c;const lum=c[0]*.3+c[1]*.59+c[2]*.11;if(lum<.12&&!sk.rwb)return c;
  const RWB=[[.9,.05,.08],[.96,.96,.96],[.06,.06,.06]],col=sk.rwb?(()=>{const t=((performance.now()/450+n*.37)%3+3)%3,i=t|0,f=t-i,A=RWB[i],B2=RWB[(i+1)%3];return[A[0]+(B2[0]-A[0])*f,A[1]+(B2[1]-A[1])*f,A[2]+(B2[2]-A[2])*f]})():sk.anim?hsl((performance.now()/18+n*37)%360):sk.pal[(n*7+((c[0]*13)|0))%sk.pal.length],m=sk.rwb?1:.78+lum*.5;return[col[0]*m,col[1]*m,col[2]*m]}
-let wallet=+(LSget('hs_wallet')||0),ownedSk=[0],eqMap={},skSel=widx('AK-47');
+let wallet=(()=>{const v=+(LSget('hs_wallet')||0);if(!isFinite(v)){['hs_wallet','hs_owned2','hs_skins2','hs_char_owned','hs_char'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});return 0}return Math.max(0,v)})(),ownedSk=[0],eqMap={},skSel=widx('AK-47');
 try{ownedSk=JSON.parse(LSget('hs_owned2')||'[0]')}catch(e){}try{eqMap=JSON.parse(LSget('hs_skins2')||'{}')}catch(e){}if(!ownedSk.includes(0))ownedSk.push(0);
 let charOwned=[0],charPreviewSelection=0;
 try{charOwned=JSON.parse(LSget('hs_char_owned')||'[0]')}catch(e){}

@@ -1151,7 +1151,7 @@ document.querySelectorAll('.side small').forEach(()=>{});
 </style>
 <script>
 // ============ v12: grenades, ragdolls, CS2-style buy menu, skins, new sound engine ============
-const LSget=k=>{try{return localStorage.getItem(k)}catch(e){return null}},LSset=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const LSK=k=>window.HS_DEV_BUILD&&/^hs_(wallet|owned2|skins2|char_owned|char)$/.test(k)?'dv_'+k:k;const LSget=k=>{try{return localStorage.getItem(LSK(k))}catch(e){return null}},LSset=(k,v)=>{try{localStorage.setItem(LSK(k),v)}catch(e){}};
 const widx=n=>W.findIndex(w=>w[0]==n);
 const fires=[],rags=[],drops=[],medkits=[];let flashT=0,flashMax=1,medkitTimer=4;
 
