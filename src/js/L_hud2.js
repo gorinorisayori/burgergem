@@ -4,7 +4,7 @@
  const f0=frame;frame=function(now){f0(now);if(!started||!window.v12)return;
   const hp=Math.max(0,Math.ceil(me.hp)),ar=Math.ceil(armor),a=hp+'_'+ar+'_'+helmet;
   if(a!=k1){k1=a;hp2.innerHTML=`<div class="st">${shield}${ar}<div class="bar"><i style="width:${ar}%;background:#8cc8ff"></i></div></div><div class="st hp" style="color:${hp<30?'#ff8a8a':'#fff'}">${hp}<div class="bar"><i style="width:${hp}%;background:${hp<30?'#ff5a5a':'#8fe28a'}"></i></div></div>`}
-  const w=W[me.w],clip=me.w?(reload>0?'--':ammo[me.w]):'∞',b=clip+'_'+me.w+'_'+res[me.w];
-  if(b!=k2){k2=b;am2.innerHTML=`<small>${w[0].toUpperCase()}</small><b>${clip}</b>${me.w?`<em>/ ${res[me.w]}</em>`:''}`}
+  const w=W[me.w],clip=me.w?(reload>0?'--':ammo[me.w]):'∞',b=clip+'_'+me.w+'_'+res[me.w]+'_'+fireMode(me.w);
+  if(b!=k2){k2=b;am2.innerHTML=`<small>${w[0].toUpperCase()}</small><b>${clip}</b>${me.w?`<em>/ ${res[me.w]}</em><i class="fm">${'<s></s>'.repeat({semi:1,burst:3,auto:4}[fireMode(me.w)])} ${fireMode(me.w).toUpperCase()}${MODES(me.w).length>1?'<u>V</u>':''}</i>`:''}`}
   const own2=[...own].sort((x,y)=>slotOf(x)-slotOf(y)),c=own2.join()+'_'+me.w+'_'+nades+flashes+molos+smk;
   if(c!=k3){k3=c;sl2.innerHTML=own2.map(i=>`<div class="s${i==me.w?' on':''}"><i>${slotOf(i)+1}</i><img src="${ICON[i]}"><span>${W[i][0]}</span></div>`).join('')+(nades+flashes+molos+smk?`<div class="gr">${flashes?`<span><img src="${EQI.fl}">${flashes}</span>`:''}${nades?`<span><img src="${EQI.he}">${nades}</span>`:''}${molos?`<span><img src="${EQI.mo}">${molos}</span>`:''}${smk?`<span><img src="${EQI.sm}">${smk}</span>`:''}</div>`:'')}}}

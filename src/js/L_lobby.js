@@ -33,7 +33,7 @@
  const bye=()=>{clearPend();hsQuitMatch();hsFoot();/* buttons change now, not after the next (maybe slow) frame */if(!hsRoomJoined)show('home')};leave.onclick=quit.onclick=e=>{e.stopPropagation();bye()};
  again.onclick=e=>{e.stopPropagation();const l=Object.values(pend).map(p=>p.now);for(const k in pend)delete pend[k];menu.dataset.pend='';hsQuitMatch();l.forEach(b=>b.click());go.click()};res.addEventListener('click',clearPend);
  {const f=finishMatch;finishMatch=()=>{f();if(!hsRoomJoined)show('home')}}
- document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement!=cv&&started)show('home')});
+ document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement!=cv&&started&&!window.hsKeepGame)show('home')});
  // ---- the 3D view behind the menu
  const L=window.hsLobbyMan={name:'lobby',x:0,y:0,z:0,yaw:0,pit:0,crouch:0,team:'CT',look:'CT',skin:0,gun:widx('AWP'),show:{pit:.62,yaw:.62,out:.2,up:-.2,at:[0,-.34,.36]}};let spot=null,key='';
  V4.skinOf=(f=>(e,i)=>{if(e!==L)return f(e,i);const k=eqMap[i],s=SKINS[k];return k>0&&ownedSk.includes(k)&&(!s.weapon||s.weapon==W[i][0])?s:null})(V4.skinOf);

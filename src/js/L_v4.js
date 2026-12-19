@@ -74,9 +74,13 @@ const aimSpread=()=>{const x=wx(me.w),sp=Math.hypot(me.vx,me.vz)/(maxSpeed()||6)
 const KICK=1.35; // how hard guns kick, in both physics modes
 const pattern=(w,i)=>{const x=wx(w),a=W[w][6]?Math.min(1,.45+i*.14):1,up=i<10?1:i<16?.28:.06,sd=i<3?.1:Math.sin((i-3)*(.36+w%5*.035)+(w%2?0:3.14))*(i<9?.8:1.35);return[x[16]*a*up*KICK,x[17]*sd*KICK]};
 function hitscan(shooter,eye,d,w,foes,range){const tr=traceShot(eye,d,range||170,PEN[w]||0);let best=tr.stopDist,hit=null;for(const[id,e]of foes){const h=hitBody(eye,d,e);if(h&&h.t<best){const band=tr.bands.find(b=>h.t>=b.t0&&h.t<=b.t1);if(band){best=h.t;hit={id,e,...h,wall:band.mult}}}}return{hit,end:eye.map((v,i)=>v+d[i]*best),bands:tr.bands,dist:best}}
-shoot=(prev=>()=>{const w=W[me.w],x=wx(me.w);if(w[0]=='Rocket Launcher')return prev();if(cool>0||me.dead)return;if(inspectT>0)inspectT=0;if(reload>0)return;if(match&&!dm&&phase=='freeze')return;if(ammo[me.w]<=0){if(mouse&&!w[6])mouse=false;if(res[me.w]>0)startReload();else{snd(1800,.03,.2,'square');cool=.25}return}
+// fire modes: V goes round them, the choice stays with the gun
+const FM={},MODES=i=>i==1?['semi','burst','auto']:W[i]&&W[i][6]?['auto','burst','semi']:['semi'],fireMode=i=>FM[i]||MODES(i)[0];let brst=0,brstW=-1;
+window.hsBurst=()=>{if(me.dead||reload>0||brstW!=me.w)brst=0;return brst>0};
+const nextMode=()=>{const i=me.w,m=MODES(i);if(!i||me.dead||reload>0)return;if(m.length<2)return snd(300,.05,.15,'square');FM[i]=m[(m.indexOf(fireMode(i))+1)%m.length];brst=0;mouse=false;snd(1500,.025,.25,'square');setTimeout(()=>snd(950,.03,.2,'square'),45)};
+shoot=(prev=>()=>{const w=W[me.w],x=wx(me.w),md=fireMode(me.w);if(w[0]=='Rocket Launcher')return prev();if(cool>0||me.dead)return;if(inspectT>0)inspectT=0;if(reload>0)return;if(match&&!dm&&phase=='freeze')return;if(ammo[me.w]<=0){if(mouse&&md!='auto')mouse=false;brst=0;if(res[me.w]>0)startReload();else{snd(1800,.03,.2,'square');cool=.25}return}
  if(me.w==0)return stab(false);
- ammo[me.w]--;cool=Math.max(cool,-.03)+w[2];kick=1;flash=.05;shots++;cycT=0;shotSound(me.w,.6);if(!w[6])mouse=false;
+ ammo[me.w]--;if(md=='burst'){if(brst<=0||brstW!=me.w){brst=3;brstW=me.w}brst--}cool=Math.max(cool,-.03)+(md=='burst'?brst>0?Math.min(.06,w[2]):.38:md=='auto'&&me.w==1?.1:w[2]);kick=1;flash=.05;shots++;cycT=0;shotSound(me.w,.6);if(md!='auto')mouse=false;
  const eye=[me.x,me.y+1.6-me.crouch*.65,me.z],foes=Object.entries(others).filter(([,e])=>!e.dead&&!(match&&e.team==me.team)),sp=aimSpread(),dmg={},a0=Math.random()*6.283,r0=Math.sqrt(Math.random())*Math.max(0,sp-x[11]*.75);headHit=false;
  for(let p=0;p<w[7];p++){const a=Math.random()*6.283,r=Math.random()*x[11]*.75,yaw=me.yaw+punch.y+Math.cos(a0)*r0+Math.cos(a)*r,pit=me.pit+punch.x+Math.sin(a0)*r0+Math.sin(a)*r,d=[-Math.sin(yaw)*Math.cos(pit),Math.sin(pit),-Math.cos(yaw)*Math.cos(pit)],h=hitscan(me,eye,d,me.w,foes);
   if(h.hit){const q=h.hit,n=w[1]*q.mult*q.wall*falloff(me.w,q.t),o=dmg[q.id]||(dmg[q.id]={n:0,head:false,legs:true});o.n+=n;if(q.part=='head'){o.head=true;headHit=true}if(q.part!='legs')o.legs=false}
@@ -85,7 +89,7 @@ shoot=(prev=>()=>{const w=W[me.w],x=wx(me.w);if(w[0]=='Rocket Launcher')return p
  const[u,s]=pattern(me.w,recI++);punch.x+=u*(scope?.75:1)*(1-me.crouch*.15);punch.y+=s*(scope?.75:1);firePen=Math.min(firePen+x[14],x[14]*4+.02);lastShot=performance.now()/1000})(shoot);
 function stab(heavy){swing=0;swingHeavy=heavy;swingAlt^=1;kick=.4;cool=heavy?1:.5;swingSnd();const eye=[me.x,me.y+1.6-me.crouch*.65,me.z],foes=Object.entries(others).filter(([,e])=>!e.dead&&!(match&&e.team==me.team));
  for(const a of[0,-.14,.14,-.28,.28]){const y=me.yaw+a,p=me.pit,d=[-Math.sin(y)*Math.cos(p),Math.sin(p),-Math.cos(y)*Math.cos(p)],h=hitscan(me,eye,d,0,foes,heavy?1.5:2);if(h.hit){const e=h.hit.e,back=-Math.sin(e.yaw||0)*-Math.sin(me.yaw)+Math.cos(e.yaw||0)*Math.cos(me.yaw)>.45,n=heavy?(back?180:65):(back?90:34);headHit=false;window.hsLegs=false;stabSnd();tracers.push([eye,h.end,-1,1,[]]);hurtEnemy(h.hit.id,e.bot?armourCut(n,0,'chest',e.ar>0,false):n);return}if(a==0&&h.dist<1.6)sndBand(3200,3,.05,.3)}}
-addEventListener('mousedown',e=>{if(e.button==2&&active()&&me.w==0&&!me.dead&&cool<=0&&!(match&&!dm&&phase=='freeze'))stab(true)});
+addEventListener('mousedown',e=>{if(!buying&&e.button==2&&active()&&me.w==0&&!me.dead&&cool<=0&&!(match&&!dm&&phase=='freeze'))stab(true)});
 startReload=function(){const i=me.w,w=W[i];if(!w||!Number.isFinite(w[3])||ammo[i]>=w[3]||reload>0||res[i]<=0)return;reloadEmpty=ammo[i]<=0;reload=w[4];scope=false;inspectT=0;try{reloadSnd(w[4])}catch(e){}};
 window.hsReloadDone=()=>{const i=me.w,n=Math.min(W[i][3]-ammo[i],res[i]);ammo[i]+=n;res[i]-=n};
 {const p0=pick;pick=i=>{const was=me.w;p0(i);if(me.w!=was){drawT=1;rackOK=true;cool=Math.max(cool,.55);firePen=0;recI=0;punch.x*=.3;punch.y*=.3;swing=9;cycT=9}}}
@@ -97,7 +101,11 @@ const popSmoke=(x,y,z)=>{smokes.push({x,y:Math.max(0,y-.1),z,r:3.6,t:18,age:0});
 {const i0=ignite;ignite=(x,y,z)=>{if(smokes.some(s=>Math.hypot(s.x-x,s.z-z)<s.r+1))return snd(1200,.4,.3);i0(x,y,z)}}
 const smoked=(x0,y0,z0,x1,y1,z1)=>smokes.some(s=>{if(s.age<.4||s.t<1)return false;const dx=x1-x0,dy=y1-y0,dz=z1-z0,cy=s.y+1.4,t=Math.max(0,Math.min(1,((s.x-x0)*dx+(cy-y0)*dy+(s.z-z0)*dz)/(dx*dx+dy*dy+dz*dz||1)));return Math.hypot(x0+dx*t-s.x,(y0+dy*t-cy)*1.2,z0+dz*t-s.z)<s.r*.8});
 sees=(s0=>(e,t)=>s0(e,t)&&!(smokes.length&&smoked(e.x,1.6,e.z,t.x,(t.y||0)+1.2,t.z)))(sees);
-addEventListener('keydown',e=>{if(buying||e.repeat||!started)return;if(e.code=='Digit7'||e.code=='KeyX')throwNade('sm')});
+// the buy list is used with the mouse: B frees it, B or Esc takes it back
+{let was=false,letGo=false;window.hsFreed=()=>{if(buying||letGo){letGo=false;if(!buying&&started&&!free)lockMouse();return true}return false};
+ frame=(f=>now=>{f(now);if(buying!=was){was=buying;mouse=false;if(!started||free)return;if(buying){if(document.pointerLockElement){letGo=true;document.exitPointerLock()}}else if($('menu').style.display=='none')lockMouse()}})(frame);
+ $('buy').addEventListener('mousedown',e=>{const it=e.target.closest&&e.target.closest('.it');if(e.button||!it||!buying)return;const L=it.parentNode,c=[...$('buy').querySelectorAll('.list')].indexOf(L),k=[...L.children].indexOf(it),q=shopF(SHOP[c][1])[k];if(q)buy(q[0])})}
+addEventListener('keydown',e=>{if(buying||e.repeat||!started)return;if(e.code=='KeyV')nextMode();if(e.code=='Digit7'||e.code=='KeyX')throwNade('sm')});
 buy=(b0=>id=>{if(id!='sm'){const had=typeof id=='number'&&own.has(id);b0(id);if(typeof id=='number'&&!had&&own.has(id))res[id]=wx(id)[8];return}if(me.dead||smk||money<300||match&&!dm&&phase=='live'&&clock<95)return snd(120,.15,.2,'square');smk++;money-=300;snd(660,.1,.2,'triangle')})(buy);
 loadout=(l0=>()=>{l0();smk=0;refill()})(loadout);
 
