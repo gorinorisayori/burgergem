@@ -8,13 +8,13 @@ for(const n of ORDER){const src=n=='hub'?fs.readFileSync('hub.js','utf8'):fs.rea
 const css=fs.readFileSync(S+'css/app.css','utf8')+fs.readFileSync(S+'css/frost.css','utf8');fs.writeFileSync(H+'app.css',css);hash.update(css);
 for(const f of fs.readdirSync(S+'img'))fs.copyFileSync(S+'img/'+f,H+'img/'+f);for(const f of fs.readdirSync(S+'assets'))if(/\.glb$/.test(f)){fs.copyFileSync(S+'assets/'+f,H+'glb/'+f);hash.update(fs.readFileSync(S+'assets/'+f))}
 for(const f of fs.readdirSync(S+'assets/tex'))if(/\.webp$/.test(f)){fs.copyFileSync(S+'assets/tex/'+f,H+'tex/'+f);hash.update(fs.readFileSync(S+'assets/tex/'+f))}
-fs.mkdirSync(H+'snd',{recursive:true});for(const f of fs.readdirSync(S+'assets/snd')){fs.copyFileSync(S+'assets/snd/'+f,H+'snd/'+f);hash.update(fs.readFileSync(S+'assets/snd/'+f))}
+for(const d of['font','snd'])fs.mkdirSync(H+d,{recursive:true});for(const f of fs.readdirSync(S+'assets/font')){fs.copyFileSync(S+'assets/font/'+f,H+'font/'+f);hash.update(fs.readFileSync(S+'assets/font/'+f))}for(const f of fs.readdirSync(S+'assets/snd')){fs.copyFileSync(S+'assets/snd/'+f,H+'snd/'+f);hash.update(fs.readFileSync(S+'assets/snd/'+f))}
 const boot=fs.readFileSync(S+'boot.js','utf8').replace('__ORDER__',JSON.stringify(ORDER));hash.update(boot);const v=hash.digest('hex').slice(0,10);fs.writeFileSync(H+'boot.js',boot);
 const body=fs.readFileSync(S+'body.html','utf8');
 // the owner page is DEV plus owner powers on the feedback board; its random name is the only thing protecting it
 const IDF='tools/owner-id.txt';if(!fs.existsSync(IDF))fs.writeFileSync(IDF,crypto.randomBytes(9).toString('hex'));const OID=fs.readFileSync(IDF,'utf8').trim();
 for(const[f,dev,own]of[['dev.html',true],['index.html',false],[`owner-${OID}.html`,true,1]]){const T=own?'HOP STRIKE OWNER v4':dev?'HOP STRIKE DEV v4':'HOP STRIKE v4';fs.writeFileSync(`${OUT}/${f}`,`<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${dev?'Hop Strike DEV v4':'Hop Strike v4'}</title><link rel="icon" href="data:,"><link rel="stylesheet" href="hs/app.css?v=${v}">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${dev?'Hop Strike DEV v4':'Hop Strike v4'}</title><link rel="icon" href="data:,">${[500,600,700].map(w=>`<link rel="preload" as="font" type="font/woff2" href="hs/font/hs-${w}.woff2" crossorigin>`).join('')}<link rel="stylesheet" href="hs/app.css?v=${v}">
 <script>window.HS_DEV_BUILD=${dev};window.HS_BUILD='${v}'${own?`;window.HS_OWNER='${OID}'`:''}</script>${own?'<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">':''}</head><body>
 ${body.replaceAll('HOP STRIKE DEV v3',T)}
 ${loadScreen()}

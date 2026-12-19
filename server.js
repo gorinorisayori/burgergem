@@ -1,7 +1,7 @@
 // Hop Strike game server: static files + WebSocket relay, no dependencies.  node server.js  (PORT env var, default 8000)
 const HsHub=require('./hub.js'),feedback=require('./feedback.js');
 const http=require('http'),zlib=require('zlib'),fs=require('fs'),path=require('path'),crypto=require('crypto');
-const hub=new HsHub(),ROOT=__dirname,TYPES={'.html':'text/html;charset=utf-8','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.webp':'image/webp','.glb':'model/gltf-binary'};
+const hub=new HsHub(),ROOT=__dirname,TYPES={'.html':'text/html;charset=utf-8','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.webp':'image/webp','.woff2':'font/woff2','.glb':'model/gltf-binary'};
 // Only the game itself is public, never the source, tests or server files next to it.
 const PUBLIC=/^\/(index\.html|dev\.html|owner-[a-z0-9]{12,}\.html|hs\/[\w./-]+)$/,ZIP=/\.(html|js|css|json|svg|glb)$/,zipped=new Map();
 const polls=new Map(),CORS={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET,POST,OPTIONS','Access-Control-Allow-Headers':'Content-Type'};

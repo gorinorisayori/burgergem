@@ -4,7 +4,7 @@ const word=(w,x=0)=>{let o='';for(const c of w){o+=`<path transform="translate($
 const svg=(w,cls)=>{const[p,n]=word(w);return`<svg class="${cls}" viewBox="-12 -2 ${n+32} 64"><g transform="translate(18 0) skewX(-18)" fill="none" stroke="currentColor" stroke-width="16" stroke-linejoin="bevel">${p}</g></svg>`};
 const rows=(w,n,cls)=>`<div class="${cls}">${Array(n).fill(svg(w,'')).join('')}</div>`;
 export const loadScreen=()=>`<style>
-#hsload{position:fixed;inset:0;z-index:99999;overflow:hidden;background:#ffab05;color:#0c0805;font:700 14px system-ui,sans-serif;letter-spacing:1px;transition:opacity .3s}
+#hsload{position:fixed;inset:0;z-index:99999;overflow:hidden;background:#ffab05;color:#0c0805;font:700 14px HSSans,system-ui,sans-serif;letter-spacing:1px;transition:opacity .3s}
 #hsload.out{opacity:0;pointer-events:none}#hsload svg{display:block;overflow:visible}#hsload>*{position:absolute}
 #hsload .glow{inset:-20%;background:radial-gradient(closest-side,#f26a0099,#f26a0000);opacity:0;animation:hsGlow 6s infinite}
 #hsload .big{width:150vw;left:-20vw;top:-22vh;color:#1a0d04;opacity:0;animation:hsBig .55s .02s cubic-bezier(.2,.7,.3,1) both}#hsload .big.b{top:62vh;left:-60vw;color:#7c2a08;animation-name:hsBigB}

@@ -4,7 +4,7 @@
  <div class="row"><label>YOUR NAME</label><input type="text" id="s-name" maxlength="14"></div>
  <div class="row"><label>LOBBY NAMES</label><input type="text" class="bn" maxlength="14" placeholder="random"><input type="text" class="bn" maxlength="14" placeholder="random"><input type="text" class="bn" maxlength="14" placeholder="random"><input type="text" class="bn" maxlength="14" placeholder="random"></div>
  <div class="row"><label>YOUR PROFILE PIC</label><span class="pfpv" id="mypfpv"></span><button class="sb" id="pf-up">Upload</button><button class="sb" id="pf-clr">Reset</button><input type="file" id="pf-file" accept="image/*" hidden></div>
- <div class="row"><label>BOT PROFILE PICS</label><span id="bpcount" style="font:12px system-ui;opacity:.8"></span><button class="sb" id="bp-up">Add images</button><button class="sb" id="bp-clr">Clear</button><input type="file" id="bp-file" accept="image/*" multiple hidden></div>
+ <div class="row"><label>BOT PROFILE PICS</label><span id="bpcount" style="font:12px HSSans,system-ui;opacity:.8"></span><button class="sb" id="bp-up">Add images</button><button class="sb" id="bp-clr">Clear</button><input type="file" id="bp-file" accept="image/*" multiple hidden></div>
  <h3>CROSSHAIR</h3>
  <div class="row"><label>STYLE</label><span id="xstyle"><button class="chip on" data-v="dyn">Dynamic</button><button class="chip" data-v="sta">Static</button></span></div>
  <div class="row"><label>COLOR</label><input type="color" id="xc" value="#33ff66"></div>

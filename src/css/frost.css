@@ -1,5 +1,5 @@
 /* Valve-style frosted glass: flat dark panels, thin lines, small corners. Loaded after app.css. */
-:root{--fr:rgba(44,28,18,.44);--fr2:rgba(255,255,255,.07);--ln:rgba(255,255,255,.13);--ac:#ff9d3c;--bl:blur(14px) saturate(1.1);--ui:'Segoe UI',system-ui,sans-serif}
+:root{--fr:rgba(44,28,18,.44);--fr2:rgba(255,255,255,.07);--ln:rgba(255,255,255,.13);--ac:#ff9d3c;--bl:blur(14px) saturate(1.1);--ui:HSSans,'Segoe UI',system-ui,sans-serif}
 body[data-gfx=low]{--bl:none;--fr:rgba(44,28,18,.88)}
 /* while playing, live blur over a moving picture is expensive: only High pays for it */
 body[data-gfx=medium]:not([data-lobby="1"]){--bl:none;--fr:rgba(44,28,18,.74)}
@@ -33,7 +33,7 @@ body[data-gfx=medium]:not([data-lobby="1"]){--bl:none;--fr:rgba(44,28,18,.74)}
 /* keep the score bar clear of the screen edge, and never clip the player pictures */
 #matchbar{top:24px!important}#matchbar #pf{overflow:visible!important;padding:5px 0 2px!important}#matchbar #top{padding:3px 4px 7px!important}
 /* ---------- in-game HUD, CS2 layout: score and players on top, health bottom left, ammo bottom right, kills top right ---------- */
-:root{--hud:'Bahnschrift','Roboto Condensed','DIN Condensed','Arial Narrow',system-ui,sans-serif;--ct:#8fb8f0;--tt:#eac26a}
+:root{--hud:HSSans,'Bahnschrift','Roboto Condensed','DIN Condensed','Arial Narrow',system-ui,sans-serif;--ct:#8fb8f0;--tt:#eac26a}
 #matchbar{top:20px!important;width:auto!important;max-width:98vw;background:none!important;border:0!important;padding:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 #matchbar:not(.dm) #top{display:none!important}#matchbar.dm #top{background:#0009!important;border:0!important;padding:5px 16px!important;width:auto!important;font:600 18px var(--hud)}
 #matchbar #pf{padding:0!important;gap:8px;align-items:flex-start;border-radius:0!important}
