@@ -1,0 +1,6 @@
+// node tools/thumbs.mjs   Takes new pictures of the maps for the menu (build first, then build again)
+import {startServer,startChrome} from'../test/lib.mjs';import sharp from'sharp';
+const s=await startServer('dist'),c=await startChrome();try{const p=await c.page();await p.goto(s.url+'dev.html');await p.until('window.HS_READY',60000);await p.js("document.querySelector('#v3ok')?.click();HS3.setQuality('medium');1");
+for(let m=0;m<8;m++){await p.js(`match=started=false;phase='';document.querySelector('button[data-m="${m}"]').click();$('startSolo').click();1`);await p.until('match&&started');await p.frames(12);
+ const u=await p.js("(()=>{const t=HS3.three(),R=t.R,f=[-Math.sin(me.yaw),-Math.cos(me.yaw)];for(const r of t.rigs.values()){r.rig.root.visible=false;if(r.gun)r.gun.visible=false}t.cam.position.set(me.x,(me.y||0)+2.2,me.z);t.cam.rotation.set(0,0,0);t.cam.lookAt(me.x+f[0]*20,(me.y||0)+4.2,me.z+f[1]*20);t.cam.updateMatrixWorld();R.setRenderTarget(null);R.setScissorTest(false);R.clear();R.render(t.scene,t.cam);return R.domElement.toDataURL('image/png')})()");
+ await sharp(Buffer.from(u.split(',')[1],'base64')).resize(420,540,{fit:'cover'}).flatten({background:'#8fb4dc'}).jpeg({quality:80}).toFile(`src/img/mapimg_${m}.jpg`)}console.log('thumbnails done',p.log)}finally{await c.stop();s.stop()}
