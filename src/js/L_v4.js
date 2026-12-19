@@ -21,7 +21,7 @@ const smokes=[],rnd2=()=>Math.random()-.5;
 EQI.sm=(()=>{const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');x.fillStyle='#ecb548';x.strokeStyle='rgba(0,0,0,.45)';x.lineWidth=3;x.fillRect(100,30,52,76);x.strokeRect(100,30,52,76);x.fillRect(112,16,28,14);x.fillStyle='rgba(0,0,0,.35)';x.fillRect(100,58,52,16);return c.toDataURL()})();
 
 // ---------- movement ----------
-const maxSpeed=()=>{const w=wx(me.w)[10]/250*(me.w?1:1.18);if(csMove())return 6.35*w*(1-me.crouch*.66)*(walkKey?.52:1)*(scope?(SCOPED(me.w)?.5:.72):1)*(1-tagT*.45);return 7.4*w*(me.team==='T'?1.06:1)*(1-me.crouch*.62)*(walkKey?.54:1)*(scope?(SCOPED(me.w)?.55:.72):1)};
+const maxSpeed=()=>{const w=wx(me.w)[10]/250*(me.w?1:1.18);if(csMove())return 7.3*w*(1-me.crouch*.66)*(walkKey?.52:1)*(scope?(SCOPED(me.w)?.5:.72):1)*(1-tagT*.45);return 7.4*w*(me.team==='T'?1.06:1)*(1-me.crouch*.62)*(walkKey?.54:1)*(scope?(SCOPED(me.w)?.55:.72):1)};
 move=function(dt){const wantC=!!(keys.ShiftLeft||keys.ShiftRight||keys.ControlLeft||keys.ControlRight),colH=()=>1.8-me.crouch*.65;walkKey=!!keys.KeyC&&!wantC;
  const c0=me.crouch;let c1=c0+Math.sign((wantC?1:0)-c0)*Math.min(Math.abs((wantC?1:0)-c0),dt*8);
  // ducking in the air pulls the feet up, so crates need a crouch jump like in CS
@@ -71,7 +71,8 @@ damage=(db=>(n,w,head,legs)=>{window.hsHeadIn=!!head;if(w&&csMove())tagT=Math.mi
 // ---------- shooting ----------
 const aimSpread=()=>{const x=wx(me.w),sp=Math.hypot(me.vx,me.vz)/(maxSpeed()||6);let s=x[11]+x[12]*(1-me.crouch*.28);const mv=Math.max(0,Math.min(1,(sp-.34)/.61));s+=x[13]*Math.pow(mv,.25)*(mv>0?Math.max(.35,mv):0)*(1-me.crouch*.3);const cs=csMove();const st=x[12]*(1-me.crouch*.28);s=x[11]*.75+st*.3+(s-x[11]-st)*(cs?.2:.17);if(!me.ground)s+=cs?.01+x[13]*.08:.008+x[13]*.05;s+=firePen*.2;if(SCOPED(me.w)){if(!scope)s+=.035}else if(scope)s*=.6;return s};
 // the same climb-then-sway pattern every time, so it can be learned
-const pattern=(w,i)=>{const x=wx(w),a=W[w][6]?Math.min(1,.45+i*.14):1,up=i<10?1:i<16?.28:.06,sd=i<3?.1:Math.sin((i-3)*(.36+w%5*.035)+(w%2?0:3.14))*(i<9?.8:1.35);return[x[16]*a*up,x[17]*sd]};
+const KICK=1.35; // how hard guns kick, in both physics modes
+const pattern=(w,i)=>{const x=wx(w),a=W[w][6]?Math.min(1,.45+i*.14):1,up=i<10?1:i<16?.28:.06,sd=i<3?.1:Math.sin((i-3)*(.36+w%5*.035)+(w%2?0:3.14))*(i<9?.8:1.35);return[x[16]*a*up*KICK,x[17]*sd*KICK]};
 function hitscan(shooter,eye,d,w,foes,range){const tr=traceShot(eye,d,range||170,PEN[w]||0);let best=tr.stopDist,hit=null;for(const[id,e]of foes){const h=hitBody(eye,d,e);if(h&&h.t<best){const band=tr.bands.find(b=>h.t>=b.t0&&h.t<=b.t1);if(band){best=h.t;hit={id,e,...h,wall:band.mult}}}}return{hit,end:eye.map((v,i)=>v+d[i]*best),bands:tr.bands,dist:best}}
 shoot=(prev=>()=>{const w=W[me.w],x=wx(me.w);if(w[0]=='Rocket Launcher')return prev();if(cool>0||me.dead)return;if(inspectT>0)inspectT=0;if(reload>0)return;if(match&&!dm&&phase=='freeze')return;if(ammo[me.w]<=0){if(mouse&&!w[6])mouse=false;if(res[me.w]>0)startReload();else{snd(1800,.03,.2,'square');cool=.25}return}
  if(me.w==0)return stab(false);
@@ -153,7 +154,7 @@ window.hsRender=(dt,now,spec,sniper,fade)=>{feedFx(now);const eye=1.6-me.crouch*
  V4.chars=Object.values(others);V4.hide=e=>match&&!dm&&e.team!=me.team&&(phase=='freeze'||now<spotGrace)&&Math.hypot(e.x-me.x,e.z-me.z)>16;for(const e of V4.chars)if(e.y<-20)e.y=0;
  V4.sites=match&&!dm||!started;V4.bomb=match&&!dm&&(bomb.on||!bomb.carrier)?{x:bomb.x,z:bomb.z,blink:now%(bomb.on?Math.max(160,clock*18):1000)<90}:null;
  const sp=Math.hypot(me.vx,me.vz);if(me.ground)bobP+=dt*Math.min(sp,8)*1.55;V4.bob=bobP;let dy=prevY-me.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));const a=Math.min(1,dt*11);sX+=(Math.max(-.035,Math.min(.035,-dy*.35))-sX)*a;sY+=(Math.max(-.03,Math.min(.03,(prevP-me.pit)*.3))-sY)*a;prevY=me.yaw;prevP=me.pit;
- V4.vm=sniper||me.dead||!started?null:{w:me.w,skin:curSkin(),stk:STK[W[me.w][0]],ads:me.w?adsLerp:0,reload:reload>0?1-reload/W[me.w][4]:0,inspect:inspectT>0?1-inspectT/INSPECT():0,speed:sp,ground:me.ground,sx:sX,sy:sY,land:landT,crouch:me.crouch,kick,kr:Math.sin(shots*2.7),draw:1-Math.max(0,(drawT-.45)/.55),rack:rackOK?1-drawT:-1,vy:me.ground?0:me.vy,side:(me.vx*Math.cos(me.yaw)-me.vz*Math.sin(me.yaw))/6.35,nade:throwT<.8?{k:throwK,t:throwT}:null,empty:ammo[me.w]===0&&reload<=0,was:reloadEmpty,shots,cycle:cycT/Math.max(.3,W[me.w][2]),swing,heavy:swingHeavy,alt:swingAlt,flash,sil:W[me.w][0]=='USP',ct:(me.look||me.team)=='CT',look:me.skin|0};if(window.hsLobbyView)hsLobbyView(V4,now);
+ V4.vm=sniper||me.dead||!started?null:{w:me.w,skin:curSkin(),stk:STK[W[me.w][0]],ads:me.w?adsLerp:0,reload:reload>0?1-reload/W[me.w][4]:0,inspect:inspectT>0?1-inspectT/INSPECT():0,speed:sp,ground:me.ground,sx:sX,sy:sY,land:landT,crouch:me.crouch,kick,kr:Math.sin(shots*2.7),draw:1-Math.max(0,(drawT-.45)/.55),rack:rackOK?1-drawT:-1,vy:me.ground?0:me.vy,side:(me.vx*Math.cos(me.yaw)-me.vz*Math.sin(me.yaw))/7.3,nade:throwT<.8?{k:throwK,t:throwT}:null,empty:ammo[me.w]===0&&reload<=0,was:reloadEmpty,shots,cycle:cycT/Math.max(.3,W[me.w][2]),swing,heavy:swingHeavy,alt:swingAlt,flash,sil:W[me.w][0]=='USP',ct:(me.look||me.team)=='CT',look:me.skin|0};if(window.hsLobbyView)hsLobbyView(V4,now);
  HS3.frame(V4)};
 const INSPECT=()=>!me.w?3.2:slotOf(me.w)==1?3.7:4.4;
 window.hsCross=()=>{hudSpread+=(aimSpread()-hudSpread)*.35;return 4+hudSpread*(innerHeight/2)/Math.tan((73.7-adsLerp*19)*Math.PI/360)};

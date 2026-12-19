@@ -95,7 +95,7 @@ function viewmodel(S,dt){const v=S.vm;if(!v){if(vmNade)vmNade.visible=false;if(v
  // the arms have weight: they trail behind when you jump, fall, strafe or whip the mouse around
  {const e=1-Math.exp(-dt*9);vmIn.vy+=((v.vy||0)-vmIn.vy)*e;vmIn.side+=((v.side||0)-vmIn.side)*e;vmIn.ex+=(v.sx*3.2-vmIn.side*.05-vmIn.ex)*(1-Math.exp(-dt*6));vmIn.ey+=(v.sy*2.4-vmIn.vy*.006-v.land*.06-vmIn.ey)*(1-Math.exp(-dt*6));const q=1-a*.85;y-=vmIn.vy*.0021*q;rx+=vmIn.vy*.0045*q;rz-=vmIn.side*.035*q;x-=vmIn.side*.004*q;z+=b*.008}
  // recoil
- const ki=v.kick;z+=ki*(d.pis?.035:.028)*(1-a*.35);rx+=ki*(d.pis?.11:.035)*(1-a*.65);y+=ki*.004;rz+=ki*v.kr*.02;
+ const ki=v.kick,kk=d.knife?1:1.6;z+=ki*kk*(d.pis?.035:.028)*(1-a*.35);rx+=ki*kk*(d.pis?.11:.04)*(1-a*.65);y+=ki*kk*.004;rz+=ki*kk*v.kr*.02;
  const dr=sm(1-v.draw);y-=dr*.28;rx-=dr*.7;rz+=dr*.25;
  if(P.slide){const s=v.empty?1:cl(ki*1.6-.25);P.slide.position.z=s*.034}if(P.hammer)P.hammer.rotation.x=0;if(P.cyl){const s=v.shots*Math.PI/3+(1-cl(1-ki))*-.5;turnAbout(P.cyl,0,.0545,s)}
  // bolt or pump worked after each shot
@@ -119,7 +119,8 @@ function viewmodel(S,dt){const v=S.vm;if(!v){if(vmNade)vmNade.visible=false;if(v
  // knife swings and inspects
  let kO=0,eR=0;if(d.knife){rx+=.42;ry+=.32;rz+=.12;lh=0;const s=v.swing;if(s<1){// wind up, whip through, then let the wrist settle
  const an=sm(s/.1)*(1-sm((s-.1)/.12)),q=sm((s-.07)/.2),e=1-sm((s-.36)/.6),h=q*e;if(v.heavy){z+=an*.07-h*.25;y+=an*.05-h*.01;rx+=an*.35-h*.5;x-=h*.09;rz+=h*.35;eR=-h*.12}else{const g=v.alt?-1:1;x+=(an*.07-h*.24)*g;ry+=(h*1.15-an*.5)*g;rz+=(h*1.05-an*.35)*g;rx-=h*.2;z-=h*.13;y+=h*.06-an*.02;eR=-h*.22*g}}}
- if(I>0&&I<1){const h=sm(I/.16)*(1-sm((I-.84)/.16));if(d.knife){if(nm=='Knife'&&v.skin&&v.skin.kb&&!v.skin.kn){rx+=sm((I-.1)/.6)*Math.PI*4;y+=h*.15;x-=h*.1}else{// blade up across the view, a slow look, then the wrist rolls it over to the other face
+ if(I>0&&I<1){const h=sm(I/.16)*(1-sm((I-.84)/.16));if(d.knife){if(nm=='Knife'&&v.skin&&v.skin.kb&&!v.skin.kn){// karambit: just lift it up, a calm look with a small tilt of the wrist, and back down
+   const n=Math.sin(S.now/520)*.03,tl=Math.sin(cl((I-.2)/.6)*Math.PI);x-=h*.12;y+=h*.12;z-=h*.03;ry+=h*(.5+.12*tl+n);rx+=h*(.08+n*.5);rz+=h*(-.2+.3*tl)}else{// blade up across the view, a slow look, then the wrist rolls it over to the other face
    const fl=sm((I-.43)/.2),n=Math.sin(S.now/420)*.03,dip=Math.sin(cl((I-.43)/.2)*Math.PI);x-=h*(.13+.02*fl);y+=h*(.13+.01*fl-.02*dip);z-=h*.03;ry+=h*(.62-.5*fl+n);rx+=h*(.1+.42*fl+n*.5);rz+=h*(-.25+1.42*fl)}}
    else if(P.cyl){x-=h*.06;y+=h*.05;ry+=h*.5;rz+=h*.35;const s=sm((I-.25)/.4);turnAbout(P.cyl,0,.0545,s*Math.PI*6);P.cyl.position.x-=.04*h}
    else if(d.pis){// one-handed: show the left side with the barrel up, roll the forearm to show the other side (the barrel never swings right: no wrist does that), drop back into both hands
