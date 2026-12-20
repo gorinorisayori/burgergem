@@ -3,14 +3,14 @@
 // name: damage, cycle, mag, reload, auto, pellets | armour ratio, falloff, reserve, kill reward, run speed, base spread, standing spread, moving spread, per-shot spread, recovery, recoil up, recoil side
 const WX={Knife:[34,.5,Infinity,0,0,1,.85,1,0,1500,250,0,0,0,0,.3,0,0],
  Glock:[30,.15,20,2.2,0,1,.47,.85,120,300,240,.002,.0056,.013,.008,.28,.011,.004],USP:[35,.17,12,2.2,0,1,.505,.91,24,300,240,.0015,.0049,.0139,.0075,.3,.013,.003],
- Deagle:[53,.225,7,2.2,0,1,.932,.85,35,300,230,.002,.0042,.048,.035,.5,.045,.008],Revolver:[86,.5,6,2.6,0,1,.932,.94,12,300,220,.0007,.0052,.035,.045,.6,.05,.006],
- MP5:[27,.08,30,2.6,1,1,.625,.75,120,600,235,.0006,.0073,.0285,.0025,.3,.0075,.0045],P90:[26,.07,50,3.3,1,1,.69,.84,100,300,230,.001,.0089,.0345,.0028,.35,.0066,.004],'MAC-10':[29,.075,30,2.6,1,1,.575,.8,100,600,240,.0006,.0101,.0262,.003,.3,.0088,.005],
+ Deagle:[53,.225,7,2.2,0,1,.932,.85,35,300,230,.002,.0042,.048,.035,.5,.045,.008],'Tec-9':[33,.12,18,2.57,0,1,.901,.79,90,300,240,.002,.0069,.0137,.0105,.33,.013,.006],Revolver:[86,.5,6,2.3,0,1,.932,.94,8,300,220,.0007,.0052,.035,.045,.6,.05,.006],
+ MP5:[27,.08,30,2.6,1,1,.625,.75,120,600,235,.0006,.0073,.0285,.0025,.3,.0075,.0045],P90:[26,.07,50,3.4,1,1,.69,.86,100,300,230,.001,.0089,.0345,.0028,.35,.0066,.004],'MAC-10':[29,.075,30,2.6,1,1,.575,.8,100,600,240,.0006,.0101,.0262,.003,.3,.0088,.005],
  'AK-47':[36,.1,30,2.43,1,1,.775,.98,90,300,215,.0006,.0064,.175,.0078,.37,.0155,.0085],M4:[33,.09,30,3.1,1,1,.7,.97,90,300,225,.0006,.0049,.137,.007,.34,.0125,.0065],'SG 556':[30,.11,30,2.8,1,1,1,.98,90,300,210,.0005,.0051,.14,.0072,.4,.0145,.0075],G3A3:[46,.15,20,2.8,1,1,.8,.98,80,300,210,.0005,.005,.15,.011,.42,.019,.007],
  Shotgun:[26,.88,8,3,0,9,.5,.7,32,900,215,.04,.007,.018,.01,.5,.04,.01],Scout:[88,1.25,10,3.7,0,1,.85,.98,90,300,230,.0002,.003,.045,.03,.4,.035,.004],AWP:[115,1.455,5,3.7,0,1,.975,.99,30,100,200,.0002,.003,.176,.054,.45,.05,.005],'Auto Sniper':[80,.25,20,3.1,0,1,.825,.98,90,300,215,.0002,.0035,.14,.018,.45,.028,.006],
  LMG:[32,.08,100,5.7,1,1,.8,.97,200,300,195,.0015,.0078,.15,.0055,.6,.0115,.007]};
 const WXD=[0,0,0,0,0,0,.7,.95,120,300,210,.002,.006,.06,.005,.4,.01,.006];
 W.forEach(w=>{const x=WX[w[0]];if(x){w[1]=x[0];w[2]=x[1];w[3]=x[2];w[4]=x[3];w[5]=x[12];w[6]=x[4];w[7]=x[5]}});
-{const P={Glock:200,USP:200,Deagle:700,Revolver:600,MP5:1500,P90:2350,'AK-47':2700,M4:2900,Shotgun:1050,Scout:1700,AWP:4750,'MAC-10':1050,LMG:5200,'Auto Sniper':5000,'SG 556':3000,G3A3:2900};
+{const P={Glock:200,USP:200,'Tec-9':500,Deagle:700,Revolver:600,MP5:1500,P90:2350,'AK-47':2700,M4:2900,Shotgun:1050,Scout:1700,AWP:4750,'MAC-10':1050,LMG:5200,'Auto Sniper':5000,'SG 556':3000,G3A3:2900};
  for(const n in P){const i=widx(n);PRICE[i]=P[n];for(const c of SHOP)for(const it of c[1])if(it[0]===i)it[2]=P[n]}SHOP[SHOP.length-1][1].push(['sm','Smoke Grenade',300])}
 const wx=i=>WX[W[i]&&W[i][0]]||WXD,res=W.map((w,i)=>wx(i)[8]);
 const refill=()=>W.forEach((w,i)=>{ammo[i]=w[3];res[i]=wx(i)[8]});refill();
@@ -25,7 +25,7 @@ const maxSpeed=()=>{const w=wx(me.w)[10]/250*(me.w?1:1.18);if(csMove())return 7.
 move=function(dt){const wantC=!!(keys.ShiftLeft||keys.ShiftRight||keys.ControlLeft||keys.ControlRight),colH=()=>1.8-me.crouch*.65;walkKey=!!keys.KeyC&&!wantC;
  const c0=me.crouch;let c1=c0+Math.sign((wantC?1:0)-c0)*Math.min(Math.abs((wantC?1:0)-c0),dt*8);
  // ducking in the air pulls the feet up, so crates need a crouch jump like in CS
- if(!me.ground){const dy=(c1-c0)*.45;if(c1>c0||!hits(me.x,me.y+dy,me.z,1.8-c1*.65))me.y=Math.max(0,me.y+dy);else c1=c0}
+ if(!me.ground){const dy=(c1-c0)*.45;if(c1>c0||!hits(me.x,me.y+dy,me.z,1.8-c1*.65))me.y=Math.max(standAt(me.x,me.z,me.y),me.y+dy);else c1=c0}
  if(c1<c0&&hits(me.x,me.y,me.z,1.8-c1*.65))c1=c0;me.crouch=c1;
  const f=(keys.KeyW?1:0)-(keys.KeyS?1:0),r=(keys.KeyD?1:0)-(keys.KeyA?1:0),s=Math.sin(me.yaw),c=Math.cos(me.yaw);let wx_=-s*f+c*r,wz=-c*f-s*r;const l=Math.hypot(wx_,wz)||1;wx_/=l;wz/=l;
  const CS=csMove();if(keys.Space&&!spWas)spQ=.09;else spQ=Math.max(0,spQ-dt);spWas=!!keys.Space;stam=Math.max(0,stam-60*dt);tagT=Math.max(0,tagT-dt*1.6);
@@ -53,7 +53,7 @@ move=function(dt){const wantC=!!(keys.ShiftLeft||keys.ShiftRight||keys.ControlLe
  me.vy-=10*dt;const H=colH();
  if(!hits(me.x+me.vx*dt,me.y,me.z,H))me.x+=me.vx*dt;else me.vx=0;if(!hits(me.x,me.y,me.z+me.vz*dt,H))me.z+=me.vz*dt;else me.vz=0;
  let ny=me.y+me.vy*dt;const was=me.ground;me.vy-=10*dt;me.ground=false;const land=()=>{if(!was&&CS)stam=Math.min(80,stam+Math.min(15,-me.vy*2));if(me.vy<-5&&!was){landT=Math.min(1,-me.vy/12);if(me.vy<-7){sndSweep(115,48,.11,.19,'triangle');sndBand(480,1.2,.08,.11)}}me.vy=0;me.ground=true};
- if(ny<=0){ny=0;land()}else if(hits(me.x,ny,me.z,H)){if(me.vy<0){let top=0;for(const b of B)if(Math.abs(me.x-b[0])<b[2]/2+.4&&Math.abs(me.z-b[1])<b[3]/2+.4&&b[4]<=me.y+.25)top=Math.max(top,b[4]);ny=top;land()}else{ny=me.y;me.vy=0}}
+ const F=standAt(me.x,me.z,me.y);if(ny<=F||FL&&was&&me.vy<=0&&ny-F<.3){ny=F;land()}else if(hits(me.x,ny,me.z,H)){if(me.vy<0){let top=F;for(const b of B)if(Math.abs(me.x-b[0])<b[2]/2+.4&&Math.abs(me.z-b[1])<b[3]/2+.4&&b[4]<=me.y+.25)top=Math.max(top,b[4]);ny=top;land()}else{ny=me.y;me.vy=0}}
  me.y=ny};
 
 // ---------- hitboxes: head, chest, stomach, legs ----------
@@ -97,10 +97,10 @@ window.hsReloadDone=()=>{const i=me.w,n=Math.min(W[i][3]-ammo[i],res[i]);ammo[i]
 // ---------- smoke grenades and utility ----------
 {const t0=throwNade;throwNade=function(k='he'){if(k!='sm')return t0(k);if(me.dead||!smk)return;smk--;const c=Math.cos(me.pit);flying.push({type:'sm',x:me.x,y:me.y+1.5-me.crouch*.55,z:me.z,vx:-Math.sin(me.yaw)*c*18+me.vx*.5,vy:Math.sin(me.pit)*18+4,vz:-Math.cos(me.yaw)*c*18+me.vz*.5,t:2.2});if(ac)nz(ac.currentTime,{f:1800,q:4,dur:.05,vol:.3})}}
 const popSmoke=(x,y,z)=>{smokes.push({x,y:Math.max(0,y-.1),z,r:3.6,t:18,age:0});for(let i=fires.length-1;i>=0;i--)if(Math.hypot(fires[i].x-x,fires[i].z-z)<4.5)fires.splice(i,1);if(ac)nz(ac.currentTime,{f:2600,q:.5,dur:1.4,vol:.3/(1+Math.hypot(me.x-x,me.z-z)/9),att:.05})};
-{const n0=nadeStep;nadeStep=dt=>{for(let i=flying.length-1;i>=0;i--){const g=flying[i];if(g.type=='sm'&&(g.t-dt<0||g.t<1.2&&g.y<.25&&Math.abs(g.vy)<1.5)){flying.splice(i,1);popSmoke(g.x,g.y,g.z)}}n0(dt);for(let i=smokes.length-1;i>=0;i--){const s=smokes[i];s.age+=dt;if((s.t-=dt)<=0)smokes.splice(i,1)}}}
+{const n0=nadeStep;nadeStep=dt=>{for(let i=flying.length-1;i>=0;i--){const g=flying[i];if(g.type=='sm'&&(g.t-dt<0||g.t<1.2&&g.y<floorAt(g.x,g.z,g.y)+.25&&Math.abs(g.vy)<1.5)){flying.splice(i,1);popSmoke(g.x,g.y,g.z)}}n0(dt);for(let i=smokes.length-1;i>=0;i--){const s=smokes[i];s.age+=dt;if((s.t-=dt)<=0)smokes.splice(i,1)}}}
 {const i0=ignite;ignite=(x,y,z)=>{if(smokes.some(s=>Math.hypot(s.x-x,s.z-z)<s.r+1))return snd(1200,.4,.3);i0(x,y,z)}}
 const smoked=(x0,y0,z0,x1,y1,z1)=>smokes.some(s=>{if(s.age<.4||s.t<1)return false;const dx=x1-x0,dy=y1-y0,dz=z1-z0,cy=s.y+1.4,t=Math.max(0,Math.min(1,((s.x-x0)*dx+(cy-y0)*dy+(s.z-z0)*dz)/(dx*dx+dy*dy+dz*dz||1)));return Math.hypot(x0+dx*t-s.x,(y0+dy*t-cy)*1.2,z0+dz*t-s.z)<s.r*.8});
-sees=(s0=>(e,t)=>s0(e,t)&&!(smokes.length&&smoked(e.x,1.6,e.z,t.x,(t.y||0)+1.2,t.z)))(sees);
+sees=(s0=>(e,t)=>s0(e,t)&&!(smokes.length&&smoked(e.x,feet(e)+1.6,e.z,t.x,(FL?feet(t):t.y||0)+1.2,t.z)))(sees);
 // the buy list is used with the mouse: B frees it, B or Esc takes it back
 {let was=false,letGo=false;window.hsFreed=()=>{if(buying||letGo){letGo=false;if(!buying&&started&&!free)lockMouse();return true}return false};
  frame=(f=>now=>{f(now);if(buying!=was){was=buying;mouse=false;if(!started||free)return;if(buying){if(document.pointerLockElement){letGo=true;document.exitPointerLock()}}else if($('menu').style.display=='none')lockMouse()}})(frame);
@@ -118,7 +118,7 @@ const DEFUSE=()=>hasKit?5:10,PLANT=3.2;
 function botBuy(e){const T=e.team=='T',m=e.money??800,pick1=a=>widx(a[Math.random()*a.length|0]);e.ar=0;e.helm=false;if(e.keep&&!e.died&&SEC.indexOf(W[e.gun]?.[0])<0){e.ar=100;e.helm=true;return}
  if(round<=1||(wins.T+wins.CT)==0){e.gun=widx(T?'Glock':'USP');e.ar=Math.random()<.5?100:0;e.money=m-(e.ar?650:0);return}
  if(m>=5750&&Math.random()<.22){e.gun=widx('AWP');e.money=m-5750;e.ar=100;e.helm=true}else if(m>=3700){e.gun=pick1(T?['AK-47','AK-47','AK-47','SG 556']:['M4','M4','M4','G3A3']);e.money=m-PRICE[e.gun]-1000;e.ar=100;e.helm=true}
- else if(m>=2200){e.gun=pick1(T?['MAC-10','P90','Shotgun']:['MP5','MP5','P90','Shotgun']);e.money=Math.max(0,m-PRICE[e.gun]-650);e.ar=100}else{e.gun=widx(m>=1200&&Math.random()<.4?'Deagle':T?'Glock':'USP');e.money=m-(m>=1200?700:0)}}
+ else if(m>=2200){e.gun=pick1(T?['MAC-10','P90','Shotgun']:['MP5','MP5','P90','Shotgun']);e.money=Math.max(0,m-PRICE[e.gun]-650);e.ar=100}else{e.gun=widx(m>=1200&&Math.random()<.5?T&&Math.random()<.6?'Tec-9':'Deagle':T?'Glock':'USP');e.money=Math.max(0,m-(m>=1200?700:0))}}
 newRound=(n0=>()=>{for(const e of Object.values(others))if(e.bot){e.died=!!e.dead;e.keep=round>0}
  const tot=wins.T+wins.CT;sideSwapped=false;if(!dm&&tot==winsNeed-1&&!wins.half){halftime()}
  smokes.length=0;n0();clock=15;refill();for(const e of Object.values(others))if(e.bot){botBuy(e);e.clip=W[e.gun][3]}if(sideSwapped)announce('HALFTIME  -  SIDES SWAPPED\nYou are now '+(me.team=='T'?'a TERRORIST':'a COUNTER-TERRORIST'),5)})(newRound);
@@ -137,7 +137,7 @@ fire=function(e,tg,d,moving,wallMult=1){const w=e.gun||1,x=wx(w),auto=W[w][6];e.
  e.lastEnd=end;shotSound(w,.5/(1+Math.hypot(me.x-e.x,me.z-e.z)/8),e.x,e.z);
  for(const[p,o]of sum){if(p==me){hurtFrom=e;damage(o.n,w,o.head,o.legs);if(me.hp<=0){e.k++;die(e.name+(o.head?' (headshot)':''),w,o.head)}}else if(onlinePlay&&hsRoomJoined&&!p.bot)window.hsBotHitHuman(e,p,o.n,o.head,o.legs);else{p.hitFrom=[e.x,e.z];p.hp-=armourCut(o.n,w,o.head?'head':o.legs?'legs':'chest',p.ar>0,p.helm);if(p.hp<=0){p.dead=1e9;p.d++;e.k++;e.money=Math.min(16000,(e.money||0)+x[9]);killNotice(e.name,p.name,w,o.head)}}}};
 // bots use utility by the same rules: smokes on the execute
-think=(t0=>(e,dt)=>{const c=e.clip;t0(e,dt);if(e.clip>c&&e.clip>=30)e.clip=W[e.gun][3];if(!dm&&match&&e.team=='T'&&execT&&!bomb.on&&e.slot%4==0&&e.smkR!=round&&bomb.carrier!=e){const s=SITES[plan],d=Math.hypot(s[0]-e.x,s[1]-e.z);if(d<26&&d>6){e.smkR=round;const t=SPOT.CT[0],l=Math.hypot(t[0]-s[0],t[1]-s[1])||1,a=[s[0]+(t[0]-s[0])/l*7,s[1]+(t[1]-s[1])/l*7];setTimeout(()=>{if(match&&phase=='live'){popSmoke(a[0],0,a[1]);window.hsSmokeSync&&hsSmokeSync(a)}},900)}}})(think);
+think=(t0=>(e,dt)=>{const c=e.clip;t0(e,dt);if(e.clip>c&&e.clip>=30)e.clip=W[e.gun][3];if(!dm&&match&&e.team=='T'&&execT&&!bomb.on&&e.slot%4==0&&e.smkR!=round&&bomb.carrier!=e){const s=SITES[plan],d=Math.hypot(s[0]-e.x,s[1]-e.z);if(d<26&&d>6){e.smkR=round;const t=SPOT.CT[0],l=Math.hypot(t[0]-s[0],t[1]-s[1])||1,a=[s[0]+(t[0]-s[0])/l*7,s[1]+(t[1]-s[1])/l*7];setTimeout(()=>{if(match&&phase=='live'){popSmoke(a[0],Math.max(0,floorAt(a[0],a[1])),a[1]);window.hsSmokeSync&&hsSmokeSync(a)}},900)}}})(think);
 
 // ---------- pick up a dropped gun when the primary slot is empty ----------
 function pickDrops(){if(me.dead||[...own].some(i=>slotOf(i)==0))return;for(let i=0;i<drops.length;i++){const d=drops[i];if(d.age>.7&&slotOf(d.gun)==0&&Math.hypot(d.x-me.x,d.z-me.z)<1.1&&Math.abs(d.y-me.y)<1){own.add(d.gun);ammo[d.gun]=W[d.gun][3];res[d.gun]=wx(d.gun)[8]>>1;drops.splice(i,1);pick(d.gun);say('Picked up '+W[d.gun][0]);return}}}
@@ -145,22 +145,22 @@ function pickDrops(){if(me.dead||[...own].some(i=>slotOf(i)==0))return;for(let i
 // ---------- bridge to the 3D engine ----------
 drawGun=drawWorld=drawRockets=drawBombStuff=drawRag=drawFires=bake=clutter=()=>{};soldier=()=>{};
 const gunB=i=>{const[a,b]=gunBounds(i);return[a[2],b[2],a[1],b[1]]},bC={};
-const V4={dt:0,now:0,cam:{},chars:[],W,skinOf:()=>null,bounds:i=>bC[i]||(bC[i]=gunB(i)),hide:null,drops,flying,medkits,rockets,bomb:null,sites:false,smokes,fires,tracers:[],me,vm:null,bob:0,adapt:true};let prevY=0,prevP=0,sX=0,sY=0,flashN=0;
+const V4={dt:0,now:0,cam:{},chars:[],W,skinOf:()=>null,bounds:i=>bC[i]||(bC[i]=gunB(i)),hide:null,drops,flying,medkits,rockets,fl:floorAt,bomb:null,sites:false,smokes,fires,tracers:[],me,vm:null,bob:0,adapt:true};let prevY=0,prevP=0,sX=0,sY=0,flashN=0;
 window.hsMuzzle=()=>{const a=SCOPED(me.w)&&scope?0:.13*(1-adsLerp),y=me.yaw+punch.y,p=me.pit+punch.x,c=Math.cos(p);return[me.x-Math.sin(y)*c*.75+Math.cos(y)*a,me.y+1.6-me.crouch*.65+Math.sin(p)*.75-.1,me.z-Math.cos(y)*c*.75-Math.sin(y)*a]};
 window.hsMuzzleOf=e=>HS3.muzzleOf(e);
-const wallN=p=>{if(p[1]<.03)return[[0,1,0],'stone'];let b=1e9,n=null,k='stone';for(const q of B){if(Math.abs(p[0]-q[0])>q[2]/2+.06||Math.abs(p[2]-q[1])>q[3]/2+.06||p[1]>q[4]+.06)continue;const c=[[Math.abs(p[0]-q[0]-q[2]/2),[1,0,0]],[Math.abs(p[0]-q[0]+q[2]/2),[-1,0,0]],[Math.abs(p[2]-q[1]-q[3]/2),[0,0,1]],[Math.abs(p[2]-q[1]+q[3]/2),[0,0,-1]],[Math.abs(p[1]-q[4]),[0,1,0]]];for(const[d,m]of c)if(d<b){b=d;n=m;k=q[4]<=2?'wood':q[5]?'metal':'stone'}}return b<.1?[n,k]:null};
+const wallN=p=>{if(p[1]<floorAt(p[0],p[2],p[1])+.05)return[[0,1,0],'stone'];let b=1e9,n=null,k='stone';for(const q of B){if(Math.abs(p[0]-q[0])>q[2]/2+.06||Math.abs(p[2]-q[1])>q[3]/2+.06||p[1]>q[4]+.06)continue;const c=[[Math.abs(p[0]-q[0]-q[2]/2),[1,0,0]],[Math.abs(p[0]-q[0]+q[2]/2),[-1,0,0]],[Math.abs(p[2]-q[1]-q[3]/2),[0,0,1]],[Math.abs(p[2]-q[1]+q[3]/2),[0,0,-1]],[Math.abs(p[1]-q[4]),[0,1,0]]];for(const[d,m]of c)if(d<b){b=d;n=m;k=q[4]-(q[6]||0)<=2.2&&!/door|car|low|blue/.test(q[5]||'')?'wood':q[5]?'metal':'stone'}}return b<.1?[n,k]:null};
 function feedFx(now){const fx=HS3.effects();for(const t of tracers){const[a,b,life,flesh,ex]=t;if(life>.1){if(flashN!=now){flashN=now;fx.explode(a)}continue}const l=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])||1,d=a.map((v,i)=>(b[i]-v)/l);
   if(life>0){V4.tracers.push({a,b,life:.35});if(t.remote||Math.hypot(a[0]-me.x,a[2]-me.z)>1.2)fx.muzzle(a,d,1);for(const e of Object.values(others))if(!e.bot&&Math.hypot(e.x-a[0],e.z-a[2])<1.2)e.shotT=now}
   let fl=flesh;if(fl===undefined)fl=[me,...Object.values(others)].some(e=>Math.hypot(e.x-b[0],e.z-b[2])<.5&&b[1]<(e.y||0)+1.9);
   if(fl){fx.impact(b,d.map(v=>-v),'flesh');const far=b.map((v,i)=>v+d[i]*Math.min(3,wallDist(b,d)));if(Math.hypot(far[0]-b[0],far[1]-b[1],far[2]-b[2])<2.9){const n=wallN(far);if(n)fx.decal(far,n[0],.5+Math.random()*.4,1)}}
   else if(l<168){const n=wallN(b);if(n){fx.impact(b,n[0],n[1]);fx.decal(b,n[0],.085+Math.random()*.04,0)}}for(const q of ex||[])fx.impact(q,d,'stone')}
  tracers.length=0;for(const p of puffs)if(Math.random()<.5)fx.spawn({p:p.p,v:p.v.map(v=>v*.5),g:0,s:.15,gs:.7,c:[.6,.57,.52],a:.3,t:.5,T:.5,k:0});puffs.length=0}
-window.hsStep=dt=>{const t=performance.now()/1000,x=wx(me.w),since=t-lastShot;if(since>W[me.w][2]+.06){recI=Math.max(0,recI-dt*18);}const k=since<W[me.w][2]+.03?1.2:6.5;punch.x*=Math.exp(-dt*k);punch.y*=Math.exp(-dt*k);firePen*=Math.exp(-dt*2.4/x[15]*1.15);recI=recI<.01?0:since>W[me.w][2]+.06?recI:Math.round(recI);landT=Math.max(0,landT-dt*3.5);swing+=dt/(swingHeavy?.75:.42);drawT=Math.max(0,drawT-dt/.9);throwT+=dt;if(kick>.5||reload>0||!drawT)rackOK=false;cycT+=dt;if(started)pickDrops();for(const e of Object.values(others)){e.lx=e.x;e.lz=e.z}};
+window.hsStep=dt=>{const t=performance.now()/1000,x=wx(me.w),since=t-lastShot;if(since>W[me.w][2]+.06){recI=Math.max(0,recI-dt*18);}const k=since<W[me.w][2]+.03?1.2:6.5;punch.x*=Math.exp(-dt*k);punch.y*=Math.exp(-dt*k);firePen*=Math.exp(-dt*2.4/x[15]*1.15);recI=recI<.01?0:since>W[me.w][2]+.06?recI:Math.round(recI);landT=Math.max(0,landT-dt*3.5);swing+=dt/(swingHeavy?.75:.42);drawT=Math.max(0,drawT-dt/.9);throwT+=dt;if(kick>.5||reload>0||!drawT)rackOK=false;cycT+=dt;if(started)pickDrops();for(const e of Object.values(others)){e.lx=e.x;e.lz=e.z;if(FL&&e.bot&&!e.dead)e.y=floorAt(e.x,e.z,e.y)}if(FL&&!me.dead&&me.y<floorAt(me.x,me.z)-1.2)me.y=floorAt(me.x,me.z)};
 window.hsRender=(dt,now,spec,sniper,fade)=>{feedFx(now);const eye=1.6-me.crouch*.65-landT*.06,C=V4.cam;V4.dt=dt*(fastFwd&&!onlinePlay?4:1);V4.now=now;
  if(spec){const s=Math.sin(spec.yaw),c=Math.cos(spec.yaw),o=[spec.x,(spec.y||0)+1.75,spec.z],d=[s*.97+c*.22,.16,c*.97-s*.22],q=Math.min(2.2,wallDist(o,d)-.25);Object.assign(C,{x:o[0]+d[0]*q,y:o[1]+d[1]*q,z:o[2]+d[2]*q,yaw:spec.yaw,pit:-.1,roll:0,fov:70})}
  else Object.assign(C,{x:me.x,y:me.y+(me.dead?.4:eye),z:me.z,yaw:me.yaw+punch.y*.55,pit:me.pit+punch.x*.55,roll:0,fov:sniper?19.5:82-adsLerp*26});
  V4.chars=Object.values(others);V4.hide=e=>match&&!dm&&e.team!=me.team&&(phase=='freeze'||now<spotGrace)&&Math.hypot(e.x-me.x,e.z-me.z)>16;for(const e of V4.chars)if(e.y<-20)e.y=0;
- V4.sites=match&&!dm||!started;V4.bomb=match&&!dm&&(bomb.on||!bomb.carrier)?{x:bomb.x,z:bomb.z,blink:now%(bomb.on?Math.max(160,clock*18):1000)<90}:null;
+ V4.sites=match&&!dm||!started;V4.bomb=match&&!dm&&(bomb.on||!bomb.carrier)?{x:bomb.x,y:Math.max(0,floorAt(bomb.x,bomb.z)),z:bomb.z,blink:now%(bomb.on?Math.max(160,clock*18):1000)<90}:null;
  const sp=Math.hypot(me.vx,me.vz);if(me.ground)bobP+=dt*Math.min(sp,8)*1.55;V4.bob=bobP;let dy=prevY-me.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));const a=Math.min(1,dt*11);sX+=(Math.max(-.035,Math.min(.035,-dy*.35))-sX)*a;sY+=(Math.max(-.03,Math.min(.03,(prevP-me.pit)*.3))-sY)*a;prevY=me.yaw;prevP=me.pit;
  V4.vm=sniper||me.dead||!started?null:{w:me.w,skin:curSkin(),stk:STK[W[me.w][0]],ads:me.w?adsLerp:0,reload:reload>0?1-reload/W[me.w][4]:0,inspect:inspectT>0?1-inspectT/INSPECT():0,speed:sp,ground:me.ground,sx:sX,sy:sY,land:landT,crouch:me.crouch,kick,kr:Math.sin(shots*2.7),draw:1-Math.max(0,(drawT-.45)/.55),rack:rackOK?1-drawT:-1,vy:me.ground?0:me.vy,side:(me.vx*Math.cos(me.yaw)-me.vz*Math.sin(me.yaw))/7.3,nade:throwT<.8?{k:throwK,t:throwT}:null,empty:ammo[me.w]===0&&reload<=0,was:reloadEmpty,shots,cycle:cycT/Math.max(.3,W[me.w][2]),swing,heavy:swingHeavy,alt:swingAlt,flash,sil:W[me.w][0]=='USP',ct:(me.look||me.team)=='CT',look:me.skin|0};if(window.hsLobbyView)hsLobbyView(V4,now);
  HS3.frame(V4)};
@@ -176,5 +176,5 @@ loadMap=(l0=>n=>{l0(n);HS3.setMap(mapNo,theme,B,HALF)})(loadMap);
  const ph=v=>{PHYS=v;set('hs_phys',v);stam=tagT=0;document.querySelectorAll('#phys button').forEach(b=>b.classList.toggle('on',b.dataset.v==v));document.getElementById('physh').textContent=v=='arc'?'Fast running, extra speed on every A and D bhop, forgiving aim while moving. In online rooms the host picks the physics.':'Counter-Strike speeds, stopping, air control and jumps. Hold SPACE and use A and D with the mouse to bhop. Stop before you shoot.'};document.querySelectorAll('#phys button').forEach(b=>b.onclick=()=>ph(b.dataset.v));ph(get('hs_phys')=='arc'?'arc':'cs2')}
 
 // never start a round looking straight into a wall: turn to the most open direction if the view is blocked
-{const open=a=>{let d=0;for(const r of[2,4,8,14,22,32]){if(!clearSeg(me.x,me.z,me.x-Math.sin(a)*r,me.z-Math.cos(a)*r))break;d=r}return d},face=()=>{const y0=me.yaw||0;if(open(y0)>=14)return;let b=y0,s=open(y0);for(let i=1;i<16;i++){const a=y0+i*Math.PI/8,d=open(a);if(d>s){s=d;b=a}}me.yaw=b;me.pit=0};
+{const open=a=>{let d=0;for(const r of[2,4,8,14,22,32]){PY=me.y;if(!clearSeg(me.x,me.z,me.x-Math.sin(a)*r,me.z-Math.cos(a)*r))break;d=r}return d},face=()=>{const y0=me.yaw||0;if(open(y0)>=14)return;let b=y0,s=open(y0);for(let i=1;i<16;i++){const a=y0+i*Math.PI/8,d=open(a);if(d>s){s=d;b=a}}me.yaw=b;me.pit=0};
  newRound=(n=>()=>{n();face()})(newRound);spawn=(n=>()=>{n();face()})(spawn)}

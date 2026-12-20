@@ -18,7 +18,7 @@
  if($('armory'))$('armory').innerHTML=W.map((w,i)=>`<div><b>${w[0]}</b>${i?`$${PRICE[i]}  ·  ${w[1]*(w[7]||1)} dmg  ·  ${w[6]?'auto':'semi'}`:'free'}</div>`).join('');
  const sm=startMatch;startMatch=()=>{sm();for(const e of Object.values(others))if(e.bot)e.skill*=DIFF};
  let lt=0,o=frame;frame=function(now){const up=menu.style.display!='none';document.body.dataset.lobby=up?1:0;
-  if(up&&!started){lt+=.0035;const r=HALF*.55;Object.assign(me,{x:Math.cos(lt)*r,z:Math.sin(lt)*r,y:14,yaw:Math.PI/2-lt,pit:-.38,dead:1e9,vx:0,vy:0,vz:0});scope=false}
+  if(up&&!started){lt+=.0035;const r=HALF*.55;Object.assign(me,{x:Math.cos(lt)*r,z:Math.sin(lt)*r,y:14+(FL?FL.base:0),yaw:Math.PI/2-lt,pit:-.38,dead:1e9,vx:0,vy:0,vz:0});scope=false}
   o(now)};
  document.addEventListener('pointerlockchange',()=>{$('resume').style.display=started?'block':'none'});
  $('resume').addEventListener('click',()=>{});

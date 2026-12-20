@@ -19,8 +19,9 @@ const PART={
  Shotgun:c=>inb(c,[-.05,-.06,-.5],[.05,.065,-.09])&&c.b[2]-c.a[2]>.3?'pump':'body',
  Scout:c=>c.b[0]>.03&&c.b[2]-c.a[2]<.3&&c.a[2]>-.2?'bolt':c.b[1]<.03&&c.a[2]>-.17&&c.b[2]<-.02?'mag':'body',
  MP5:c=>c.b[1]<.06&&c.a[1]<-.1&&c.b[2]<-.08&&c.b[2]-c.a[2]<.2?'mag':'body',
- Uzi:c=>c.b[1]<-.1&&c.a[1]<-.2?'mag':'body',KARAMBIT:()=>'body',Knife:()=>'body'};
-const TRIS={'SG 556':13000,G3A3:13000,Barrett:13000,'AK-47':15000,AWP:14000,P90:12000,Scout:12000,LMG:13000,Shotgun:11000};
+ Uzi:c=>c.b[1]<-.1&&c.a[1]<-.2?'mag':'body',KARAMBIT:()=>'body',Knife:()=>'body',
+ 'Tec-9':(c,n)=>/^(13|16|17|18|19|21)_/.test(n)?'mag':/^5_/.test(n)?'slide':'body'};
+const TRIS={'SG 556':13000,G3A3:13000,Barrett:13000,'AK-47':15000,AWP:14000,P90:12000,Scout:12000,LMG:13000,Shotgun:11000,'Tec-9':9000};
 function components(pos,idx){const n=pos.length/3,key=new Map(),rep=new Int32Array(n);for(let i=0;i<n;i++){const k=`${pos[i*3].toFixed(5)},${pos[i*3+1].toFixed(5)},${pos[i*3+2].toFixed(5)}`;if(!key.has(k))key.set(k,i);rep[i]=key.get(k)}
  const p=Int32Array.from({length:n},(_,i)=>i),f=i=>{while(p[i]!=i){p[i]=p[p[i]];i=p[i]}return i};for(let i=0;i<idx.length;i+=3){const a=f(rep[idx[i]]);for(const j of[1,2]){const b=f(rep[idx[i+j]]);if(a!=b)p[b]=a}}
  const C=new Map();for(let i=0;i<idx.length;i+=3){const r=f(rep[idx[i]]);let c=C.get(r);if(!c)C.set(r,c={n:0,a:[9,9,9],b:[-9,-9,-9],tri:[]});c.n++;c.tri.push(idx[i],idx[i+1],idx[i+2]);for(const j of[0,1,2])for(let k=0;k<3;k++){const v=pos[idx[i+j]*3+k];c.a[k]=Math.min(c.a[k],v);c.b[k]=Math.max(c.b[k],v)}}return[...C.values()]}
@@ -72,6 +73,8 @@ const JOBS={
  // these face +z in their files: turn around, scale to real length, put the top of the grip at the origin
 g3a3:()=>gun('G3A3','g3a3_3d_model.glb',back(.2125,-.2295,-.0956),'g3a3'),barrett:()=>gun('Barrett','m82a1_barret.glb',back(.84,.074,-.35),'barrett'),
  m4:()=>legacy('M4','m4'),
+ // the file holds the gun twice, put together and taken apart (names ending in .001 or .002): only the first is used
+ tec9:()=>gun('Tec-9','tec-9.glb',{...back(.00054,.016,-.166),skip:(c,n)=>/\.\d/.test(n)},'tec9'),
  // the rifle lies along +y with its top towards -z in the file
  sg556:()=>gun('SG 556','sg556.glb',{R:[[-1.28,0,0],[0,0,-1.28],[0,-1.28,0]],t:[-.0115,-.005,.12],skip:(c,n,m)=>/glass|lens/.test(m)},'sg556'),deagle:()=>legacy('Deagle','deagle'),
  ct:()=>soldier('rigged_and_textured_mid-poly_soldier.glb','ct',15000,/^(Top|Bottom)mat/)};

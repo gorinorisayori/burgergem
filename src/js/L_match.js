@@ -13,7 +13,7 @@ function botSkins(){const g={};for(const k in others){const b=others[k];if(b.bot
 function newRound(){botSkins();window.__bh=performance.now();round++;phase='freeze';clock=10;plan=Math.random()<.5?'A':'B';act=0;called=0;fastFwd=false;bomb={on:false,carrier:null,x:0,z:0,t:40,prog:0};flying.length=0;
  const idx={T:0,CT:0};
  for(const p of everyone()){const sp=SPOT[p.team][(idx[p.team]++)%SPOT[p.team].length];if(p.dead&&p==me)loadout();
-  Object.assign(p,{x:sp[0],z:sp[1],y:0,hp:100,dead:0,yaw:p.team=='T'?0:Math.PI});
+  Object.assign(p,{x:sp[0],z:sp[1],y:Math.max(0,floorAt(sp[0],sp[1])),hp:100,dead:0,yaw:p.team=='T'?0:Math.PI});
   if(p.bot)Object.assign(p,{path:[],seen:0,target:null,last:null,t:.5,old:100,spotted:0,goal:null,job:Math.random()<.5?'A':'B',lane:Math.random()})}
  Object.assign(me,{vx:0,vy:0,vz:0,pit:0,crouch:0});W.forEach((w,i)=>ammo[i]=w[3]);reload=0;
  for(const p of Object.values(others))p.gun=round<2?1:round<3?4:[6,7,6,7,10][Math.random()*5|0];
@@ -123,7 +123,7 @@ const MAPS=[
   boxes:[[-18,-6,3,10,3],[-9,6,10,3,3],[0,-8,3,10,3],[9,6,10,3,3],[18,-6,3,10,3],[-22,12,6,3,3],[22,12,6,3,3],[-6,-17,2,2,1.2],[6,-17,2,2,1.2],[0,16,3,3,1.2],[-25,-18,2.5,2.5,2],[25,-18,2.5,2.5,2]]}];
 let theme,mapNo=0;
 
-function loadMap(n){mapNo=n;theme=MAPS[n];HALF=theme.half||30;Object.assign(SPOT,theme.spots||SMALL);B.length=0;B.push(...outer(HALF),...theme.boxes);Object.assign(SITES,theme.sites);grid();
+function loadMap(n){mapNo=n;theme=MAPS[n];FL=theme.F||null;NC=theme.nc||2;HALF=theme.half||30;Object.assign(SPOT,theme.spots||SMALL);B.length=0;B.push(...outer(HALF).map(b=>{if(FL)b[4]=FL.top+6;return b}),...theme.boxes);Object.assign(SITES,theme.sites);grid();
  for(const b of document.querySelectorAll('button[data-m]'))b.classList.toggle('on',+b.dataset.m==n)}
 for(const b of document.querySelectorAll('button[data-m]'))b.addEventListener('click',e=>{e.stopPropagation();if(ws&&typeof hsRoomJoined!=='undefined'&&hsRoomJoined)return;loadMap(+b.dataset.m);if(match)startMatch()});
 let lastYaw=0,lastPit=0;const sway={x:0,y:0},puffs=[];

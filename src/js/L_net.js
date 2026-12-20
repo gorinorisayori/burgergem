@@ -2,7 +2,7 @@
 // Transports: "Room code" (PeerJS / WebRTC, no server, works on Vercel) or "Game server" (node server.js WebSocket).
 // Either way the host's browser runs the bots and the round logic; everyone else sends their own state.
 (()=>{
-const mapName=i=>(MAPS[i]&&MAPS[i].title)||['SANDSTORM','DUSTBOWL','POWER STATION','WAREHOUSE'][i]||('MAP '+(i+1));
+const mapName=i=>(MAPS[i]&&MAPS[i].title)||['SANDSTORM','DUSTBOWL','POWER STATION','OFFICE'][i]||('MAP '+(i+1));
 const PREFIX='hopstrike-',DIR_ID='hopstrike-directory-v1';
 const LSg=k=>{try{return localStorage.getItem(k)}catch(e){return null}},LSs=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 let netMode=LSg('hs_netmode2')||'ws',hub=null,peerHost=null,peerClient=null,conn=null,hubSelfId=null,hostCode=null;
@@ -109,7 +109,7 @@ function applyRS(m){const prev=phase;phase=m.phase;clock=m.clock;round=m.round;w
  if(prev=='freeze'&&phase=='live')announce('GO GO GO',1.5)}
 function clientNR(m){window.__bh=performance.now();round=m.round;plan=m.plan;wins={T:m.wins.T,CT:m.wins.CT};phase='freeze';clock=15;act=0;called=0;smokes.length=0;fastFwd=false;flying.length=0;fires.length=0;drops.length=0;
  bomb={on:false,carrier:fromKey(m.carrier),x:0,z:0,t:40,prog:0};if(me.dead)loadout();
- const q=m.pos['p'+myId];if(q)Object.assign(me,{x:q[0],z:q[1],y:0,hp:100,dead:0,yaw:q[2],vx:0,vy:0,vz:0,pit:0,crouch:0});
+ const q=m.pos['p'+myId];if(q)Object.assign(me,{x:q[0],z:q[1],y:Math.max(0,floorAt(q[0],q[1])),hp:100,dead:0,yaw:q[2],vx:0,vy:0,vz:0,pit:0,crouch:0});
  W.forEach((w,i)=>ammo[i]=w[3]);refill();reload=0;buying=false;for(const k in m.guns)if(others[k])others[k].gun=m.guns[k];
  announce('ROUND '+round+(bomb.carrier==me?'  -  YOU HAVE THE BOMB':'')+'\nPress B to buy',5)}
 function clientEnd(m){if(phase=='over')return;phase='over';fastFwd=false;clock=m.wins.done?7:5;wins={T:m.wins.T,CT:m.wins.CT,done:!!m.wins.done};
@@ -145,8 +145,8 @@ window.hsNetTick=dt=>{if(!online())return;
   send({t:'nr',round,plan,wins:{T:wins.T||0,CT:wins.CT||0},carrier:keyOf(bomb.carrier),pos,guns})}}}
 {const er0=endRound;endRound=(w,why)=>{const was=phase;er0(w,why);if(was!=='over'&&phase==='over'&&hsRoomHost&&online())send({t:'end',w,why,wins:{T:wins.T||0,CT:wins.CT||0,done:!!wins.done}})}}
 {const fm0=finishMatch;finishMatch=()=>{const on=onlinePlay&&hsRoomJoined&&hsRoomStarted&&ws&&ws.readyState==1;if(on&&hsRoomHost){send({t:'over'});send({t:'room:end'})}fm0()}}
-{const fi0=fire;fire=(e,tg,d,mv,wm)=>{fi0(e,tg,d,mv,wm);if(hsRoomHost&&online()&&e.bot)send({t:'shot',a:[e.x,1.5,e.z],b:e.lastEnd||[tg.x,(tg.y||0)+1,tg.z],w:e.gun})}}
-window.hsHalf=()=>{if(hsRoomHost&&online())send({t:'room:swap'})};window.hsSmokeSync=a=>{if(hsRoomHost&&online())send({t:'nade',type:'sm',x:a[0],y:.1,z:a[1],vx:0,vy:0,vz:0,t0:.1})};
+{const fi0=fire;fire=(e,tg,d,mv,wm)=>{fi0(e,tg,d,mv,wm);if(hsRoomHost&&online()&&e.bot)send({t:'shot',a:[e.x,feet(e)+1.5,e.z],b:e.lastEnd||[tg.x,(tg.y||0)+1,tg.z],w:e.gun})}}
+window.hsHalf=()=>{if(hsRoomHost&&online())send({t:'room:swap'})};window.hsSmokeSync=a=>{if(hsRoomHost&&online())send({t:'nade',type:'sm',x:a[0],y:Math.max(0,floorAt(a[0],a[1]))+.1,z:a[1],vx:0,vy:0,vz:0,t0:.1})};
 {const tn0=throwNade;throwNade=function(k){const n=flying.length;tn0(k);if(online()&&flying.length>n){const g=flying[flying.length-1];send({t:'nade',type:g.type||g.kind,x:g.x,y:g.y,z:g.z,vx:g.vx,vy:g.vy,vz:g.vz,t0:g.t,team:me.team})}}}
 {const he0=hurtEnemy;hurtEnemy=(id,n)=>{const e=others[id];if(!e)return;if(!(onlinePlay&&hsRoomJoined&&hsRoomStarted))return he0(id,n);
   if(e.bot){if(hsRoomHost){const was=e.dead;he0(id,n);if(!was&&e.dead)send({t:'kill',by:myId,name,victim:e.name,w:me.w,head:headHit});return}

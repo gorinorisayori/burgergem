@@ -253,23 +253,36 @@ let onlinePlay=false,hsRoomId=null,hsRoom=null,hsRoomJoined=false,hsRoomHost=fal
 function connect(){if(!onlinePlay){startMatch();return}if(window.hsNetConnect)hsNetConnect()}
 function die(by){loadout();buying=false;me.hp=0;me.d++;me.dead=2;me.crouch=0;killNotice(by,name,me.w)}
 
-const hits=(x,y,z,h=1.8)=>B.some(b=>Math.abs(x-b[0])<b[2]/2+.4&&Math.abs(z-b[1])<b[3]/2+.4&&y<b[4]-.001&&y+h>0);
+// ---------- ground height ----------
+// FL is the floor of the current map: null means flat at 0. y is where you are now, so a bridge and the ground under it stay apart.
+let FL=null;
+const floorOf=(F,x,z)=>{const i=Math.floor(x/F.q)+F.o,j=Math.floor(z/F.q)+F.o;if(!(i>=0&&j>=0&&i<F.M&&j<F.M))return-99;const n=F.id[j*F.M+i];if(n<0)return-99;const r=F.R[n];if(!r.a)return r.h;const t=r.a==1?(x-r.x0)/(r.x1-r.x0):(z-r.z0)/(r.z1-r.z0);return r.h+(r.e-r.h)*Math.max(0,Math.min(1,t))};
+const floorAt=(x,z,y)=>{if(!FL)return 0;if(y!==undefined)for(const d of FL.decks)if(x>d[0]&&x<d[2]&&z>d[1]&&z<d[3]&&y>d[4]-1.2)return d[4];return floorOf(FL,x,z)};
+const STEP=.6,FEET=[[0,0],[.35,0],[-.35,0],[0,.35],[0,-.35],[.25,.25],[-.25,.25],[.25,-.25],[-.25,-.25]];
+const standAt=(x,z,y)=>{if(!FL)return 0;let m=-99;for(const[a,b]of FEET){const f=floorAt(x+a,z+b,y);if(f<=y+STEP&&f>m)m=f}return m<-90?0:m};
+const ledge=(x,z,y)=>{for(const[a,b]of FEET)if(floorAt(x+a,z+b,y)>y+STEP)return true;return false};
+// feet height of anyone: you and other people send theirs, bots stand on the ground
+const feet=e=>!FL?0:e==me||e.human?e.y||0:floorAt(e.x,e.z,e.y);
+// how far a ray goes until it meets the ground
+const floorRay=(o,d,max)=>{if(!FL)return d[1]<0?Math.min(max,-o[1]/d[1]):max;for(let t=.3;t<max;t+=.3){const y=o[1]+d[1]*t;if(y<=0)return t;if(d[1]>=0&&y>FL.top)return max;const f=floorOf(FL,o[0]+d[0]*t,o[2]+d[2]*t);if(y<f){let a=t-.3,b=t;for(let k=0;k<6;k++){const m=(a+b)/2;o[1]+d[1]*m<floorOf(FL,o[0]+d[0]*m,o[2]+d[2]*m)?b=m:a=m}return a}}return max};
+const inSlab=(x,y,z)=>!!FL&&FL.slabs.some(s=>x>s[0]&&x<s[3]&&y>s[1]&&y<s[4]&&z>s[2]&&z<s[5]);
+const hits=(x,y,z,h=1.8)=>FL!==null&&y!==0&&ledge(x,z,y)||B.some(b=>Math.abs(x-b[0])<b[2]/2+.4&&Math.abs(z-b[1])<b[3]/2+.4&&y<b[4]-.001&&y+h>0);
 function ray(o,d,min,max){let a=0,b=1e9;for(let i=0;i<3;i++){let p=(min[i]-o[i])/(d[i]||1e-9),q=(max[i]-o[i])/(d[i]||1e-9);if(p>q)[p,q]=[q,p];a=Math.max(a,p);b=Math.min(b,q)}return a<=b?a:Infinity}
 function raySpan(o,d,min,max){let a=-1e9,b=1e9;for(let i=0;i<3;i++){let p=(min[i]-o[i])/(d[i]||1e-9),q=(max[i]-o[i])/(d[i]||1e-9);if(p>q)[p,q]=[q,p];a=Math.max(a,p);b=Math.min(b,q)}return b>=Math.max(0,a)?[Math.max(0,a),b]:null}
-const wallDist=(o,d)=>Math.min(170,...B.map(b=>ray(o,d,[b[0]-b[2]/2,0,b[1]-b[3]/2],[b[0]+b[2]/2,b[4],b[1]+b[3]/2])),d[1]<0?-o[1]/d[1]:170);
+const wallDist=(o,d,lim=170)=>{let m=Math.min(170,...B.map(b=>ray(o,d,[b[0]-b[2]/2,0,b[1]-b[3]/2],[b[0]+b[2]/2,b[4],b[1]+b[3]/2])));if(!FL)return d[1]<0?Math.min(m,-o[1]/d[1]):m;for(const s of FL.slabs)m=Math.min(m,ray(o,d,[s[0],s[1],s[2]],[s[3],s[4],s[5]]));return m<lim?m:Math.min(m,floorRay(o,d,Math.min(m,lim)+.3))};
 
 // wallbang penetration power per weapon (in effective meters of concrete; crates are 0.65x resistance)
-const PEN=[0,.45,.45,1.4,.55,.65,1.8,1.5,0,2.8,4.2,.95,.45,1.9,2.6,1.1,1.6,0,0];
+const PEN=[0,.45,.45,1.4,.55,.65,1.8,1.5,0,2.8,4.2,.95,.45,1.9,2.6,1.1,1.6,0,0,1.8,2,.6];
 function traceShot(eye,d,maxRange,penPower){
  const segs=[];
  B.forEach((b,idx)=>{
   const sp=raySpan(eye,d,[b[0]-b[2]/2,0,b[1]-b[3]/2],[b[0]+b[2]/2,b[4],b[1]+b[3]/2]);
   if(sp&&sp[0]<maxRange){
-   const outerWall=idx<4,crate=idx>=4&&b[4]<=2;
+   const outerWall=idx<4,crate=idx>=4&&b[4]-(b[6]||0)<=2.2&&b[5]!='plow';
    segs.push({t0:sp[0],t1:sp[1],res:outerWall?999:(crate?.65:1)});
   }
  });
- if(d[1]<0){const tg=-eye[1]/d[1];if(tg>=0&&tg<maxRange)segs.push({t0:tg,t1:tg+999,res:999})}
+ if(FL){for(const s of FL.slabs){const sp=raySpan(eye,d,[s[0],s[1],s[2]],[s[3],s[4],s[5]]);if(sp&&sp[0]<maxRange)segs.push({t0:sp[0],t1:sp[1],res:1})}const tg=floorRay(eye,d,maxRange);if(tg<maxRange)segs.push({t0:tg,t1:tg+999,res:999})}else if(d[1]<0){const tg=-eye[1]/d[1];if(tg>=0&&tg<maxRange)segs.push({t0:tg,t1:tg+999,res:999})}
  segs.sort((a,b)=>a.t0-b.t0);
  let rem=penPower,stopDist=maxRange;
  const bands=[{t0:0,t1:maxRange,mult:1}];
@@ -346,18 +359,18 @@ function startReload(){const i=Number.isInteger(me.w)?me.w:-1,w=W[i],clip=ammo[i
 function pick(i){if(!own.has(i))return;me.w=i;reload=0;inspectT=0;inspectWeapon=-1;cool=.25;scope=false}
 
 // 2m grid for path finding
-let N=30;const cell=v=>Math.max(0,Math.min(N-1,Math.floor((v+HALF)/2))),mid=i=>i*2-HALF+1;
+let N=30,NC=2;const cell=v=>Math.max(0,Math.min(N-1,Math.floor((v+HALF)/NC))),mid=i=>i*NC-HALF+NC/2;
 const OPEN=[];
-let grid=()=>{N=HALF;OPEN.length=0;for(let i=0;i<N*N;i++)OPEN[i]=!hits(mid(i%N),0,mid(i/N|0))};grid();
+let grid=()=>{N=Math.round(HALF*2/NC);OPEN.length=0;for(let i=0;i<N*N;i++)OPEN[i]=!hits(mid(i%N),0,mid(i/N|0))&&(!FL||(f=>f>-90&&!ledge(mid(i%N),mid(i/N|0),f))(floorAt(mid(i%N),mid(i/N|0))))};grid();
 function path(x,z,tx,tz){const a=cell(z)*N+cell(x),b=cell(tz)*N+cell(tx),from={[b]:b},q=[b];
  for(let h=0;h<q.length&&!(a in from);h++){const c=q[h];for(const n of[c%N?c-1:-1,c%N<N-1?c+1:-1,c-N,c+N])if(n>=0&&n<N*N&&!(n in from)&&(OPEN[n]||n==a)&&!hits((mid(c%N)+mid(n%N))/2,0,(mid(c/N|0)+mid(n/N|0))/2)){from[n]=c;q.push(n)}}
  const out=[];if(a in from)for(let c=a;c!=b;){c=from[c];out.push([mid(c%N),mid(c/N|0)])}return out}
-let spotGrace=0;let sees=(e,t)=>{if(t==me&&(performance.now()<spotGrace||(match&&!dm&&phase=='freeze')))return false;const o=[e.x,1.6,e.z],v=[t.x-e.x,t.y+1.2-1.6,t.z-e.z],l=Math.hypot(...v)||1;return wallDist(o,v.map(a=>a/l))>=l};
+let spotGrace=0;let sees=(e,t)=>{if(t==me&&(performance.now()<spotGrace||(match&&!dm&&phase=='freeze')))return false;const ey=feet(e)+1.6,o=[e.x,ey,e.z],v=[t.x-e.x,(FL?feet(t):t.y)+1.2-ey,t.z-e.z],l=Math.hypot(...v)||1;return wallDist(o,v.map(a=>a/l),l)>=l};
 function walk(e,dx,dz,speed,dt){if(!Number.isFinite(dx+dz+speed))return false;/* no valid direction: stand still instead of breaking the position */const l=Math.hypot(dx,dz)||1,nx=e.x+dx/l*speed*dt,nz=e.z+dz/l*speed*dt;let ok=false;
- if(!hits(nx,0,e.z)){e.x=nx;ok=true}if(!hits(e.x,0,nz)){e.z=nz;ok=true}
- if(!ok&&e.bot){const a0=Math.atan2(dx,dz);for(const da of[.7,-.7,1.3,-1.3]){const mx=e.x+Math.sin(a0+da)*speed*dt,mz=e.z+Math.cos(a0+da)*speed*dt;if(!hits(mx,0,mz)){e.x=mx;e.z=mz;return true}}}
+ const y0=FL?floorAt(e.x,e.z,e.y):0,on=FL&&ledge(e.x,e.z,y0),go=(x,z)=>{if(hits(x,0,z))return false;if(!FL)return true;const f=floorAt(x,z,y0);return Math.abs(f-y0)<STEP&&(on||!ledge(x,z,f))};if(go(nx,e.z)){e.x=nx;ok=true}if(go(e.x,nz)){e.z=nz;ok=true}if(FL&&e.bot)e.y=floorAt(e.x,e.z,y0);
+ if(!ok&&e.bot){const a0=Math.atan2(dx,dz);for(const da of[.7,-.7,1.3,-1.3]){const mx=e.x+Math.sin(a0+da)*speed*dt,mz=e.z+Math.cos(a0+da)*speed*dt;if(go(mx,mz)){e.x=mx;e.z=mz;if(FL)e.y=floorAt(mx,mz,y0);return true}}}
  return ok}
-function clearSeg(x0,z0,x1,z1){const d=Math.hypot(x1-x0,z1-z0),n=Math.ceil(d/.4);for(let i=1;i<n;i++){const t=i/n;if(hits(x0+(x1-x0)*t,0,z0+(z1-z0)*t))return false}return true}
+let PY;function clearSeg(x0,z0,x1,z1){const d=Math.hypot(x1-x0,z1-z0),n=Math.ceil(d/.4);const ox=(z1-z0)/(d||1)*.35,oz=(x0-x1)/(d||1)*.35;let y=FL?floorAt(x0,z0,PY):0;for(let i=1;i<n;i++){const t=i/n,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t;if(hits(x,0,z))return false;if(FL){const f=floorAt(x,z,y);if(Math.abs(f-y)>STEP||floorAt(x+ox,z+oz,f)>f+STEP||floorAt(x-ox,z-oz,f)>f+STEP)return false;y=f}}return true}
 function botThink(dt){for(const id in others){const e=others[id];if(!e.bot)continue;
  if(e.dead){e.dead-=dt;if(e.dead<=0){const sp=SPAWN[Math.random()*8|0];Object.assign(e,{x:sp[0],z:sp[1],hp:100,dead:0,path:[],seen:0,last:null})}continue}
  if(e.old===undefined)e.old=e.hp;const shot=e.hp<e.old;e.old=e.hp;

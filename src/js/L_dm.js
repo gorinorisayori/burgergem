@@ -1,11 +1,11 @@
 // ============ deathmatch ============
 let dm=false,dmLimit=25;
-const GUNPOOL=[1,2,3,4,5,6,7,8,9,11,12,13,14,15,16,17].filter(i=>!['Minigun','Plasma Rifle','Rocket Launcher','Double Barrel'].includes(W[i][0]));
+const GUNPOOL=[1,2,3,4,5,6,7,8,9,11,12,13,14,15,16,17,19,20,21].filter(i=>!['Minigun','Plasma Rifle','Rocket Launcher','Double Barrel'].includes(W[i][0]));
 function dmSpawn(p){let best=null,bd=-1;
  if(!best)for(let k=0;k<40;k++){const x=(Math.random()*2-1)*(HALF-3),z=(Math.random()*2-1)*(HALF-3);if(!OPEN[cell(z)*N+cell(x)]||hits(x,0,z))continue;
   let d=1e9,seen=false;for(const q of everyone()){if(q==p||q.dead)continue;d=Math.min(d,Math.hypot(q.x-x,q.z-z));if(d>3&&d<40&&sees({x,z,y:0},q))seen=true}
   const score=d-(seen?25:0);if(score>bd){bd=score;best=[x,z]}}
- best=best||SPOT.T[0];Object.assign(p,{x:best[0],z:best[1],y:0,hp:100,dead:0,vx:0,vy:0,vz:0,yaw:Math.random()*6.28});
+ best=best||SPOT.T[0];Object.assign(p,{x:best[0],z:best[1],y:Math.max(0,floorAt(best[0],best[1])),hp:100,dead:0,vx:0,vy:0,vz:0,yaw:Math.random()*6.28});
  if(p.bot){Object.assign(p,{gun:GUNPOOL[Math.random()*GUNPOOL.length|0],clip:30,rel:0,path:[],mem:null,target:null,cover:null,old:100,respawn:0,goal:null});p.skill=p.baseSkill*DIFF}
  else{W.forEach((w,i)=>ammo[i]=w[3]);reload=0;if(!own.has(me.w)){me.w=1}}}
 function startDM(){match=true;dm=true;for(const k in others)if(!onlinePlay||others[k].bot)delete others[k];me.look=hsRoomJoined?hsRoomTeam:'CT';me.team='X0';me.k=me.d=0;money=16000;loadout();

@@ -15,7 +15,7 @@ MAPS.push(
 const FIRST_NEW=W.length;
 W.push(['Revolver',74,.55,6,2.6,.006,0,1],['MAC-10',21,.055,32,2,.035,1,1],['LMG',31,.075,100,4.6,.03,1,1],['Auto Sniper',62,.27,20,3.2,.003,0,1],
  ['Minigun',17,.035,200,5.5,.045,1,1],['Plasma Rifle',34,.13,40,2.2,.002,1,1],['Double Barrel',15,.28,2,2.1,.11,0,12],['Rocket Launcher',0,1.1,4,3.5,.002,0,1]);
-W.push(['SG 556',32,.09,30,2.5,.017,1,1],['G3A3',46,.13,20,2.8,.012,1,1]);PRICE.push(900,1400,5200,5000,6500,3800,1600,5500,3000,5000);
+W.push(['SG 556',32,.09,30,2.5,.017,1,1],['G3A3',46,.13,20,2.8,.012,1,1],['Tec-9',33,.12,18,2.5,.012,0,1]);PRICE.push(900,1400,5200,5000,6500,3800,1600,5500,3000,5000,500);
 const NEWG=[
  [[...pistol(SIL,.3,1),tube(-.05,.04,.045,.09,MET,.7),grip(WOOD)],-.31],
  [[pr_([[-.2,-.005],[.1,-.005],[.1,.085],[-.2,.085]],.058,MET,.35),tube(-.27,.045,.014,.15,BLK),grip(BLK),pr_([[-.005,-.1],[.04,-.1],[.07,-.27],[.025,-.27]],.034,BLK),...guard(),tube(.2,.06,.008,.2,SIL),bx(0,.04,.3,.04,.09,.02,BLK)],-.36],
@@ -30,8 +30,8 @@ const NEWG=[
  [[...[-.024,.024].map(x=>[CYL,[x,.05,-.42],[.044,.044,.52],MET,.6,0]),pr_([[-.16,-.008],[.08,-.008],[.06,.075],[-.16,.075]],.085,SIL,.5),pr_([[-.38,-.02],[-.17,-.02],[-.17,.025],[-.38,.025]],.08,WOOD),
    pr_([[.07,.05],[.36,.01],[.36,-.11],[.07,-.01]],.055,WOOD),grip(WOOD),...guard()],-.69],
  [[tube(-.2,.06,.075,.85,OLIVE,.25),tube(-.64,.06,.095,.07,BLK),tube(.25,.06,.095,.09,BLK),tube(-.66,.06,.055,.04,[.75,.2,.12],.3),grip(BLK),...guard(),bx(0,-.04,-.28,.04,.1,.05,BLK),...optic(-.1,.19,.12)],-.7],[[...MODELS[7].map(([m,q,sz,c,g,rx])=>[m,q,sz,Array.isArray(c)?[Math.min(1,c[0]*1.7+.05),Math.min(1,c[1]*1.5+.04),c[2]*1.1]:c,g,rx])],-.68],[MODELS[6].map(([m,q,sz,c,g,rx])=>[m,q,sz,Array.isArray(c)&&c[0]>.4&&c[1]<.3&&c[2]<.12?[.2,.25,.17]:c,g,rx]),-.76]];
-for(const[parts,muzzle]of NEWG)GUNS.push({parts,muzzle});for(const n in PSP){const wi=W.findIndex(w=>w[0]==n);if(wi>=0&&GUNS[wi])GUNS[wi].parts=PSP[n]}
-const SIGHTY={Glock:.09,USP:.094,Deagle:.099,MP5:.125,AK:.104,'AK-47':.104,M4:.137,'SG 556':.122,G3A3:.104,Shotgun:.113,Revolver:.094,'MAC-10':.12,LMG:.152};
+NEWG.push([NEWG[1][0],-.24]);for(const[parts,muzzle]of NEWG)GUNS.push({parts,muzzle});for(const n in PSP){const wi=W.findIndex(w=>w[0]==n);if(wi>=0&&GUNS[wi])GUNS[wi].parts=PSP[n]}
+const SIGHTY={Glock:.09,USP:.094,Deagle:.099,MP5:.125,AK:.104,'AK-47':.104,M4:.137,'SG 556':.122,G3A3:.104,Shotgun:.113,Revolver:.094,'Tec-9':.053,'MAC-10':.12,LMG:.152};
 {const isights=(zr,zf,yb,ys,wd=.026,st='notch')=>{const hr=ys+.012-yb,hf=ys+.003-yb,W3=[1,1,1],o=[];
  if(st==='aperture'){const R=.016;o.push(bx(0,yb+.01,zr,.05,.02,.016,BLK),bx(-R-.004,ys,zr,.008,R*2+.008,.014,BLK),bx(R+.004,ys,zr,.008,R*2+.008,.014,BLK),bx(0,ys+R+.004,zr,R*2+.016,.008,.014,BLK),bx(0,ys-R-.004,zr,R*2+.016,.008,.014,BLK));
   o.push(bx(0,yb+hf/2,zf,.006,hf,.008,BLK),bx(-.016,yb+hf*.6,zf,.01,.012,.012,BLK),bx(.016,yb+hf*.6,zf,.01,.012,.012,BLK),bx(0,yb+.004,zf,.036,.008,.016,BLK))}
@@ -76,10 +76,17 @@ function rocketStep(dt){for(let i=rockets.length-1;i>=0;i--){const r=rockets[i],
  r.p=r.p.map((v,j)=>v+r.d[j]*step);puffs.push({p:[...r.p],v:[0,.5,0],t:.3})}}
 // ============ smarter bots ============
 let LINKS=[];
-const gridPlain=grid;grid=()=>{gridPlain();LINKS=OPEN.map((_,c)=>[c%N?c-1:-1,c%N<N-1?c+1:-1,c-N,c+N].filter(n=>n>=0&&n<N*N&&!hits((mid(c%N)+mid(n%N))/2,0,(mid(c/N|0)+mid(n/N|0))/2)))};
-path=(x,z,tx,tz)=>{const a=cell(z)*N+cell(x);let b=cell(tz)*N+cell(tx);const from=new Int32Array(N*N).fill(-1),q=[b];from[b]=b;
+let DN=[],DI={};const flat=(a,b,c,d,y)=>{if(!FL)return true;for(let k=1;k<=5;k++){const f=floorAt(a+(c-a)*k/5,b+(d-b)*k/5,y);if(Math.abs(f-y)>STEP*.9)return false;y=f}return Math.abs(y-floorAt(c,d))<STEP/* on a bridge above it is not the same place */},px=c=>c<N*N?mid(c%N):DN[c-N*N][0],pz=c=>c<N*N?mid(c/N|0):DN[c-N*N][1],nodeOf=(x,z,y)=>{const c=cell(z)*N+cell(x);return y!==undefined&&DI[c]!==undefined&&y>DN[DI[c]-N*N][2]-1.2?DI[c]:c};
+const gridPlain=grid;grid=()=>{gridPlain();DN=[];DI={};LINKS=OPEN.map((_,c)=>[c%N?c-1:-1,c%N<N-1?c+1:-1,c-N,c+N].filter(n=>n>=0&&n<N*N&&!hits((mid(c%N)+mid(n%N))/2,0,(mid(c/N|0)+mid(n/N|0))/2)&&flat(mid(c%N),mid(c/N|0),mid(n%N),mid(n/N|0),floorAt(mid(c%N),mid(c/N|0)))));
+ // bridges get their own points, joined to the ground where it is level with them
+ if(FL){for(const[x0,z0,x1,z1,y]of FL.decks)for(let c=0;c<N*N;c++){const x=mid(c%N),z=mid(c/N|0);if(x>x0+.4&&x<x1-.4&&z>z0&&z<z1){DI[c]=N*N+DN.length;DN.push([x,z,y])}}
+  for(const k in DI){const c=+k,a=DI[c],y=DN[a-N*N][2];OPEN[a]=true;LINKS[a]=[];for(const n of[c-1,c+1,c-N,c+N]){if(DI[n]!==undefined)LINKS[a].push(DI[n]);else if(OPEN[n]&&Math.abs(floorAt(mid(n%N),mid(n/N|0))-y)<STEP){LINKS[a].push(n);LINKS[n].push(a)}}}}};
+path=(x,z,tx,tz)=>{let a=nodeOf(x,z,PY),near=null;
+ // next to a drop the middle of your square can be on the other level: start from the closest square on yours
+ if(FL&&a<N*N){const y=floorAt(x,z,PY),c0=a;if(!OPEN[a]||Math.abs(floorAt(mid(a%N),mid(a/N|0))-y)>STEP){let bd=9;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const c=c0+j*N+i;if(!OPEN[c]||Math.abs(floorAt(mid(c%N),mid(c/N|0))-y)>STEP)continue;const d=Math.hypot(mid(c%N)-x,mid(c/N|0)-z);if(d<bd){bd=d;a=c;near=[mid(c%N),mid(c/N|0)]}}}}
+ let b=cell(tz)*N+cell(tx);const from=new Int32Array(N*N+DN.length).fill(-1),q=[b];from[b]=b;
  for(let h=0;h<q.length&&from[a]<0;h++){const c=q[h];for(const n of LINKS[c])if(from[n]<0&&(OPEN[n]||n==a)){from[n]=c;q.push(n)}}
- const out=[];if(from[a]>=0)for(let c=a;c!=b;){c=from[c];out.push([mid(c%N),mid(c/N|0)])}return out};
+ const out=[];if(from[a]>=0){if(near)out.push(near);for(let c=a;c!=b;){c=from[c];out.push([px(c),pz(c)])}}return out};
 let intel={},execT=false,stage=null,stage2=null,planKey='';const botNades=[];
 function findSpot(e,center,radius,ok){let best=null,bd=1e9;
  for(let k=0;k<40;k++){const a=Math.random()*6.283,r=1.5+Math.random()*radius,x=center[0]+Math.cos(a)*r,z=center[1]+Math.sin(a)*r;
@@ -87,11 +94,12 @@ function findSpot(e,center,radius,ok){let best=null,bd=1e9;
 const coverFrom=(e,t)=>findSpot(e,[e.x,e.z],8,(x,z)=>!sees({x,z},t));
 const hugsWall=(x,z)=>hits(x+1.6,0,z)||hits(x-1.6,0,z)||hits(x,0,z+1.6)||hits(x,0,z-1.6);
 const turn=(e,x,z,dt,rate)=>{const want=Math.atan2(e.x-x,e.z-z),d=Math.atan2(Math.sin(want-e.yaw),Math.cos(want-e.yaw));e.yaw+=Math.max(-rate*dt,Math.min(rate*dt,d));return Math.abs(d)};
-function travel(e,goal,speed,dt,look){
+function travel(e,goal,speed,dt,look){PY=e.y;try{return travel2(e,goal,speed,dt,look)}finally{PY=undefined}}
+function travel2(e,goal,speed,dt,look){
  const key=(goal[0]/3|0)+','+(goal[1]/3|0);
  if((e.re-=dt)<0||key!=e.key){e.re=1+Math.random()*.5;e.key=key;e.path=path(e.x,e.z,goal[0],goal[1])}
  while(e.path.length&&Math.hypot(e.path[0][0]-e.x,e.path[0][1]-e.z)<.7)e.path.shift();
- let pi=0;for(let k=Math.min(5,e.path.length-1);k>=1;k--){if(clearSeg(e.x,e.z,e.path[k][0],e.path[k][1])){pi=k;break}}if(pi>0)e.path.splice(0,pi);const p=e.path[0]||goal;
+ let pi=0;for(let k=Math.min(NC==1?9:5,e.path.length-1);k>=1;k--){if(clearSeg(e.x,e.z,e.path[k][0],e.path[k][1])){pi=k;break}}if(pi>0)e.path.splice(0,pi);const p=e.path[0]||goal;
  const dx=p[0]-e.x,dz=p[1]-e.z;if(Math.hypot(dx,dz)<.5)return true;
  walk(e,dx,dz,speed,dt);
  if(look)turn(e,look[0],look[1],dt,8);else turn(e,p[0],p[1],dt,6);
@@ -150,10 +158,10 @@ function think(e,dt){
   if(pen>=1.4&&e.rel<=0&&e.t<=0&&e.memT>2.4&&d<28){
    const off=turn(e,m.x,m.z,dt,8);
    const dir=[(m.x-e.x)/(d||1),0,(m.z-e.z)/(d||1)];
-   const tr=traceShot([e.x,1.4,e.z],dir,d+2,pen);
+   const tr=traceShot([e.x,feet(e)+1.4,e.z],dir,d+2,pen);
    const band=tr.bands.find(b=>d>=b.t0&&d<=b.t1);
    if(band&&band.mult<.99&&off<.25){
-    const hitTarget=m.ref&&!m.ref.dead&&Math.hypot(m.ref.x-m.x,m.ref.z-m.z)<2.5?m.ref:{x:m.x,y:0,z:m.z,hp:100};
+    const hitTarget=m.ref&&!m.ref.dead&&Math.hypot(m.ref.x-m.x,m.ref.z-m.z)<2.5?m.ref:{x:m.x,y:floorAt(m.x,m.z),z:m.z,hp:100};
     fire(e,hitTarget,d,false,band.mult);
     return;
    }
@@ -178,7 +186,7 @@ function think(e,dt){
   const site=info?info.site:e.job;
   if(!e.hold||e.holdSite!=site){e.holdSite=site;e.hold=findSpot(e,SITES[site],11,hugsWall)||SITES[site]}goal=e.hold}
  if(travel(e,goal,speed,dt)){
-  if(!e.watch||e.watchFor!=goal){const to=e.team=='CT'?SPOT.T[0]:SPOT.CT[0],p=path(e.x,e.z,...to);e.watch=p[Math.min(5,p.length-1)]||to;e.watchFor=goal}
+  if(!e.watch||e.watchFor!=goal){const to=e.team=='CT'?SPOT.T[0]:SPOT.CT[0],p=path(e.x,e.z,...to);e.watch=p[Math.min(NC==1?11:5,p.length-1)]||to;e.watchFor=goal}
   const sweep=Math.sin(performance.now()/900+e.slot*2)*4;turn(e,e.watch[0]+sweep,e.watch[1],dt,3)}}
 function botThink(dt){
  rocketStep(dt);
@@ -187,7 +195,7 @@ function botThink(dt){
  if(phase!='live')return;
  for(const t in intel)intel[t].t-=dt;
  const ts=alive('T');if(!execT&&(clock<75||bomb.carrier==me||ts.filter(p=>Math.hypot(p.x-stage[0],p.z-stage[1])<8).length>=Math.ceil(ts.length*.6))){execT=true;if(me.team=='T')say('Team: going '+plan+'!')}
- for(let i=botNades.length-1;i>=0;i--){const g=botNades[i];if((g.t-=dt*.6)>0)continue;botNades.splice(i,1);const o=[g.x,.4,g.z];if(g.fl){flashAt(o,g.team,g.by);continue}boom(o);
+ for(let i=botNades.length-1;i>=0;i--){const g=botNades[i];if((g.t-=dt*.6)>0)continue;botNades.splice(i,1);const o=[g.x,floorAt(g.x,g.z)+.4,g.z];if(g.fl){flashAt(o,g.team,g.by);continue}boom(o);
   for(const p of everyone()){const l=Math.hypot(p.x-g.x,p.z-g.z);if(p.dead||p.team==g.team||l>6||!sees({x:g.x,z:g.z},p))continue;const n=55*(1-l/6);
    if(p==me){hurtFrom=g.by;damage(n);if(me.hp<=0){g.by.k++;die(g.by.name+"'s grenade")}}else{p.hp-=n;if(p.hp<=0){p.dead=1e9;p.d++;g.by.k++;killNotice(g.by.name,p.name,6)}}}}
  for(const e of Object.values(others)){
