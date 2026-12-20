@@ -354,7 +354,7 @@ renderSkins();
 // ---------- flash overlay ----------
 {const d=document.createElement('div');d.id='flashfx';document.body.insertBefore(d,$('menu'));
  let lastF=performance.now();const f1=frame;frame=function(now){const dt=Math.min(.05,(now-lastF)/1000);lastF=now;
-  if(flashT>0){flashT-=dt;d.style.opacity=Math.min(1,flashT>flashMax*.55?1:flashT/(flashMax*.55))*.98}else d.style.opacity=0;f1(now)}}
+  if(flashT>0){if(!hsPaused())flashT-=dt;d.style.opacity=Math.min(1,flashT>flashMax*.55?1:flashT/(flashMax*.55))*.98}else d.style.opacity=0;f1(now)}}
 
 // ---------- weapon slots: 1 primary, 2 secondary, 3 knife ----------
 const SEC=['Glock','USP','Deagle','Revolver','Tec-9'];

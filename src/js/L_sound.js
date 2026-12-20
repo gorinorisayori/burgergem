@@ -27,18 +27,22 @@
  const play=window.hsPlay=(b,v,{rate=1,clear=1,x,z,wet=.16,at=0}={})=>{if(!ac||v*VOL<.002)return;const t=ac.currentTime+at,s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=rate;g.gain.value=v*VOL;let n=s,pan=0;if(x!=null){const dx=x-me.x,dz=z-me.z,d=Math.hypot(dx,dz);if(d>.6){pan=(dx*Math.cos(me.yaw)-dz*Math.sin(me.yaw))/d*.85;if(-dx*Math.sin(me.yaw)-dz*Math.cos(me.yaw)<-d*.3)clear*=.75}}
   if(clear<.97){const l=ac.createBiquadFilter();l.type='lowpass';l.frequency.value=600+clear*clear*15000;n.connect(l);n=l}n.connect(g);n=g;if(pan&&ac.createStereoPanner){const q=ac.createStereoPanner();q.pan.value=pan;n.connect(q);n=q}n.connect(out());if(rev&&wet){const w=ac.createGain();w.gain.value=wet;n.connect(w);w.connect(rev)}s.start(t)};
  const old=shotSound;shotSound=function(w,v,x,z){if(!ac||!noiseBuf)return;const n=W[w]&&W[w][0]||'',c=CL[n];if(!c)return old(w,v);const V=(v||.6)*1.5,near=Math.min(1,V*1.35);play(get(c+(Math.random()*3|0),()=>gun(G[c])),Math.min(1.15,V*1.1+.05),{rate:(RATE[n]||1)*(.965+Math.random()*.07),clear:near,x,z,wet:.1+.3*(1-near)})};
- footStep=function(cr,sp){if(!ac)return;const i=Math.random()*4|0;play(get('step'+i,S['step'+i]),(cr?.025:sp>5?.095:.07)*Math.min(1,Math.max(.4,sp/6)),{rate:.92+Math.random()*.16,wet:.05})};
- window.botStep=(e,h)=>{if(!ac)return;const i=Math.random()*4|0;play(get('step'+i,S['step'+i]),Math.min(.18,.052+h*.8),{rate:.9+Math.random()*.16,clear:Math.min(1,h*6),x:e.x,z:e.z,wet:.08})};
+ // footsteps: the recorded ones in turn (never the same twice in a row), or the made-up ones until they are loaded
+ let stepN=0;const step=()=>{if(B.walk){stepN=(stepN+1+(Math.random()*(B.walk.length-1)|0))%B.walk.length;return B.walk[stepN]}const i=Math.random()*4|0;return get('step'+i,S['step'+i])};
+ footStep=function(cr,sp){if(!ac)return;play(step(),(cr?.025:sp>5?.095:.07)*Math.min(1,Math.max(.4,sp/6)),{rate:.96+Math.random()*.08,wet:.03})};
+ window.botStep=(e,h)=>{if(!ac)return;play(step(),Math.min(.18,.052+h*.8),{rate:.96+Math.random()*.08,clear:Math.min(1,h*6),x:e.x,z:e.z,wet:.08})};
  window.hitSnd=h=>{if(ac)play(h&&B.headDeal||get(h?'head':'hit',S[h?'head':'hit']),h?.5:.28,{rate:.96+Math.random()*.08,wet:.05})};window.swingSnd=()=>{if(ac)play(get('swing',S.swing),.15,{rate:.92+Math.random()*.2,wet:.03})};window.stabSnd=()=>{if(ac)play(get('stab',S.stab),.45,{wet:.05})};
  window.boomSnd=(o,k=0)=>{if(!ac)return;const d=Math.hypot(o[0]-me.x,o[2]-me.z),b=k==1?'bang':'boom';play(get(b,S[b]),k==2?1.5:1.35/(1+d/16),{clear:k==2?1:1/(1+d/22),x:o[0],z:o[2],wet:.35,rate:k==2?.72:.96+Math.random()*.08})};
- const later=(s,f)=>setTimeout(()=>{if(ac&&started&&!me.dead)f()},Math.max(0,s)*1000),sn=(k,v,r=1)=>ac&&play(get(k,S[k]),v,{rate:r,wet:.05});
+ const later=(s,f)=>setTimeout(()=>{if(ac&&started&&!me.dead&&!hsPaused())f()},Math.max(0,s)*1000),sn=(k,v,r=1)=>ac&&play(get(k,S[k]),v,{rate:r,wet:.05});
  reloadSnd=function(dur){if(!ac)return;dur=Number.isFinite(dur)?Math.max(.05,dur):1;const w=me.w,ok=f=>()=>{if(me.w==w&&reload>0)f()};later(dur*.14,ok(()=>sn('magOut',.17)));later(dur*.52,ok(()=>sn('magIn',.24)));later(dur*.76,ok(()=>sn('boltA',.18)));later(dur*.86,ok(()=>sn('boltB',.23)))};
  pick=(p=>i=>{const a=me.w;p(i);if(ac&&started&&me.w!=a)sn('draw',.14,me.w?1:1.3)})(pick);
  damage=(f=>function(){const a=me.hp;f.apply(this,arguments);if(me.hp<a)if(window.hsHeadIn&&B.headTake)play(B.headTake,.5,{wet:.03});else sn('ouch',.36,.95+Math.random()*.1)})(damage);
  audio=(f=>()=>{const n=!ac;f();if(n&&ac){const q=[...Object.keys(G).flatMap(c=>[0,1,2].map(i=>()=>get(c+i,()=>gun(G[c])))),...Object.keys(S).map(k=>()=>get(k,S[k]))],go=()=>{const f=q.shift();if(f){f();setTimeout(go,30)}};setTimeout(go,50)}})(audio);
  // recorded headshot sounds: one when you land it, one when you take it; the made-up ones above stand in until they are loaded
  const rec=(k,f)=>fetch('hs/snd/'+f+'?v='+window.HS_BUILD).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b)).then(b=>{const d=b.getChannelData(0);let m=0,i=0;for(const v of d)m=Math.max(m,Math.abs(v));while(i<d.length&&Math.abs(d[i])<m*.02)i++;i=Math.max(0,i-64);const o=ac.createBuffer(1,d.length-i,b.sampleRate),e=o.getChannelData(0);for(let j=0;j<e.length;j++)e[j]=d[i+j]*.97/(m||1);B[k]=o}).catch(()=>{});
- audio=(f=>()=>{const n=!ac;f();if(n&&ac){rec('headDeal','head_deal.mp3');rec('headTake','head_take.mp3')}})(audio);
+ audio=(f=>()=>{const n=!ac;f();if(n&&ac){rec('headDeal','head_deal.mp3');rec('headTake','head_take.mp3');
+  // 8 single footsteps of .3 s, one after the other
+  fetch('hs/snd/steps.wav?v='+window.HS_BUILD).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b)).then(b=>{const d=b.getChannelData(0),n=Math.floor(b.sampleRate*.3);B.walk=[];for(let k=0;k+n<=d.length+8;k+=n){const o=ac.createBuffer(1,n,b.sampleRate);o.copyToChannel(d.subarray(k,Math.min(d.length,k+n)),0);B.walk.push(o)}}).catch(()=>{})}})(audio);
  // browsers only allow sound after a click or key press: any one of them turns it on, and wakes it again if the browser paused it
  for(const k of['pointerdown','click','keydown','touchend'])addEventListener(k,()=>{audio();if(ac&&ac.state!='running'&&ac.state!='closed')ac.resume().catch(()=>{})},{capture:true,passive:true});
  window.hsSnd={B,gun:k=>gun(G[k]),G,S}}

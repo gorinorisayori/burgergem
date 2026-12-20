@@ -419,9 +419,12 @@ addEventListener('mousedown',()=>{if(started&&!buying&&$('menu').style.display==
 document.addEventListener('pointerlockchange',()=>{const on=document.pointerLockElement==cv;window.hsKeepGame=!on&&!!window.hsFreed&&hsFreed();if(hsKeepGame)return;$('menu').style.display=on?'none':'flex';if(on&&$('banner').textContent.startsWith('Click the game'))$('banner').textContent='';if(!on){for(const k in keys)keys[k]=false;mouse=false}});
 
 let last=performance.now(),net=0;
-function frame(now){if(window.HS_DEV_BUILD){money=Infinity;wallet=Infinity}const dt=Math.min(.03,(now-last)/1000);last=now;
+// a solo match stands still while the menu is open; an online one has to go on for the others
+const hsPaused=()=>started&&!(onlinePlay&&hsRoomJoined)&&$('menu').style.display!='none';
+function frame(now){if(window.HS_DEV_BUILD){money=Infinity;wallet=Infinity}const el=now-last,paused=hsPaused(),real=Math.min(.03,el/1000),dt=paused?0:real;last=now;
+ if(paused){spotGrace+=el;lastShot+=el/1000;window.__bh=(window.__bh||0)+el;for(const f of feed)f[1]+=el}
  if(!(match&&me.dead&&phase=='live'))fastFwd=false;
- if(started&&(ws||active())){
+ if(started&&!paused&&(ws||active())){
   cool-=dt;if(reload>0){reload-=dt;if(reload<=0)hsReloadDone()}
   if(me.dead){me.dead-=dt;if(me.dead<=0)spawn()}else if(phase!='freeze'){if(!acting())move(dt);if(mouse||window.hsBurst&&hsBurst())shoot()}
   me.yaw+=((keys.ArrowLeft?1:0)-(keys.ArrowRight?1:0))*2.5*dt;me.pit+=((keys.ArrowUp?1:0)-(keys.ArrowDown?1:0))*1.5*dt;
@@ -434,7 +437,7 @@ function frame(now){if(window.HS_DEV_BUILD){money=Infinity;wallet=Infinity}const
  drawBodies(dt);const speed=Math.hypot(me.vx,me.vz);
  if(started&&me.ground&&speed>3.4&&!walkKey&&me.crouch<.5&&!me.dead&&(step-=dt)<0){step=.32;footStep(me.crouch,speed)}
  kick=Math.max(0,kick-dt*8);flash-=dt;hurt=Math.max(0,hurt-dt);if(inspectWeapon!==me.w)inspectT=0;if(inspectT>0)inspectT=Math.max(0,inspectT-dt);
- hsStep(dt);hsRender(dt,now,spec,sniperScope&&!me.dead);
+ hsStep(dt);hsRender(real,now,spec,sniperScope&&!me.dead);
  const w=W[me.w],X=$('x');
  X.style.display=me.dead||sniperScope?'none':'block';
  const crouchGap=1-me.crouch*.45;
