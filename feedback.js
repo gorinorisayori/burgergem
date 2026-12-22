@@ -34,7 +34,8 @@ function takeFile(f){if(f==null)return null;if(typeof f!=='object'||typeof f.dat
 async function file(u){const k=u.slice('/feedback/file/'.length);if(!fileOk(k))return null;let a=null;for(const t of threads){if(t.att&&t.att.id===k)a=t.att;for(const r of t.replies)if(r.att&&r.att.id===k)a=r.att}if(!a||a.gone)return null;
  let buf=null;try{buf=fs.readFileSync(path.join(DIR,k))}catch(e){}if(!buf&&GH){try{buf=await ghRaw('files/'+k)}catch(e){console.log('feedback store:',e.message)}if(buf)fs.writeFile(path.join(DIR,k),buf,()=>{})}if(!buf)return null;return{buf,type:a.img?a.type:'application/octet-stream',name:a.name,img:a.img}}
 let threads=[];try{const a=JSON.parse(fs.readFileSync(FILE,'utf8'));if(Array.isArray(a))threads=a}catch(e){}
-let owner=null;try{const f=fs.readdirSync(__dirname).find(f=>/^owner-[a-z0-9]{12,}\.html$/.test(f));if(f)owner=f.slice(6,-5)}catch(e){}
+// the owner key: FEEDBACK_OWNER on a host that never gets the owner page (Render), otherwise the owner-<key>.html file next to the server
+let owner=/^[A-Za-z0-9!*_.~-]{12,64}$/.test((process.env.FEEDBACK_OWNER||'').trim())?process.env.FEEDBACK_OWNER.trim():null;if(!owner)try{const f=fs.readdirSync(__dirname).find(f=>/^owner-[A-Za-z0-9!*_.~-]{12,64}\.html$/.test(f));if(f)owner=f.slice(6,-5)}catch(e){}
 let pushT=null;const push=()=>{if(!GH||pushT)return;pushT=setTimeout(()=>{pushT=null;later(()=>ghPut('feedback.json',Buffer.from(JSON.stringify(threads)),'feedback board'))},2000)};
 let saving=null;const save=()=>{push();if(saving)return;saving=setTimeout(()=>{saving=null;const t=FILE+'.tmp';fs.writeFile(t,JSON.stringify(threads),e=>{if(!e)fs.rename(t,FILE,()=>{})})},500)};
 const hitsBy=new Map();setInterval(()=>hitsBy.clear(),600000).unref();

@@ -1,9 +1,11 @@
 // Feedback tab: a public board of threads. Anyone can post or reply; replies from the owner page carry an OWNER badge.
 {const pane=$('p-feedback'),own=window.HS_OWNER||'',LSf=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
  // same server the game uses: this site when it runs server.js itself, otherwise the one set in HS_SERVER
- const hosted=/\.vercel\.app$|\.netlify\.app$|\.github\.io$/.test(location.hostname),BASE=hosted?'https://'+String(window.HS_SERVER||'').replace(/^\w+:\/\//,'').replace(/\/.*$/,''):'';
+ const hosted=/\.vercel\.app$|\.netlify\.app$|\.github\.io$/.test(location.hostname),LIVE='https://'+String(window.HS_SERVER||'').replace(/^\w+:\/\//,'').replace(/\/.*$/,'');
+ // the owner page on this computer can look after the live board instead of this computer's one
+ const canLive=!!own&&!hosted&&!!window.HS_SERVER&&!/^(localhost|127\.)/.test(String(window.HS_SERVER)),useLive=canLive&&LSf('hs_fb_live')=='1';let BASE=hosted||useLive?LIVE:'';
  let threads=[],open=null,busy=false,timer=null;
- pane.innerHTML=`<div class="main glass wide"><h3>FEEDBACK${own?'  ·  OWNER':''}</h3><p class="hint">Ask a question, report a bug or suggest something to add. Everyone can see this board.</p>
+ pane.innerHTML=`<div class="main glass wide"><h3>FEEDBACK${own?'  ·  OWNER':''}</h3><p class="hint">Ask a question, report a bug or suggest something to add. Everyone can see this board.</p>${canLive?`<div class="fbrow" id="fbwhere"><span class="hint" style="margin:0">BOARD:</span><button class="chip${useLive?'':' on'}" data-l="0">This computer</button><button class="chip${useLive?' on':''}" data-l="1">Live site</button></div>`:''}
  <div class="fbnew"><input id="fbt" maxlength="80" placeholder="Title, e.g. Add a zombies mode"><textarea id="fbm" maxlength="600" rows="2" placeholder="More detail (optional)"></textarea><div class="fbrow"><button class="chip" id="fbgo">POST</button><button class="chip fbclip" id="fbatt" title="Attach a picture or file (or paste a screenshot)">📎 ATTACH</button><span class="fbfn" id="fbfn"></span></div></div><p class="hint" id="fbs" role="status"></p><div id="fbl"></div></div>`;
  const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e},st=t=>$('fbs').textContent=t||'';
  const ago=t=>{const s=(Date.now()-t)/1000;return s<60?'just now':s<3600?(s/60|0)+' min ago':s<86400?(s/3600|0)+' h ago':(s/86400|0)+' d ago'};
@@ -26,8 +28,9 @@
  const choose=k=>{const i=document.createElement('input');i.type='file';i.onchange=()=>chosen(k,i.files[0]);i.click()};
  const chipFor=k=>{const s=el('span','fbfn');if(pend[k]){s.append(el('span','',(/^data:image/.test(pend[k].data)?'🖼 ':'📎 ')+pend[k].name+' · '+size(pend[k].size)+' '));const x=el('button','fbfx','✕');x.title='Remove';x.onclick=e=>{e.preventDefault();delete pend[k];k=='new'?shown():draw()};s.append(x)}return s};
  const shown=()=>$('fbfn').replaceWith(Object.assign(chipFor('new'),{id:'fbfn'}));
- const FB=BASE+'/feedback/file/',attEl=a=>{if(!a)return null;if(a.gone)return el('p','hint fbgone','(attachment removed to save space)');if(a.img){const l=el('a','fbimg');l.href=FB+a.id;l.target='_blank';l.rel='noopener';const i=el('img');i.loading='lazy';i.alt=a.name;i.src=FB+a.id;l.append(i);return l}const l=el('a','fbfile','📎 '+a.name+' · '+size(a.size));l.href=FB+a.id;l.download=a.name;l.rel='noopener';return l};
+ const attEl=a=>{const FB=BASE+'/feedback/file/';if(!a)return null;if(a.gone)return el('p','hint fbgone','(attachment removed to save space)');if(a.img){const l=el('a','fbimg');l.href=FB+a.id;l.target='_blank';l.rel='noopener';const i=el('img');i.loading='lazy';i.alt=a.name;i.src=FB+a.id;l.append(i);return l}const l=el('a','fbfile','📎 '+a.name+' · '+size(a.size));l.href=FB+a.id;l.download=a.name;l.rel='noopener';return l};
  $('fbatt').onclick=()=>choose('new');
+ if(canLive)for(const b of pane.querySelectorAll('#fbwhere button'))b.onclick=()=>{const on=b.dataset.l=='1';LSf('hs_fb_live',on?'1':'0');BASE=on?LIVE:'';for(const x of pane.querySelectorAll('#fbwhere button'))x.classList.toggle('on',x==b);threads=[];open=null;draw();st(on?'Live board: your answers and deletes go to everyone':'');load()};
  pane.addEventListener('paste',e=>{const f=[...(e.clipboardData&&e.clipboardData.files||[])][0];if(!f)return;e.preventDefault();const r=e.target.closest&&e.target.closest('.fbr');chosen(r?r.dataset.id:'new',f)});
  const who=()=>String(name||'Player').replace(/^\[DEV\]\s*/,'');
  $('fbgo').onclick=()=>{const title=$('fbt').value.trim(),text=$('fbm').value.trim();if(!title)return st('Write a title first');const a=pend.new;act('/new',{title,text,name:who(),...(a?{file:{name:a.name,data:a.data}}:{})},()=>{$('fbt').value=$('fbm').value='';delete pend.new;shown();open=threads[0]&&threads[0].id})};
