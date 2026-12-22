@@ -22,7 +22,7 @@ class HsHub{
    case'rooms':return this.tell(p,{t:'rooms',rooms:this.list()});
    case'room:create':{this.leave(p);let c=typeof m.code==='string'&&/^[A-Z0-9]{3,8}$/.test(m.code)&&!this.rooms.has(m.code)?m.code:this.code();
     p.name=S(m.pname,20,'Player');p.team=T(m.team);p.look=p.team;p.rk=Number.isInteger(m.rk)&&m.rk>=-1&&m.rk<18?m.rk:-1;p.quote=S(m.quote,60,'').replace(/[<>]/g,'');
-    const r={id:c,v:V(m.v),name:S(m.name,24,'Hop Strike room'),mode:m.mode==='dm'?'dm':'bomb',phys:m.phys==='arc'?'arc':'cs2',len:+m.len===13?13:8,map:Math.max(0,Math.min(40,m.map|0)),botsReq:Math.max(0,Math.min(10,m.bots|0)),hostId:p.id,started:false,players:new Map([[p.id,p]])};
+    const r={id:c,v:V(m.v),name:S(m.name,24,'Hop Strike room'),mode:m.mode==='dm'?'dm':'bomb',phys:m.phys==='arc'?'arc':'cs2',len:+m.len===13?13:+m.len===3?3:8,map:Math.max(0,Math.min(40,m.map|0)),botsReq:Math.max(0,Math.min(10,m.bots|0)),hostId:p.id,started:false,players:new Map([[p.id,p]])};
     this.rooms.set(c,r);p.room=r;return this.tell(p,{t:'joined',room:this.view(r),host:true})}
    case'room:join':{const r=this.rooms.get(String(m.id||'').toUpperCase());if(!r)return this.tell(p,{t:'room-error',message:'Room not found'});
     if(V(m.v)!==r.v)return this.tell(p,{t:'room-error',message:'That room is on a different game version. Refresh the page (both players) and try again'});

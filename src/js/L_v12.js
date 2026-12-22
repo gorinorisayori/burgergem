@@ -200,6 +200,10 @@ SKINS.push({n:'Dragon Lore',p:1000,case:1,model:'Dragon Lore',weapon:'AWP',pal:[
 for(const[k,m]of[['Huntsman Knife',0],['Flip Knife',1],['Bowie Knife',2],['Talon Knife',3]]){const s=k.split(' ')[0];SKINS.push({n:s,p:1000,weapon:'Knife',kb:1,kn:k,case:1,gloss:.9});
  for(const[n,pat,pal]of[['Fade','grad',[[.98,.72,.15],[.95,.35,.45],[.65,.2,.85],[.2,.35,.95]]],['Doppler','smoke',[[.06,.1,.5],[.35,.15,.9],[.12,.4,.98],[.55,.2,.85]]],['Tiger','tiger',[[.95,.68,.14],[.2,.1,.03],[1,.8,.35]]],['Crimson Web','web',[[.72,.05,.08],[.1,.02,.03],[.9,.15,.15]]],['Gamma','smoke',[[.03,.35,.25],[.08,.8,.45],[.4,.95,.65]]],['Marble','grad',[[.85,.1,.12],[.95,.75,.15],[.15,.3,.9],[.8,.12,.15],[.1,.2,.75]]]])SKINS.push({n:s+' '+n,p:1000,weapon:'Knife',kb:1,kn:k,case:1,pat,pal,gloss:.95})}
 for(const[n,pat,pal,gloss]of[['Printline','print',[[.96,.96,.98],[.035,.035,.045],[.62,.8,.96]],.95],['Orbital','asi',[[.95,.95,.96],[1,.42,.03],[.07,.07,.085]],.9],['Redline','line',[[.85,.05,.08],[.08,.08,.1],[.95,.95,.95]],.85],['Frostbite','vulcan',[[.75,.92,1],[.25,.55,.85],[.95,.98,1]],.95],['Hyperbeam','beast',[[.05,.62,.62],[.93,.16,.45],[1,.55,.08],[.45,.9,.3]],.9]])SKINS.push({n:n+' Tec-9',p:500,weapon:'Tec-9',pat,pal,gloss});
+// Solid Gold on every gun: only in the dev version's inventory. Everybody sees it in a dev player's hands, and a dropped gold gun can be picked up and used until you die or drop it, like in CS2
+for(const w of['Glock','USP','Deagle','Revolver','Tec-9','Zeus x27','MP5','P90','MAC-10','Shotgun','M4','SG 556','G3A3','Scout','AWP','Auto Sniper','LMG'])SKINS.push({n:'Solid Gold '+w,p:0,dev:1,weapon:w,pat:'grad',pal:[[1,.86,.38],[.86,.62,.14],[.58,.38,.08],[.97,.8,.32]],gloss:1.15});
+// Hyperbeam was taken out. Its places in the list stay, because saved skins are kept by number
+for(const s of SKINS)if(/^Hyperbeam /.test(s.n))s.del=1;
 const SKIN_BASE=SKINS.length;
 const CUSTOM=(()=>{try{return JSON.parse(localStorage.getItem('hs_custom')||'[]')}catch(e){return[]}})();
 for(const c of CUSTOM)SKINS.push(Object.assign({p:0,cus:1,gloss:.8},c));
@@ -272,6 +276,8 @@ let wallet=window.HS_DEV_BUILD?Infinity:(()=>{const v=+(LSget('hs_wallet')||0);i
 try{ownedSk=JSON.parse(LSget('hs_owned2')||'[0]')}catch(e){}try{eqMap=JSON.parse(LSget('hs_skins2')||'{}')}catch(e){}if(!ownedSk.includes(0))ownedSk.push(0);
 // when built-in skins are added in front of the self-made ones, move the saved numbers along
 {const was=+LSget('hs_skb')||BASE0;if(was!=SKIN_BASE){const up=k=>k>=was?k+SKIN_BASE-was:k;ownedSk=ownedSk.map(up);for(const k in eqMap)eqMap[k]=up(eqMap[k]);LSset('hs_owned2',JSON.stringify(ownedSk));LSset('hs_skins2',JSON.stringify(eqMap))}LSset('hs_skb',SKIN_BASE)}
+// owners of a taken-out skin get what it cost back, and the gun goes back to its plain look
+{let back=0;const keep=ownedSk.filter(i=>{const s=SKINS[i];if(s&&s.del&&!s.cus){back+=s.p|0;return false}return true});if(keep.length!==ownedSk.length){ownedSk=keep;LSset('hs_owned2',JSON.stringify(ownedSk));if(isFinite(wallet)){wallet+=back;LSset('hs_wallet',wallet)}}let ch=0;for(const k in eqMap){const s=SKINS[eqMap[k]];if(s&&s.del&&!s.cus){delete eqMap[k];ch=1}}if(ch)LSset('hs_skins2',JSON.stringify(eqMap))}
 let charOwned=[0],charPreviewSelection=0;
 try{charOwned=JSON.parse(LSget('hs_char_owned')||'[0]')}catch(e){}
 if(!Array.isArray(charOwned)||!charOwned.includes(0))charOwned=[0];
@@ -342,7 +348,7 @@ function renderSkins(){renderCharacterSkins();const el=$('skins');if(!el)return;
  const gs=$('skgun');if(gs){gs.innerHTML=W.map((w,i)=>(['Minigun','Plasma Rifle','Rocket Launcher','Double Barrel','Zeus x27'].includes(W[i][0]))?'':`<button data-g="${i}" class="${i==skSel?'on':''}" title="${w[0]}"><img src="${ICON[i]}"><span>${w[0]}</span></button>`).join('');
   gs.querySelectorAll('button').forEach(b=>b.onclick=()=>{skSel=+b.dataset.g;renderSkins()})}
  el.innerHTML='';const cur=eqMap[skSel]||0;
- SKINS.forEach((s,i)=>{if(s.cus||s.dev&&!window.HS_DEV_BUILD||s.weapon&&s.weapon!==W[skSel][0]||s.case&&!ownedSk.includes(i))return;const own=ownedSk.includes(i),eq=cur==i,locked=!!s.weapon&&s.weapon!=W[skSel][0],d=document.createElement('div');d.className='sk'+(eq?' eq':'')+(locked?' no':'');
+ SKINS.forEach((s,i)=>{if(s.cus||s.del||s.dev&&!window.HS_DEV_BUILD||s.weapon&&s.weapon!==W[skSel][0]||s.case&&!ownedSk.includes(i))return;const own=ownedSk.includes(i),eq=cur==i,locked=!!s.weapon&&s.weapon!=W[skSel][0],d=document.createElement('div');d.className='sk'+(eq?' eq':'')+(locked?' no':'');
   d.innerHTML=`<div class="pv" style="background:${typeof rarityBg=='function'?rarityBg(i):''}"><img ${skImg(skSel,i)} alt="${s.n} skin preview"></div><b>${s.n}</b><button>${locked?(s.weapon.toUpperCase()+' ONLY'):eq?'EQUIPPED':own?'EQUIP ON '+W[skSel][0].toUpperCase():'BUY $'+s.p}</button>`;
   d.querySelector('button').onclick=()=>{if(locked){d.classList.add('no');setTimeout(()=>d.classList.remove('no'),400);return}if(own)eqMap[skSel]=i;else if(wallet>=s.p){wallet-=s.p;ownedSk.push(i);eqMap[skSel]=i}else{d.classList.add('no');setTimeout(()=>d.classList.remove('no'),400);return}saveAll();renderSkins();updWal()};
   el.appendChild(d)});updWal();if(window.renderMySkins)renderMySkins()}

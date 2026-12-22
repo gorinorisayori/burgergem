@@ -174,7 +174,7 @@ function joined(m){const r=m.room;hsRoomId=r.id;hsRoom=r;hsRoomJoined=true;hsRoo
  lobbyHeader(r);showLobby(true);status('In room '+r.id+(hsRoomHost?' · you are the host':' · waiting for the host to start'));if(r.started)startOnline(r)}
 function roomState(r){if(!r||hsRoomId!==r.id)return;const wasBots=hsRoomBotCount;hsRoom=r;hsRoomBotCount=r.bots;hsRoomHost=r.hostId===myId;const row=r.players.find(p=>p.id===myId);if(row&&hsRoomMode!=='dm'){const sw=r.swap&&me.team!==row.team&&!hsRoomHost;if(sw){setTimeout(()=>{resetSide();announce('HALFTIME  -  SIDES SWAPPED',5)},0)}hsRoomTeam=row.team;me.team=row.team;me.look=row.team}
  lobbyHeader(r);if(hsRoomStarted){ensureHumans(r);if(hsRoomHost&&r.bots<wasBots)trimBots(r.bots)}}
-function startOnline(r){if(started&&hsRoomStarted&&hsRoomId===r.id&&match)return;hsRoom=r;hsRoomId=r.id;hsRoomJoined=true;hsRoomStarted=true;hsRoomMode=r.mode;hsRoomBotCount=r.bots;hsRoomHost=r.hostId===myId;onlinePlay=true;loadMap(r.map);if(!window.__len)window.__len=winsNeed;winsNeed=r.len==13?13:8;
+function startOnline(r){if(started&&hsRoomStarted&&hsRoomId===r.id&&match)return;hsRoom=r;hsRoomId=r.id;hsRoomJoined=true;hsRoomStarted=true;hsRoomMode=r.mode;hsRoomBotCount=r.bots;hsRoomHost=r.hostId===myId;onlinePlay=true;loadMap(r.map);if(!window.__len)window.__len=winsNeed;winsNeed=r.len==13?13:r.len==3?3:8;
  started=true;const mine=r.players.find(p=>p.id===myId);me.look=mine?mine.look:hsRoomTeam;dm=r.mode==='dm';me.team=dm?'X'+myId:(mine?mine.team:hsRoomTeam);
  for(const k of Object.keys(others))delete others[k];ensureHumans(r);
  if(hsRoomHost){if(dm){startDM();me.team='X'+myId}else startMatch()}
