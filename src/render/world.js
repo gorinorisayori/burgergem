@@ -17,7 +17,7 @@ const V3=T.Vector3;
 class Geo{constructor(){this.p=[];this.n=[];this.u=[];this.c=[];this.i=[]}
  get count(){return this.p.length/3}}
 export class WorldBuilder{
- constructor(no,theme,B,half){this.no=no;this.theme=theme;this.half=half;this.L=LOOK[no]||LOOK[0];this.g={};this.lamps=[];this.glow=[];
+ constructor(no,theme,B,half){this.no=no;this.theme=theme;this.half=half;this.L={...(LOOK[no]||LOOK[0]),...(theme.look||{})};this.g={};this.lamps=[];this.glow=[];
   this.B=B.map(b=>({x:b[0],z:b[1],w:b[2],d:b[3],h:b[4],kind:b[5],base:b[6]||0,x7:b[7],a:[b[0]-b[2]/2,0,b[1]-b[3]/2],b:[b[0]+b[2]/2,b[4],b[1]+b[3]/2]}));
   this.R=(theme.roofs||[]).map(([x,z,w,d,o=0,t])=>({x,z,w,d,o,t,a:[x-w/2,5.3+o,z-d/2],b:[x+w/2,5.6+o,z+d/2]}));
   // coarse 2D buckets so ray checks only touch nearby boxes
@@ -58,6 +58,8 @@ export class WorldBuilder{
  pick(a){return a[this.rnd()*a.length|0]}
  build(){const{half:h,L}=this,t=this;
   // ground
+  // a bhop or surf course: only its own pieces, no town around it
+  if(this.theme.course){this.B.forEach((b,i)=>this.dress(b,i));return}
   if(this.F)return this.buildF();this.quad(L.ground,[-h-1,0,h+1],[h*2+2,0,0],[0,0,-h*2-2],L.gc,1.5);
   for(const[o,U,V]of[[[-160,-.02,160],[320,0,0],[0,0,-160+h+1]],[[-160,-.02,-h-1],[320,0,0],[0,0,-160+h+1]],[[-160,-.02,h+1],[160-h-1,0,0],[0,0,-h*2-2]],[[h+1,-.02,h+1],[160-h-1,0,0],[0,0,-h*2-2]]])this.quad(L.ground,o,U,V,dim(L.gc,.92),20);
   this.B.forEach((b,i)=>this.dress(b,i));
@@ -175,6 +177,17 @@ export class WorldBuilder{
   for(let i=0;i<h*6;i++){const x=(this.rnd()*2-1)*(h-1),z=(this.rnd()*2-1)*(h-1),f=this.floor(x,z);if(!f||this.solid(x,f+.1,z,.2)||this.roofed(x,z))continue;const s=.04+this.rnd()*.08;this.add(L.ground,new T.IcosahedronGeometry(s,0),this.at(x,f+s*.3,z,this.rnd()*3,this.rnd()*6,0,1.3,.7,1),dim(L.gc,.6+this.rnd()*.35),.3);
    if(this.rnd()<.14&&!L.ind)for(let q=0;q<5;q++){const a=this.rnd()*6.3,l=.15+this.rnd()*.25,G=this.G('leaf'),b=G.count,dx=Math.cos(a),dz=Math.sin(a);for(const[p,u]of[[[x-dz*.03,f,z+dx*.03],0],[[x+dz*.03,f,z-dx*.03],.1],[[x+dx*l*.5,f+l,z+dz*l*.5],.05]]){G.p.push(...p);G.n.push(0,1,0);G.u.push(u,p[1]);G.c.push(.6,.72,.34)}G.i.push(b,b+1,b+2,b,b+2,b+1)}}}
  pcrate(b){this.crate(b)}
+ // surf ramp: a long wedge with two steep faces. It can point any way (ang) and drop along its length (dy), like the ramps of real surf maps.
+ // The real size is in x7; the box itself is empty so nothing in the box collision touches it.
+ surframp(b){const r=b.x7;if(!r)return;const{x,z,y,hw,H,l,c}=r,dy=r.dy||0,s=Math.sin(r.ang||0),co=Math.cos(r.ang||0),D=[s,0,co],Rv=[co,0,-s],P=(a,u,h)=>[x+D[0]*a+Rv[0]*u,h,z+D[2]*a+Rv[2]*u],U=[D[0]*l,dy,D[2]*l],y0=y-dy/2;
+  for(const sd of[-1,1]){const o=P(-l/2,sd*hw,y0-H),V=[-Rv[0]*sd*hw,H,-Rv[2]*sd*hw];this.quad('concrete',o,U,V,c);this.quad('concrete',o,V,U,c)}
+  const ob=P(-l/2,-hw,y0-H),Vb=[Rv[0]*2*hw,0,Rv[2]*2*hw],dk=c.map(v=>v*.55);this.quad('concrete',ob,U,Vb,dk);this.quad('concrete',ob,Vb,U,dk);
+  const orr=P(-l/2,0,y0),up=[0,.14,0],gold=[1,.85,.3];this.quad('concrete',orr,U,up,gold);this.quad('concrete',orr,up,U,gold)}
+ surfgoal(b){const r=b.x7;if(!r)return;this.box('concrete',r.x,r.y,r.z,r.w,.35,r.d,[1,.75,.2],{bottom:true})}
+ // decoration for courses (columns, gates, rocks): drawn only, the box itself is empty so nothing collides with it
+ // a deco entry is [x,y,z,w,h,d,colour,material,shape]: a box by default, 'blob' (w = radius, h = squash), or 'cyl' (w = bottom radius, h = height, d = top radius, q[9] = sides)
+ deco(b){for(const q of(b.x7&&b.x7.list)||[]){const m=q[7]||'concrete';if(q[8]=='blob')this.blob(m,q[0],q[1],q[2],q[3],q[6],q[4]);else if(q[8]=='cyl')this.cyl(m,q[0],q[1],q[2],q[3],q[4],q[6],{r2:q[5],seg:q[9]||10});else this.box(m,q[0],q[1],q[2],q[3],q[4],q[5],q[6],{bottom:true})}}
+ kzpad(b){const{x,z,w,d,h}=b,o=b.x7||{},cp=o.cp!=null?o.cp:w>3;/* bhop course: floating slabs, the checkpoints gold; a course can give each pad its own colour */this.box('concrete',x,h-.3,z,w,.6,d,cp?[1,.72,.22]:o.c||[.9,.92,.95],{bottom:true});this.box('concrete',x,h-.62,z,w*.7,.06,d*.7,[.2,.2,.22],{bottom:true})}
  hex(c){return[1,3,5].map(i=>Math.pow(parseInt(c.slice(i,i+2),16)/255,.9))}
  // ceiling of a covered room, by room type
  roof3({x,z,w,d,t}){const L=this.L,S=L.snow;this.quad(L.roof,[x-w/2-.2,5.66,z+d/2+.2],[w+.4,0,0],[0,0,-d-.4],L.rc,3);const A=t=='office'?['plain',[.9,.9,.87]]:t=='plant'||t=='store'?['concrete',[.6,.64,.66]]:t=='temple'||t=='cave'?['block',[.7,.64,.5]]:['wood',[.66,.5,.36]];

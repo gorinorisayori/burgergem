@@ -13,7 +13,7 @@ const loadTex=u=>new Promise((ok,no)=>new T.TextureLoader().load(u,ok,undefined,
 export async function load(base,progress){const jobs=[],gl=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);let done=0;const total=TEX.length*2+FILES.length+3,track=p=>p.then(v=>{progress(++done/total);return v}),v=window.HS_BUILD?'?v='+window.HS_BUILD:'';
  const tx={};for(const n of TEX)for(const s of['','_n'])jobs.push(track(loadTex(`${base}tex/${n}${s}.webp${v}`)).then(t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;if(!s)t.colorSpace=T.SRGBColorSpace;tx[n+s]=t}));
  jobs.push(track(loadTex(`${base}tex/clouds.webp${v}`)).then(t=>{t.generateMipmaps=false;t.minFilter=T.LinearFilter;props.clouds=t}));
- for(const f of FILES)jobs.push(track(gl.loadAsync(`${base}glb/${f}.glb${v}`)).then(g=>addGun(f,g)));for(const c of KINDS)jobs.push(track(gl.loadAsync(`${base}glb/${c=='ct'||c=='t'?'':'op_'}${c}.glb${v}`)).then(g=>proto[c]=new Proto(g,{ct:1.83,t:1.84,xt:1.84,xct:1.84}[c]||1.74)));
+ for(const f of FILES)jobs.push(track(gl.loadAsync(`${base}glb/${f}.glb${v}`)).then(g=>addGun(f,g)));jobs.push(track(gl.loadAsync(`${base}glb/c4.glb${v}`)).then(g=>{props.c4src=g.scene;c4Fit()}).catch(()=>{}));for(const c of KINDS)jobs.push(track(gl.loadAsync(`${base}glb/${c=='ct'||c=='t'?'':'op_'}${c}.glb${v}`)).then(g=>proto[c]=new Proto(g,{ct:1.83,t:1.84,xt:1.84,xct:1.84}[c]||1.74)));
  jobs.push(lodReady);await Promise.all(jobs);for(const c in proto)proto[c].far=reduce(proto[c].mesh.geometry,4200);
  for(const n of TEX)mats[n]=worldMat({map:tx[n],normalMap:tx[n+'_n'],roughness:roughOf(n),metalness:n=='metal'?.25:n=='steel'?.35:0,normalScale:new T.Vector2(1,1),...(n=='leaf'?{side:T.DoubleSide}:{})});
  mats.plain=worldMat({roughness:.8});mats.wood2=worldMat({roughness:.9,side:T.DoubleSide});mats.glass=worldMat({roughness:.08,metalness:.6});mats.glow=new T.MeshBasicMaterial({vertexColors:true});mats.glow.color.setScalar(2.4);props.tx=tx}
@@ -46,11 +46,14 @@ const std=(c,r=.6,m=0,e)=>new T.MeshStandardMaterial({color:new T.Color(...c),ro
 function buildProps(){const g=(parts)=>{const o=new T.Group();for(const[geo,mat,x=0,y=0,z=0,rx=0,rz=0]of parts){const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,0,rz);m.castShadow=true;o.add(m)}return o},c=(a,b,h,s=14)=>new T.CylinderGeometry(a,b,h,s),b=(x,y,z)=>new T.BoxGeometry(x,y,z),grn=std([.16,.22,.12],.7,.2),st=std([.5,.52,.54],.35,.8),bl=std([.04,.04,.045],.5,.3),cam2=std([.34,.3,.2],.85);
  props.he=()=>g([[new T.SphereGeometry(.05,16,12),grn],[c(.018,.022,.04),st,0,.055],[b(.012,.075,.022),st,.03,.03]]);props.fl=()=>g([[c(.028,.028,.12),st],[c(.03,.03,.014),bl,0,.05],[c(.03,.03,.014),bl,0,-.05],[b(.01,.08,.018),bl,.034,.02]]);props.sm=()=>g([[c(.032,.032,.13),std([.4,.44,.42],.6,.3)],[c(.034,.034,.03),std([.25,.4,.3],.6),0,-.01],[b(.01,.08,.018),st,.037,.03]]);
  props.mo=()=>g([[c(.038,.038,.13),new T.MeshStandardMaterial({color:0x7a4a12,roughness:.12,metalness:.1,transparent:true,opacity:.85})],[c(.014,.034,.06),std([.35,.2,.06],.15),0,.095],[c(.016,.012,.06),std([.85,.8,.7],.9),0,.14],[new T.SphereGeometry(.035,8,6),new T.MeshBasicMaterial({color:new T.Color(5,2,.4)}),0,.18]]);
- const led=props.led=new T.MeshBasicMaterial({color:0x300000});props.bomb=g([[b(.34,.1,.24),cam2,0,.05],...[-.1,0,.1].map(x=>[c(.035,.035,.22),std([.78,.7,.5],.8),x,.12,0,Math.PI/2]),[b(.36,.02,.03),bl,0,.155,.06],[b(.36,.02,.03),bl,0,.155,-.06],[b(.15,.05,.11),bl,.0,.165],[b(.09,.01,.04),new T.MeshBasicMaterial({color:new T.Color(.5,1.6,.4)}),0,.193,-.02],[new T.SphereGeometry(.011,8,6),led,.055,.195,.035]]);props.bomb.visible=false;scene.add(props.bomb);
+ const led=props.led=new T.MeshBasicMaterial({color:0x300000});props.bomb=g([[b(.34,.1,.24),cam2,0,.05],...[-.1,0,.1].map(x=>[c(.035,.035,.22),std([.78,.7,.5],.8),x,.12,0,Math.PI/2]),[b(.36,.02,.03),bl,0,.155,.06],[b(.36,.02,.03),bl,0,.155,-.06],[b(.15,.05,.11),bl,.0,.165],[b(.09,.01,.04),new T.MeshBasicMaterial({color:new T.Color(.5,1.6,.4)}),0,.193,-.02],[new T.SphereGeometry(.011,8,6),led,.055,.195,.035]]);props.bomb.visible=false;scene.add(props.bomb);c4Fit();
  props.med=()=>g([[b(.42,.26,.28),std([.9,.9,.88],.5),0,.2],[b(.43,.05,.29),std([.75,.1,.1],.5),0,.2],[b(.06,.16,.295),std([.8,.08,.08],.5,0,[.3,0,0]),0,.2],[b(.16,.06,.295),std([.8,.08,.08],.5,0,[.3,0,0]),0,.2],[c(.012,.012,.16),bl,0,.36,0,0,Math.PI/2]]);props.rocket=()=>g([[c(.04,.04,.4),grn,0,0,0,Math.PI/2]]);props.pool={}}
 // hands out cheap copies of small props, hides the unused ones
+// the C4 model (by ByapY, CC-BY 4.0) replaces the boxes of the old bomb; its blinking light sits on top of the model
+function c4Fit(){const B=props.bomb,M=props.c4src;if(!B||!M||B.userData.model)return;const m=M.clone(true);m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+ B.children.forEach(o=>{if(o.material!==props.led)o.visible=false;else o.position.set(.07,.088,.06)});B.add(m);B.userData.model=m}
 function poolUse(kind,n){const p=props.pool[kind]||(props.pool[kind]=[]);while(p.length<n){const o=props[kind]();scene.add(o);p.push(o)}p.forEach((o,i)=>o.visible=i<n);return p}
-export function setMap(no,theme,B,half){const key=no;if(map===key&&W)return;const t0=performance.now();map=key;for(const o of props.world||[]){scene.remove(o);o.geometry.dispose()}props.world=[];const L=LOOK[no]||LOOK[0];
+export function setMap(no,theme,B,half){const key=no+":"+B.length+":"+(theme.look?theme.look.id:'');if(map===key&&W)return;const t0=performance.now();map=key;for(const o of props.world||[]){scene.remove(o);o.geometry.dispose()}props.world=[];const L={...(LOOK[no]||LOOK[0]),...(theme.look||{})};
  W=new WorldBuilder(no,theme,B,half);W.build();
  // broad colour variation and grime near the ground so big surfaces do not look stamped
  for(const m in W.g){const g=W.g[m];if(m=='glow'||m=='glass')continue;for(let i=0;i<g.p.length/3;i++){const x=g.p[i*3],y=g.p[i*3+1],z=g.p[i*3+2],v=.93+.07*Math.sin(x*.23+Math.sin(z*.17)*2)+.05*Math.sin(z*.31+x*.11+y*.4),gr=g.n[i*3+1]>.5?1:.8+.2*cl((y-W.floor(x+g.n[i*3]*.2,z+g.n[i*3+2]*.2))/1.3);for(let k=0;k<3;k++)g.c[i*3+k]*=v*gr}}
@@ -58,7 +61,7 @@ export function setMap(no,theme,B,half){const key=no;if(map===key&&W)return;cons
  const D=V(...L.sun).normalize();props.sunD=D;sun.color.setRGB(...L.sc);sun.intensity=3.5;vmSun.color.copy(sun.color);
  if(!sky){const m=new T.ShaderMaterial({side:T.DoubleSide,depthWrite:false,uniforms:{top:{value:V()},hor:{value:V()},haze:{value:V()},sunD:{value:V()},sunC:{value:V()},cl:{value:0},clouds:{value:props.clouds}},vertexShader:'varying highp vec3 d;void main(){d=position;vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position=p.xyww;}',fragmentShader:SKYF}),g=new T.BoxGeometry(2,2,2);sky=new T.Mesh(g,m);sky.frustumCulled=false;sky.renderOrder=1000;props.envSky=new T.Scene();const e=new T.Mesh(g,m);e.frustumCulled=false;props.envSky.add(e)}
  {const u=sky.material.uniforms;u.top.value.set(...L.sky[0]);u.hor.value.set(...L.sky[1]).multiplyScalar(.92);u.haze.value.set(...L.haze);u.sunD.value.copy(D);u.sunC.value.set(...L.sc);u.cl.value=L.cloud}scene.add(sky);if(env)env.dispose();env=pm.fromScene(props.envSky);scene.environment=env.texture;vmScene.environment=env.texture;scene.environmentIntensity=.82;vmScene.environmentIntensity=.95;
- scene.fog=new T.Fog(new T.Color(...L.haze).convertSRGBToLinear(),40,L.back=='jungle'?190:260);
+ scene.fog=new T.Fog(new T.Color(...L.haze).convertSRGBToLinear(),...(L.fog||[40,L.back=='jungle'?190:260]));cam.far=L.far||420;cam.updateProjectionMatrix();
  sites(theme);fx.clear();for(const[k,e]of gunPool)scene.remove(e.o);gunPool.clear();R.shadowMap.needsUpdate=true;setMap.ms=performance.now()-t0}
 function sites(theme){if(siteG)scene.remove(siteG);siteG=new T.Group();for(const k in theme.sites){const[x,z]=theme.sites[k],c=document.createElement('canvas');c.width=c.height=512;const q=c.getContext('2d');q.strokeStyle=q.fillStyle='rgba(214,60,40,.85)';q.lineWidth=14;q.setLineDash([60,26]);q.strokeRect(24,24,464,464);q.setLineDash([]);q.lineWidth=10;q.beginPath();q.arc(256,256,120,0,7);q.stroke();q.font='700 220px HSSans,Impact,sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillText(k,256,268);q.globalCompositeOperation='destination-out';for(let i=0;i<900;i++){q.fillStyle=`rgba(0,0,0,${Math.random()*.5})`;q.beginPath();q.arc(Math.random()*512,Math.random()*512,Math.random()*7,0,7);q.fill()}
   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;const m=new T.Mesh(new T.PlaneGeometry(7,7),new T.MeshStandardMaterial({map:t,transparent:true,roughness:.9,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.rotation.x=-Math.PI/2;m.position.set(x,W.floor(x,z)+.012,z);m.receiveShadow=true;m.renderOrder=1;siteG.add(m)}
@@ -91,6 +94,13 @@ const vp={x:0,y:0,z:0},vr={x:0,y:0,z:0};
 const vmIn={vy:0,side:0,ex:0,ey:0,rk:0,w:0};let vmNade=null;
 let vmDot=null;const vmSp={k:'',p:[0,0,0,0,0,0],v:[0,0,0,0,0,0]};
 function viewmodel(S,dt){const v=S.vm;if(!v){if(vmNade)vmNade.visible=false;if(vmDot)vmDot.visible=false;vmRoot.visible=false;if(arms.rig)arms.rig.root.visible=false;props.flash.visible=false;return false}
+ // typing the bomb code: hold the C4 low in front of you in both hands, keypad up, instead of the gun
+ if(v.c4){if(!props.c4vm){const g=props.c4src?props.c4src.clone(true):props.bomb.clone(true),o=new T.Group(),glove=new T.MeshStandardMaterial({color:0x26282b,roughness:.8}),skin=new T.MeshStandardMaterial({color:0x3a3d33,roughness:.9});g.visible=true;g.traverse(q=>q.visible=true);g.position.set(0,0,0);g.rotation.set(0,0,0);g.scale.setScalar(1);{const bb=new T.Box3().setFromObject(g),sz=bb.getSize(V()),c=bb.getCenter(V()),k=.19/Math.max(sz.x,sz.z);g.scale.setScalar(k);g.position.copy(c).multiplyScalar(-k)}o.add(g);
+   for(const s of[-1,1]){/* fingertips over the edges, the gloves under the sides */const h=new T.Mesh(new T.BoxGeometry(.035,.03,.08),glove);h.position.set(s*.098,.012,.02);o.add(h);const u=new T.Mesh(new T.BoxGeometry(.05,.035,.09),glove);u.position.set(s*.085,-.025,.03);o.add(u)}
+   vmScene.add(o);props.c4vm=o}
+  const o=props.c4vm,t=S.now/1000;o.visible=true;o.position.set(-.03,-.12+Math.sin(t*1.6)*.004,-.36);o.rotation.set(.75+Math.sin(t*1.1)*.01,0,0);
+  if(vmGun)vmGun.visible=false;if(arms.rig)arms.rig.root.visible=false;if(vmNade)vmNade.visible=false;if(vmDot)vmDot.visible=false;props.flash.visible=false;vmRoot.visible=true;return true}
+ if(props.c4vm)props.c4vm.visible=false;if(vmGun)vmGun.visible=true;
  const nm=S.W[v.w][0],k=skinKey(nm,v.skin,v.stk);if(k!==vmKey){if(vmGun)vmRoot.remove(vmGun);vmGun=makeGun(nm,v.skin,v.stk,S.bounds(v.w),{vm:true});vmRoot.add(vmGun);vmKey=k}
  const d=vmGun.userData.def,P=vmGun.userData.parts,a=sm(v.ads),r=v.reload,I=v.inspect,t=S.now/1000,mv=v.speed/6.25;
  for(const q in P){P[q].position.set(0,0,0);P[q].rotation.set(0,0,0);P[q].visible=true}
@@ -110,8 +120,18 @@ function viewmodel(S,dt){const v=S.vm;if(!v){if(vmNade)vmNade.visible=false;if(v
   if(P.slide&&v.rack>0&&d.pis){const c=sm((v.rack-.5)/.12)*(1-sm((v.rack-.8)/.1));P.slide.position.z=Math.max(P.slide.position.z,Math.sin(cl((v.rack-.62)/.18)*Math.PI)*.03);L.lerp(V(0,d.mz[1]+.025,.02),c);kR=c;rz+=c*.12}}
  const x0=x,y0=y,z0=z,rx0=rx,ry0=ry,rz0=rz;
  // reload: each family moves the way its own parts allow
+ if(P.rocket&&!(r>0&&r<1)){P.rocket.position.set(0,0,0);P.rocket.rotation.set(0,0,0);P.rocket.visible=!v.empty}
  if(r>0&&r<1){const in_=sm(r/.14),out=1-sm((r-.86)/.14),h=in_*out;
-  if(P.cyl){const o=sm((r-.06)/.12)*(1-sm((r-.82)/.1));rz+=o*.5;rx+=o*(.3+.25*sm((r-.14)/.06)*(1-sm((r-.34)/.08)));x-=o*.09;y+=o*.125;P.cyl.position.x-=o*.045;P.cyl.position.y-=o*.012;L.set(-.06,-.02-.16*sm((r-.2)/.1)*(1-sm((r-.42)/.1)),-.05);if(P.hammer)P.hammer.rotation.x=.4*o;kM=o}
+  if(P.rocket){// RPG-7: tip the tube up, reach back over the shoulder for a warhead, bring it round to the muzzle and push it in tail first until it seats
+   const tilt=sm(r/.16)*(1-sm((r-.84)/.14));rx+=tilt*.3;rz+=tilt*.5;ry+=tilt*.75;y-=tilt*.02;x-=tilt*.02;z+=tilt*.12;
+   const back=sm((r-.05)/.2)*(1-sm((r-.36)/.16)),front=sm((r-.36)/.16)*(1-sm((r-.58)/.18)),push=sm((r-.56)/.2),home=sm((r-.8)/.12);
+   const over=V(-.16,-.4,.18),ahead=V(0,.03,-.2),seat=V(0,0,0);
+   const o=r<.36?over.clone():r<.56?over.clone().lerp(ahead,sm((r-.36)/.18)):ahead.clone().lerp(seat,push);
+   o.x-=r>.36&&r<.56?Math.sin(sm((r-.36)/.18)*Math.PI)*.06:0;o.y+=r>.36&&r<.56?Math.sin(sm((r-.36)/.18)*Math.PI)*.05:0;
+   const shove=r>.66&&r<.8?Math.exp(-(r-.66)*40)*Math.sin((r-.66)*70)*.02:0;z+=shove;rx-=shove*2;
+   P.rocket.visible=r>.3;P.rocket.position.copy(o);P.rocket.rotation.set(r<.5?-(1-sm((r-.3)/.2))*.9:0,0,r<.5?(1-sm((r-.3)/.2))*.5:0);
+   const hold=V(0,.035,-.03).add(o);L.lerp(hold,sm((r-.04)/.12)*(1-home));kM=Math.max(back,front,push*(1-home))*.9}
+  else if(P.cyl){const o=sm((r-.06)/.12)*(1-sm((r-.82)/.1));rz+=o*.5;rx+=o*(.3+.25*sm((r-.14)/.06)*(1-sm((r-.34)/.08)));x-=o*.09;y+=o*.125;P.cyl.position.x-=o*.045;P.cyl.position.y-=o*.012;L.set(-.06,-.02-.16*sm((r-.2)/.1)*(1-sm((r-.42)/.1)),-.05);if(P.hammer)P.hammer.rotation.x=.4*o;kM=o}
   else if(P.pump){const n=5,u=cl((r-.12)/.72)*n,f=u%1,dn=u<n?Math.sin(f*Math.PI):0;rz-=h*.5;rx+=h*.22;ry+=h*.2;y+=h*.12;x-=h*.05;L.set(-.03,-.05-.16*dn*(r>.12?1:0),-.1+.05*dn);if(r>.86){const s=Math.sin(cl((r-.86)/.12)*Math.PI);P.pump.position.z=s*.09;L.set(...d.l);L.z+=s*.09}kM=h*(r>.12?1:0)*(1-sm((r-.82)/.05));if(r<=.12||r>.86)L.lerp(V(...d.l),r<=.12?1-sm(r/.12):0)}
   else{const mo=sm((r-.17)/.13),mi=sm((r-.45)/.17),gone=mo*(1-mi),big=nm=='LMG'||nm=='Auto Sniper';
    // bring the gun up and roll its belly towards the eye so the swap happens in view; tip it up to rack it at the end

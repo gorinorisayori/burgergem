@@ -8,6 +8,7 @@ const FIT=JSON.parse(fs.readFileSync('tools/gunfit.json')),LEG=JSON.parse(fs.rea
 const inb=(c,a,b)=>c.a.every((v,k)=>v>=a[k])&&c.b.every((v,k)=>v<=b[k]);
 // which connected pieces move: (component bounds in gun space, node name) -> part name
 const PART={
+ Deagle:()=>'body',C4:()=>'body',
  'SG 556':c=>c.a[1]<-.06&&c.b[1]<.06&&c.b[2]<-.04?'mag':'body',G3A3:(c,n)=>/013/.test(n)?'mag':'body',Barrett:()=>'body',
  'AK-47':c=>inb(c,[-.1,-.3,-.31],[.1,.045,-.08])?'mag':'body',
  AWP:(c)=>inb(c,[-.05,-.07,-.18],[.04,.06,-.05])&&c.b[1]-c.a[1]>.08?'mag':c.b[0]>.045&&c.b[1]<.1&&c.a[2]>-.2&&c.b[2]<.06?'bolt':'body',
@@ -20,8 +21,8 @@ const PART={
  Scout:c=>c.b[0]>.03&&c.b[2]-c.a[2]<.3&&c.a[2]>-.2?'bolt':c.b[1]<.03&&c.a[2]>-.17&&c.b[2]<-.02?'mag':'body',
  MP5:c=>c.b[1]<.06&&c.a[1]<-.1&&c.b[2]<-.08&&c.b[2]-c.a[2]<.2?'mag':'body',
  Uzi:c=>c.b[1]<-.1&&c.a[1]<-.2?'mag':'body',KARAMBIT:()=>'body',Knife:()=>'body',
- 'Tec-9':(c,n)=>/^(13|16|17|18|19|21)_/.test(n)?'mag':/^5_/.test(n)?'slide':'body'};
-const TRIS={'SG 556':13000,G3A3:13000,Barrett:13000,'AK-47':15000,AWP:14000,P90:12000,Scout:12000,LMG:13000,Shotgun:11000,'Tec-9':9000};
+ 'Zeus x27':()=>'body','Rocket Launcher':c=>{if(process.env.RPGDBG)console.log('part',c.a.map(v=>v.toFixed(3)).join(),c.b.map(v=>v.toFixed(3)).join(),c.n);return c.b[2]<-.17?'rocket':'body'},'Tec-9':(c,n)=>/^(13|16|17|18|19|21)_/.test(n)?'mag':/^5_/.test(n)?'slide':'body'};
+const TRIS={C4:9000,'SG 556':13000,G3A3:13000,Barrett:13000,'AK-47':15000,AWP:14000,P90:12000,Scout:12000,LMG:13000,Shotgun:11000,'Tec-9':9000};
 function components(pos,idx){const n=pos.length/3,key=new Map(),rep=new Int32Array(n);for(let i=0;i<n;i++){const k=`${pos[i*3].toFixed(5)},${pos[i*3+1].toFixed(5)},${pos[i*3+2].toFixed(5)}`;if(!key.has(k))key.set(k,i);rep[i]=key.get(k)}
  const p=Int32Array.from({length:n},(_,i)=>i),f=i=>{while(p[i]!=i){p[i]=p[p[i]];i=p[i]}return i};for(let i=0;i<idx.length;i+=3){const a=f(rep[idx[i]]);for(const j of[1,2]){const b=f(rep[idx[i+j]]);if(a!=b)p[b]=a}}
  const C=new Map();for(let i=0;i<idx.length;i+=3){const r=f(rep[idx[i]]);let c=C.get(r);if(!c)C.set(r,c={n:0,a:[9,9,9],b:[-9,-9,-9],tri:[]});c.n++;c.tri.push(idx[i],idx[i+1],idx[i+2]);for(const j of[0,1,2])for(let k=0;k<3;k++){const v=pos[idx[i+j]*3+k];c.a[k]=Math.min(c.a[k],v);c.b[k]=Math.max(c.b[k],v)}}return[...C.values()]}
@@ -76,6 +77,13 @@ g3a3:()=>gun('G3A3','g3a3_3d_model.glb',back(.2125,-.2295,-.0956),'g3a3'),barret
  // the file holds the gun twice, put together and taken apart (names ending in .001 or .002): only the first is used
  tec9:()=>gun('Tec-9','tec-9.glb',{...back(.00054,.016,-.166),skip:(c,n)=>/\.\d/.test(n)},'tec9'),
  // the rifle lies along +y with its top towards -z in the file
- sg556:()=>gun('SG 556','sg556.glb',{R:[[-1.28,0,0],[0,0,-1.28],[0,-1.28,0]],t:[-.0115,-.005,.12],skip:(c,n,m)=>/glass|lens/.test(m)},'sg556'),deagle:()=>legacy('Deagle','deagle'),
+ sg556:()=>gun('SG 556','sg556.glb',{R:[[-1.28,0,0],[0,0,-1.28],[0,-1.28,0]],t:[-.0115,-.005,.12],skip:(c,n,m)=>/glass|lens/.test(m)},'sg556'),// Desert Eagle by mibalsk (CC-BY 4.0): muzzle at -z like the old one, scaled and moved onto the old model's box so grips and aim still fit
+ deagle:()=>gun('Deagle','deagle_mibalsk.glb',{R:[[.15336,0,0],[0,.15336,0],[0,0,.15336]],t:[.3273,.391,.1759]},'deagle'),
+ // C4 by ByapY (CC-BY 4.0): lies flat with its long side along z in the file; turned so the long side is x, sized like the old bomb, bottom at y=0
+ c4:()=>gun('C4','c4_byapy.glb',{R:[[0,0,.0353],[0,.0353,0],[-.0353,0,0]],t:[.0272,.0475,-.0047]},'c4'),
+ // CS2 viewmodel, skinning baked flat first (rest pose): muzzle +z in the file, grip top about (0,.107,-.02)
+ zeus:()=>gun('Zeus x27','zeus.glb',back(.85,-.091,-.017),'zeus'),
+ // RPG-7: lies along x with the warhead at -x; origin at the top of the trigger grip; the warhead is its own part for the reload
+ rpg:()=>gun('Rocket Launcher','rpg.glb',{R:[[0,0,-.55],[0,.55,0],[.55,0,0]],t:[0,.022,.06]},'rpg'),
  ct:()=>soldier('rigged_and_textured_mid-poly_soldier.glb','ct',15000,/^(Top|Bottom)mat/)};
 for(const j in JOBS)if(!ONLY||ONLY.split(',').includes(j))await JOBS[j]();

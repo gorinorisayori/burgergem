@@ -4,10 +4,10 @@
 import fs from'fs';import {Worker,isMainThread,parentPort,workerData} from'worker_threads';import {startServer,startChrome} from'../test/lib.mjs';
 const OUT='src/render/grips.json',ONLY=process.argv[2]&&process.argv[2].split(',');
 // where the pistol grip is: [height, distance back, how far it leans back in degrees]
-const GRIP={glock:[-.03,.02,20],usp:[-.045,.01,9],deagle:[-.035,.008,8],tec9:[-.045,.018,16],revolver:[-.012,.036,24],mp5:[-.072,-.085,25],p90:[.012,-.2,0],uzi:[-.06,.005,3],ak47:[-.055,.03,22],m4:[-.036,.045,27],sg556:[-.03,.043,28],g3a3:[-.058,.005,16],shotgun:[-.08,.085,22],scout:[.03,.1,36],awp:[-.02,.045,12],lmg:[-.05,.008,28],barrett:[-.032,.012,28]};
+const GRIP={rpg:[-.045,-.012,12],zeus:[-.04,.015,15],glock:[-.03,.02,20],usp:[-.045,.01,9],deagle:[-.035,.008,8],tec9:[-.045,.018,16],revolver:[-.012,.036,24],mp5:[-.072,-.085,25],p90:[.012,-.2,0],uzi:[-.06,.005,3],ak47:[-.055,.03,22],m4:[-.036,.045,27],sg556:[-.03,.043,28],g3a3:[-.058,.005,16],shotgun:[-.08,.085,22],scout:[.03,.1,36],awp:[-.02,.045,12],lmg:[-.05,.008,28],barrett:[-.032,.012,28]};
 for(const[a,b]of[['ak47gold','ak47'],['ak47print','ak47'],['awpdragon','awp']])GRIP[a]=GRIP[b];
 // where the pad of the trigger finger goes: [height, distance back]
-const TRIG={glock:[.015,-.068],usp:[0,-.085],deagle:[.004,-.067],tec9:[-.018,-.046],revolver:[.01,-.032],mp5:[-.025,-.175],p90:[.012,-.268],uzi:[-.035,-.085],ak47:[-.02,-.068],m4:[.003,-.047],sg556:[0,-.03],g3a3:[-.027,-.04],shotgun:[-.018,-.035],scout:[.03,0],awp:[-.01,-.015],lmg:[-.008,-.095],barrett:[0,-.05]};
+const TRIG={rpg:[-.02,-.075],zeus:[-.016,-.055],glock:[.015,-.068],usp:[0,-.085],deagle:[.004,-.067],tec9:[-.018,-.046],revolver:[.01,-.032],mp5:[-.025,-.175],p90:[.012,-.268],uzi:[-.035,-.085],ak47:[-.02,-.068],m4:[.003,-.047],sg556:[0,-.03],g3a3:[-.027,-.04],shotgun:[-.018,-.035],scout:[.03,0],awp:[-.01,-.015],lmg:[-.008,-.095],barrett:[0,-.05]};
 for(const[a,b]of[['ak47gold','ak47'],['ak47print','ak47'],['awpdragon','awp']])TRIG[a]=TRIG[b];
 // finger grooves: where along the handle the index, middle and ring finger go; the little finger goes through the ring
 const SLOTS={karambit:{at:[0,.026,-.007],z:[-.052,-.007,.038,.086]}};

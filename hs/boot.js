@@ -7,6 +7,6 @@
   let q=null;try{q=localStorage.getItem((window.HS_DEV_BUILD?'dv_':'')+'hs_gfx')||localStorage.getItem('hs_gfx')}catch(e){}q=q||HS3.suggest();HS3.init(document.getElementById('c'),{quality:q});
   // the original modules still contain their old drawing calls; this stand-in swallows them
   const nop=()=>1;window.HS_GL=new Proxy({},{get:(t,k)=>k in t?t[k]:nop,set:(t,k,x)=>{t[k]=x;return true}});
-  await Promise.all(["s1","match","fx","more","menu","dm","v12","maps","maps2","hud2","pf","mapimg","settings","srv","shop2","sound","team","v4","cases","hub","net","feedback","lobby","rooms","rounds","drops"].map(n=>script('hs/js/'+n+'.js')));bar.style.width='94%';await new Promise(r=>setTimeout(r));
+  await Promise.all(["s1","match","fx","more","menu","dm","v12","maps","maps2","hud2","pf","mapimg","settings","srv","shop2","sound","team","v4","cases","hub","net","feedback","lobby","rooms","rounds","drops","modes"].map(n=>script('hs/js/'+n+'.js')));bar.style.width='94%';await new Promise(r=>setTimeout(r));
   loadMap(typeof mapNo==='number'?mapNo:0);await HS3.warm();window.HS_READY=1;bar.style.width='100%';{const l=document.getElementById('hsload');l.classList.add('out');setTimeout(()=>l.remove(),320)}requestAnimationFrame(frame)}
  catch(e){console.error(e);fail(/WebGL/i.test(e.message)?'Your browser could not start 3D graphics (WebGL). Turn on hardware acceleration in the browser settings and reload.':'Loading failed: '+e.message+'. Reload the page to try again.')}})();

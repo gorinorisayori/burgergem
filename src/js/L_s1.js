@@ -393,7 +393,7 @@ function botThink(dt){for(const id in others){const e=others[id];if(!e.bot)conti
  e.yaw=Math.atan2(-dx,-dz);if(!walk(e,dx,dz,4.8,dt))e.path=[];
  if((e.stp=(e.stp||0)-dt)<0){e.stp=.34;if(dist<16){const hear=.2/(1+dist/5);botStep(e,hear)}}}}
 
-addEventListener('keydown',e=>{keys[e.code]=true;if(e.code=='Space')e.preventDefault();
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code=='Space'&&!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target&&e.target.tagName||'')&&!(e.target&&e.target.isContentEditable))e.preventDefault();
  const i=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','Digit0','Minus'].indexOf(e.code);
  if(e.code=='KeyB'&&!e.repeat&&!me.dead)buying=!buying;else if(e.code=='Escape'&&buying)buying=false;
  if(buying){buyKey(e.code);return}

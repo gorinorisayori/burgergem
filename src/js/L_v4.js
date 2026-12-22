@@ -16,7 +16,7 @@ const wx=i=>WX[W[i]&&W[i][0]]||WXD,res=W.map((w,i)=>wx(i)[8]);
 const refill=()=>W.forEach((w,i)=>{ammo[i]=w[3];res[i]=wx(i)[8]});refill();
 // PHYS: 'cs2' follows Counter-Strike's own movement rules (1 unit = 2.54 cm), 'arc' is the old fast bunny-hop style. Online rooms always use cs2 so nobody is faster.
 let PHYS='cs2',stam=0,spQ=0,spWas=false,tagT=0,throwT=9,throwK='he',rackOK=false;const csMove=()=>onlinePlay&&hsRoomJoined?!(hsRoom&&hsRoom.phys=='arc'):PHYS!='arc';
-const HOPMAX=15;let hopT=9,smk=0,lossN=0,punch={x:0,y:0},recI=0,firePen=0,lastShot=-9,shots=0,landT=0,swing=9,swingAlt=0,swingHeavy=0,drawT=0,bobP=0,cycT=9,walkKey=false,hudSpread=0,reloadEmpty=false,sideSwapped=false;
+const HOPMAX=15;let hopAcc=0,hopYaw=null,hopT=9,smk=0,lossN=0,punch={x:0,y:0},recI=0,firePen=0,lastShot=-9,shots=0,landT=0,swing=9,swingAlt=0,swingHeavy=0,drawT=0,bobP=0,cycT=9,walkKey=false,hudSpread=0,reloadEmpty=false,sideSwapped=false;
 const smokes=[],rnd2=()=>Math.random()-.5;
 EQI.sm=(()=>{const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');x.fillStyle='#ecb548';x.strokeStyle='rgba(0,0,0,.45)';x.lineWidth=3;x.fillRect(100,30,52,76);x.strokeRect(100,30,52,76);x.fillRect(112,16,28,14);x.fillStyle='rgba(0,0,0,.35)';x.fillRect(100,58,52,16);return c.toDataURL()})();
 
@@ -30,25 +30,19 @@ move=function(dt){const wantC=!!(keys.ShiftLeft||keys.ShiftRight||keys.ControlLe
  const f=(keys.KeyW?1:0)-(keys.KeyS?1:0),r=(keys.KeyD?1:0)-(keys.KeyA?1:0),s=Math.sin(me.yaw),c=Math.cos(me.yaw);let wx_=-s*f+c*r,wz=-c*f-s*r;const l=Math.hypot(wx_,wz)||1;wx_/=l;wz/=l;
  const CS=csMove();if(keys.Space&&!spWas)spQ=.09;else spQ=Math.max(0,spQ-dt);spWas=!!keys.Space;stam=Math.max(0,stam-60*dt);tagT=Math.max(0,tagT-dt*1.6);
  // bhop like the old game: hold SPACE to chain jumps without losing speed, and in the air A or D plus the mouse builds speed (W adds nothing).
- // sqrt(60*dt) gives the same gain at every frame rate; at 60 fps it is exactly the old 1 m/s.
- const strafe=()=>accel(wx_,wz,Math.sqrt(60*dt),100,dt);
+ // exactly the old game's air strafe (wish speed 1, air accelerate 100), run in fixed 1/60 s steps so every jump feels the same at any frame rate
+ // Time is banked and a full 1/60 s air tick runs whenever enough has built up (like Source's fixed tick); the view turn of the frame is spread over its ticks
+ const strafe=()=>{const T=1/60,y1=me.yaw,y0=hopYaw==null?y1:hopYaw,dy=Math.atan2(Math.sin(y1-y0),Math.cos(y1-y0)),a0=hopAcc;hopAcc=Math.min(hopAcc+(dt>0?dt:0),.25);let k=0;while(hopAcc>=T){hopAcc-=T;k++;const y=y0+dy*Math.min(1,(k*T-a0)/dt),ss=Math.sin(y),cc=Math.cos(y);let ax=-ss*f+cc*r,az=-cc*f-ss*r;const L=Math.hypot(ax,az)||1;accel(ax/L,az/L,1,100,T)}};
  if(CS){
  if(me.ground&&(spQ>0||keys.Space)){spQ=0;me.vy=7.5;stam=0;me.ground=false;sndBand(700,1.2,.05,.05)}
  if(me.ground){const sp=Math.hypot(me.vx,me.vz),k=sp>.01?Math.max(0,sp-Math.max(sp,2.03)*5.2*dt)/sp:0;me.vx*=k;me.vz*=k;if(f||r){const m=maxSpeed()*Math.pow(1-stam/100,2);accel(wx_,wz,m,5.5*Math.max(m,2.4),dt)}}
  else if(f||r)strafe()}
  else{
- if(me.ground&&keys.Space){// arcade extra: every clean hop made with A or D adds speed, up to a fun but controllable top speed
- const hs=Math.hypot(me.vx,me.vz);if(r&&!f&&hopT<.12&&hs>3&&hs<HOPMAX){const k=Math.min(HOPMAX,hs*1.07+.5)/hs;me.vx*=k;me.vz*=k}
- // jumping from a standstill with a direction held starts at running speed, so holding space always gets you going
- if(f||r){const m=maxSpeed()*.92,al=me.vx*wx_+me.vz*wz;if(al<m&&hs<m){me.vx=wx_*m;me.vz=wz*m}}me.vy=7.3;me.ground=false;sndSweep(170,420,.09,.09,'triangle');sndBand(1200,1.4,.035,.035)}
+ // arcade: same bhop as the old game (hold SPACE, A or D with the mouse); only the running speed differs from CS2
+ if(me.ground&&keys.Space){me.vy=7.3;me.ground=false;sndSweep(170,420,.09,.09,'triangle');sndBand(1200,1.4,.035,.035)}
  if(me.ground){const sp=Math.hypot(me.vx,me.vz),k=sp>.01?Math.max(0,sp-Math.max(sp,2)*5.2*dt)/sp:0;me.vx*=k;me.vz*=k;if(f||r){const m=maxSpeed();accel(wx_,wz,m,5.5*Math.max(m,2.4),dt)}}
- else if(f||r){
- // easy steering with A or D: while you fly roughly where you look, the path follows the view and leans to the held side. Speed is kept,
- // and switching between A and D never brakes. Flying sideways or backwards works like normal air movement.
- const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),v=Math.hypot(me.vx,me.vz),va=Math.atan2(me.vx,me.vz),fw=Math.atan2(-s,-c);
- if(r&&!f&&v>2&&Math.abs(wrap(va-fw))<1.1){const d=Math.max(-3.4*dt,Math.min(3.4*dt,wrap(fw-r*.5-va)));me.vx=Math.sin(va+d)*v;me.vz=Math.cos(va+d)*v;if(me.vx*wx_+me.vz*wz>=0)strafe()}
- else strafe()}}
- hopT=me.ground?hopT+dt:0;
+ else if(f||r)strafe()}
+ hopT=me.ground?hopT+dt:0;if(me.ground)hopAcc=0;hopYaw=me.yaw;
  const sp=Math.hypot(me.vx,me.vz);if(sp>30){me.vx*=30/sp;me.vz*=30/sp}
  me.vy-=10*dt;const H=colH();
  if(!hits(me.x+me.vx*dt,me.y,me.z,H))me.x+=me.vx*dt;else me.vx=0;if(!hits(me.x,me.y,me.z+me.vz*dt,H))me.z+=me.vz*dt;else me.vz=0;
@@ -162,7 +156,7 @@ window.hsRender=(dt,now,spec,sniper,fade)=>{feedFx(now);const eye=1.6-me.crouch*
  V4.chars=Object.values(others);V4.hide=e=>match&&!dm&&e.team!=me.team&&(phase=='freeze'||now<spotGrace)&&Math.hypot(e.x-me.x,e.z-me.z)>16;for(const e of V4.chars)if(e.y<-20)e.y=0;
  V4.sites=match&&!dm||!started;V4.bomb=match&&!dm&&(bomb.on||!bomb.carrier)?{x:bomb.x,y:Math.max(0,floorAt(bomb.x,bomb.z)),z:bomb.z,blink:now%(bomb.on?Math.max(160,clock*18):1000)<90}:null;
  const sp=Math.hypot(me.vx,me.vz);if(me.ground)bobP+=dt*Math.min(sp,8)*1.55;V4.bob=bobP;let dy=prevY-me.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));const a=Math.min(1,dt*11);sX+=(Math.max(-.035,Math.min(.035,-dy*.35))-sX)*a;sY+=(Math.max(-.03,Math.min(.03,(prevP-me.pit)*.3))-sY)*a;prevY=me.yaw;prevP=me.pit;
- V4.vm=sniper||me.dead||!started?null:{w:me.w,skin:curSkin(),stk:STK[W[me.w][0]],ads:me.w?adsLerp:0,reload:reload>0?1-reload/W[me.w][4]:0,inspect:inspectT>0?1-inspectT/INSPECT():0,speed:sp,ground:me.ground,sx:sX,sy:sY,land:landT,crouch:me.crouch,kick,kr:Math.sin(shots*2.7),draw:1-Math.max(0,(drawT-.45)/.55),rack:rackOK?1-drawT:-1,vy:me.ground?0:me.vy,side:(me.vx*Math.cos(me.yaw)-me.vz*Math.sin(me.yaw))/7.3,nade:throwT<.8?{k:throwK,t:throwT}:null,empty:ammo[me.w]===0&&reload<=0,was:reloadEmpty,shots,cycle:cycT/Math.max(.3,W[me.w][2]),swing,heavy:swingHeavy,alt:swingAlt,flash,sil:W[me.w][0]=='USP'||W[me.w][0]=='M4',ct:(me.look||me.team)=='CT',look:me.skin|0};if(window.hsLobbyView)hsLobbyView(V4,now);
+ V4.vm=sniper||me.dead||!started?null:{c4:!!(window.hsC4P&&hsC4P.open),w:me.w,skin:curSkin(),stk:STK[W[me.w][0]],ads:me.w?adsLerp:0,reload:reload>0?1-reload/W[me.w][4]:0,inspect:inspectT>0?1-inspectT/INSPECT():0,speed:sp,ground:me.ground,sx:sX,sy:sY,land:landT,crouch:me.crouch,kick,kr:Math.sin(shots*2.7),draw:1-Math.max(0,(drawT-.45)/.55),rack:rackOK?1-drawT:-1,vy:me.ground?0:me.vy,side:(me.vx*Math.cos(me.yaw)-me.vz*Math.sin(me.yaw))/7.3,nade:throwT<.8?{k:throwK,t:throwT}:null,empty:ammo[me.w]===0&&reload<=0,was:reloadEmpty,shots,cycle:cycT/Math.max(.3,W[me.w][2]),swing,heavy:swingHeavy,alt:swingAlt,flash,sil:W[me.w][0]=='USP'||W[me.w][0]=='M4',ct:(me.look||me.team)=='CT',look:me.skin|0};if(window.hsLobbyView)hsLobbyView(V4,now);
  HS3.frame(V4)};
 const INSPECT=()=>!me.w?3.2:slotOf(me.w)==1?3.7:4.4;
 window.hsCross=()=>{hudSpread+=(aimSpread()-hudSpread)*.35;return 4+hudSpread*(innerHeight/2)/Math.tan((73.7-adsLerp*19)*Math.PI/360)};

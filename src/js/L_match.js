@@ -38,7 +38,7 @@ function matchStep(dt){
  if(phase=='over'){if(clock<=0){if(wins.done)finishMatch();else newRound()}return}
  if(!bomb.on){const c=bomb.carrier;if(c&&c.dead){bomb.x=c.x;bomb.z=c.z;bomb.carrier=null;say('Bomb dropped')}
   if(!bomb.carrier){const p=alive('T').find(nearBomb);if(p){bomb.carrier=p;say((p==me?'You':p.name)+' picked up the bomb')}}}
- if(acting()){me.vx=me.vz=0;act+=dt;if(act>=(me.team=='T'?PLANT:DEFUSE())){if(me.team=='T')plant(me);else{addMoney(300);endRound('CT','Bomb defused')}}}else act=0;for(const p of Object.values(others))if(!p.bot){if(p.act&&canAct(p)){p.actTimer=(p.actTimer||0)+dt;if(p.actTimer>=(p.team=='T'?PLANT:p.hasKit?5:10)){p.actTimer=0;if(p.team=='T')plant(p);else endRound('CT',p.name+' defused')}}else p.actTimer=0}
+ if(acting()){me.vx=me.vz=0;act+=dt;if(act>=(me.team=='T'?PLANT:DEFUSE())){if(me.team=='T')plant(me);else{addMoney(300);endRound('CT','Bomb defused')}}}else act=0;for(const p of Object.values(others))if(!p.bot){if(p.act&&canAct(p)){p.actTimer=(p.actTimer||0)+dt;if(p.actTimer>=(p.team=='T'?(p.ac?.7:1e9):p.hasKit?5:10)){p.actTimer=0;if(p.team=='T')plant(p);else endRound('CT',p.name+' defused')}}else p.actTimer=0}
  if(phase=='over')return;
  if(bomb.on){if((bomb.beep=(bomb.beep||0)-dt)<0){bomb.beep=Math.max(.12,clock/35);snd(1400,.07,.5/(1+Math.hypot(me.x-bomb.x,me.z-bomb.z)/20),'square')}
   if(clock<=0){boomSnd([bomb.x,0,bomb.z],2);snd(45,1.5,1,'sine');hurt=1;if(!me.dead&&Math.hypot(me.x-bomb.x,me.z-bomb.z)<16)die('The bomb');return endRound('T','The bomb exploded')}
@@ -99,7 +99,7 @@ function matchHud(){const t=Math.max(0,Math.ceil(clock));
  $('top').textContent=`T ${wins.T}  (${alive('T').length} alive)    ${bomb.on&&phase=='live'?'💣 ':''}${t/60|0}:${String(t%60).padStart(2,'0')}    (${alive('CT').length} alive)  ${wins.CT} CT`;
  const need=me.team=='T'?PLANT:DEFUSE();
  $('prog').style.color=me.dead&&fastFwd?'#ffd27a':'#fff';
- $('prog').textContent=act>0?(me.team=='T'?'PLANTING ':'DEFUSING ')+'█'.repeat(act/need*20|0).padEnd(20,'░'):canAct(me)?'Hold E to '+(me.team=='T'?'plant':'defuse'):me.dead?`Spectating until next round  ·  [F] Fast-Forward: ${fastFwd?'ON (4x)':'OFF'}`:bomb.carrier==me&&performance.now()-(window.__bh||0)<5000?'You have the bomb: take it to A or B':'';
+ $('prog').textContent=act>0?(me.team=='T'?'PLANTING ':'DEFUSING ')+'█'.repeat(act/need*20|0).padEnd(20,'░'):canAct(me)?(me.team=='T'?'Press E to plant':'Hold E to defuse'):me.dead?`Spectating until next round  ·  [F] Fast-Forward: ${fastFwd?'ON (4x)':'OFF'}`:bomb.carrier==me&&performance.now()-(window.__bh||0)<5000?'You have the bomb: take it to A or B':'';
  $('score').textContent=['T','CT'].map(team=>team+(team==me.team?' (your team)':'')+'\n'+everyone().filter(p=>p.team==team).map(p=>`${p.dead?'✝ ':''}${p==me?'You':p.name}  ${p.k}/${p.d}`).join('\n')).join('\n')}
 const COURT=B.slice(4),SMALL=JSON.parse(JSON.stringify(SPOT));
 const outer=h=>[[0,-h-1,h*2+4,2,6],[0,h+1,h*2+4,2,6],[-h-1,0,2,h*2,6],[h+1,0,2,h*2,6]];
