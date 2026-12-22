@@ -6,7 +6,7 @@ const hub=new HsHub(),ROOT=__dirname,TYPES={'.html':'text/html;charset=utf-8','.
 const PUBLIC=/^\/(index\.html|dev\.html|owner-[a-z0-9]{12,}\.html|hs\/[\w./-]+)$/,ZIP=/\.(html|js|css|json|svg|glb)$/,zipped=new Map();
 const polls=new Map(),CORS={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET,POST,OPTIONS','Access-Control-Allow-Headers':'Content-Type'};
 setInterval(()=>{const now=Date.now();for(const[k,p]of polls)if(now-p.last>30000){hub.remove(p.id);polls.delete(k)}},10000);
-function body(req,cb){let b='';req.on('data',d=>{b+=d;if(b.length>262144)req.destroy()});req.on('end',()=>cb(b))}
+function body(req,cb,max=262144){let b='';req.on('data',d=>{b+=d;if(b.length>max)req.destroy()});req.on('end',()=>cb(b))}
 function pollApi(req,res,u,q){const j=(o,c=200)=>{res.writeHead(c,Object.assign({'Content-Type':'application/json'},CORS));res.end(JSON.stringify(o))};
  if(u==='/poll/open'){const p={q:[],wait:null,last:Date.now()};p.id=hub.add(m=>{p.q.push(m);if(p.wait){const w=p.wait;p.wait=null;w()}});const cid=p.id+'.'+crypto.randomBytes(6).toString('hex');polls.set(cid,p);return j({cid})}
  const p=polls.get(q.cid);if(!p)return j({error:'gone'},410);p.last=Date.now();
@@ -17,7 +17,8 @@ const server=http.createServer((req,res)=>{const sp=(req.url||'/').split('?'),q=
  try{u=decodeURIComponent(sp[0])}catch(e){res.writeHead(400);return res.end('bad url')}
  if(req.method==='OPTIONS'){res.writeHead(204,CORS);return res.end()}
  if(u==='/health'){res.writeHead(200,CORS);return res.end('ok')}
- if(u==='/feedback'||u.startsWith('/feedback/')){const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',')[0].trim(),go=b=>{const[c,o]=feedback.handle(req.method,u,b,ip);res.writeHead(c,Object.assign({'Content-Type':'application/json','Cache-Control':'no-store'},CORS));res.end(JSON.stringify(o))};return req.method==='POST'?body(req,go):go('')}
+ if(u.startsWith('/feedback/file/')){const f=feedback.file(u);if(!f){res.writeHead(404,CORS);return res.end('not found')}const nm=f.name.replace(/[^\w .()-]/g,'_');res.writeHead(200,Object.assign({'Content-Type':f.type,'Content-Length':f.buf.length,'X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; sandbox",'Cache-Control':'public, max-age=86400','Content-Disposition':(f.img?'inline':'attachment')+'; filename="'+nm+'"'},CORS));return res.end(f.buf)}
+ if(u==='/feedback'||u.startsWith('/feedback/')){const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',')[0].trim(),go=b=>{const[c,o]=feedback.handle(req.method,u,b,ip);res.writeHead(c,Object.assign({'Content-Type':'application/json','Cache-Control':'no-store'},CORS));res.end(JSON.stringify(o))};return req.method==='POST'?body(req,go,2400000):go('')}
  if(u.startsWith('/poll/'))return pollApi(req,res,u,q);
  if(u==='/')u='/index.html';
  if(!PUBLIC.test(u)||u.includes('..')){res.writeHead(404);return res.end('not found')}

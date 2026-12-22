@@ -78,7 +78,7 @@ g3a3:()=>gun('G3A3','g3a3_3d_model.glb',back(.2125,-.2295,-.0956),'g3a3'),barret
  tec9:()=>gun('Tec-9','tec-9.glb',{...back(.00054,.016,-.166),skip:(c,n)=>/\.\d/.test(n)},'tec9'),
  // the rifle lies along +y with its top towards -z in the file
  sg556:()=>gun('SG 556','sg556.glb',{R:[[-1.28,0,0],[0,0,-1.28],[0,-1.28,0]],t:[-.0115,-.005,.12],skip:(c,n,m)=>/glass|lens/.test(m)},'sg556'),// Desert Eagle by mibalsk (CC-BY 4.0): muzzle at -z like the old one, scaled and moved onto the old model's box so grips and aim still fit
- deagle:()=>gun('Deagle','deagle_mibalsk.glb',{R:[[.15336,0,0],[0,.15336,0],[0,0,.15336]],t:[.3273,.391,.1759]},'deagle'),
+ deagle:()=>gun('Deagle','deagle_mibalsk.glb',{R:[[.15336,0,0],[0,.15103,.02663],[0,-.02663,.15103]],t:[.3273,.41213,.10565]},'deagle')/* nose 10° down like the old one, turned about the grip */,
  // C4 by ByapY (CC-BY 4.0): lies flat with its long side along z in the file; turned so the long side is x, sized like the old bomb, bottom at y=0
  c4:()=>gun('C4','c4_byapy.glb',{R:[[0,0,.0353],[0,.0353,0],[-.0353,0,0]],t:[.0272,.0475,-.0047]},'c4'),
  // CS2 viewmodel, skinning baked flat first (rest pose): muzzle +z in the file, grip top about (0,.107,-.02)

@@ -104,7 +104,7 @@ function viewmodel(S,dt){const v=S.vm;if(!v){if(vmNade)vmNade.visible=false;if(v
  const nm=S.W[v.w][0],k=skinKey(nm,v.skin,v.stk);if(k!==vmKey){if(vmGun)vmRoot.remove(vmGun);vmGun=makeGun(nm,v.skin,v.stk,S.bounds(v.w),{vm:true});vmRoot.add(vmGun);vmKey=k}
  const d=vmGun.userData.def,P=vmGun.userData.parts,a=sm(v.ads),r=v.reload,I=v.inspect,t=S.now/1000,mv=v.speed/6.25;
  for(const q in P){P[q].position.set(0,0,0);P[q].rotation.set(0,0,0);P[q].visible=true}
- const am=d.aim||[0,0];let x=mixn(d.vm[0],am[0]*(d.s||1),a),y=mixn(d.vm[1]-(d.knife?0:d.pis?.012:.004),-d.sy*(d.s||1),a),z=mixn(d.vm[2]+(d.knife?-.02:d.pis?-.03:.035),am[2]||(d.pis?-.42:-.3),a),rx=0,ry=mixn(d.knife?.035:d.pis?.1:.12,am[1],a),rz=0;const L=V(...d.l);let lh=1,kM=0,kR=0,kB=0;
+ const am=d.aim||[0,0];let x=mixn(d.vm[0],am[0]*(d.s||1),a),y=mixn(d.vm[1]-(d.knife?0:d.pis?.012:.004),-d.sy*(d.s||1),a),z=mixn(d.vm[2]+(d.knife?-.02:d.pis?-.03:.035),am[2]||(d.pis?-.42:-.3),a),rx=d.vr?d.vr[0]*(1-a):0,ry=mixn(d.knife?.035:d.pis?.1:.12,am[1],a)+(d.vr?d.vr[1]*(1-a):0),rz=0;/* vr: a gun's own hold angle, gone when aiming */const L=V(...d.l);let lh=1,kM=0,kR=0,kB=0;
  // idle breathing, walking bob, sway, landing dip
  const b=v.ground?cl(mv)*(1-a*.8):0,w=S.bob;x+=Math.sin(w)*.009*b+v.sx;y+=-Math.abs(Math.cos(w))*.009*b+Math.sin(t*1.5)*.0012*(1-a)+v.sy-v.land*.035;rz+=Math.sin(w)*.008*b-v.sx*1.4;ry+=v.sx*1.6;rx+=v.sy*1.6;if(!v.ground){y-=.006;rx+=.02}y-=v.crouch*.008;x-=v.crouch*.01*(1-a);
  // the arms have weight: they trail behind when you jump, fall, strafe or whip the mouse around
