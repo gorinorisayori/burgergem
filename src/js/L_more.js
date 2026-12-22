@@ -119,32 +119,32 @@ function fire(e,tg,d,moving,wallMult=1){
  let acc=Math.min(.8,(.3+e.seen*.35)*e.skill)-d/(awp?300:130)-(tg==me?Math.hypot(me.vx,me.vz)/35+(me.ground?0:.15)+me.crouch*.09:.05)-(moving?.15:0);
  if(Math.random()>Math.max(.05,acc))return;
  const head=Math.random()<.12*e.skill,n=(awp?100:(e.gun<4?16:e.gun<6?13:19)*(head?3:1))*wallMult;
- if(tg==me){hurtFrom=e;damage(n*(helmet&&head?.6:1));if(me.hp<=0){e.k++;die(e.name+(head?' (headshot)':''))}}
+ if(tg==me){hurtFrom=e;damage(n,e.gun|0,head);if(me.hp<=0){e.k++;die(e.name+(head?' (headshot)':''))}}
  else if(onlinePlay&&hsRoomJoined&&!tg.bot)window.hsBotHitHuman(e,tg,n,head);else{tg.hitFrom=[e.x,e.z];tg.hp-=n;if(tg.hp<=0){tg.dead=1e9;tg.d++;e.k++;killNotice(e.name,tg.name,e.gun||6,head)}}}
 function think(e,dt){
  const hurtNow=e.hp<e.old;e.old=e.hp;
  if((e.scan-=dt)<0||hurtNow){e.scan=.1;let best=75;e.vis=null;
   for(const p of everyone()){if(p==e||p.dead||p.team==e.team)continue;const dx=p.x-e.x,dz=p.z-e.z,d=Math.hypot(dx,dz);
    const infront=-Math.sin(e.yaw)*dx-Math.cos(e.yaw)*dz>d*.1,heard=d<(p==me&&Math.hypot(me.vx,me.vz)>5&&me.crouch<.5?14:6)||p==me&&kick>.5&&d<35;
-   if(d<best&&(infront||heard||hurtNow||p==e.target)&&sees(e,p)){best=d;e.vis=p}
-   else if(heard&&!e.mem){e.mem={x:p.x,z:p.z,ref:p};e.memT=3}}
-  if(hurtNow&&!e.vis){const a=everyone().filter(p=>!p.dead&&p.team!=e.team).sort((a,b)=>Math.hypot(a.x-e.x,a.z-e.z)-Math.hypot(b.x-e.x,b.z-e.z))[0];if(a){e.mem={x:a.x,z:a.z,ref:a};e.memT=3}}}
+   if(d<best&&(infront||p==e.target)&&sees(e,p)){best=d;e.vis=p}
+   else if(heard&&(!e.mem||e.mem.heard)){const fresh=!e.mem;e.mem={x:p.x,z:p.z,ref:p,heard:1,wait:fresh?.25+Math.random()*.35:e.mem.wait};if(fresh)e.memT=3.6}}
+  if(hurtNow&&!e.vis){const a=everyone().filter(p=>!p.dead&&p.team!=e.team).sort((a,b)=>Math.hypot(a.x-e.x,a.z-e.z)-Math.hypot(b.x-e.x,b.z-e.z))[0];if(a){e.mem={x:a.x,z:a.z,ref:a,heard:1,wait:.15+Math.random()*.2};e.memT=3.6}}}
  if(e.rel>0&&(e.rel-=dt)<=0)e.clip=30;
  if(e.clip<=0&&e.rel<=0)e.rel=2.2;
  e.t-=dt;
  const tg=e.vis&&!e.vis.dead?e.vis:null;
  if(tg){
-  if(tg!=e.target){e.target=tg;e.seen=0;
+  if(tg!=e.target){e.target=tg;e.seen=0;e.react=(.2+Math.random()*.25)/Math.max(.5,e.skill);
    if(!intel[e.team]||intel[e.team].t<=0){const site=Math.hypot(tg.x-SITES.A[0],tg.z-SITES.A[1])<Math.hypot(tg.x-SITES.B[0],tg.z-SITES.B[1])?'A':'B';
     if(e.team==me.team)say(e.name+': contact near '+site);intel[e.team]={site,t:6,x:tg.x,z:tg.z}}}
   e.seen+=dt;e.mem={x:tg.x,z:tg.z,ref:tg};e.memT=4;e.prog=0;
-  const d=Math.hypot(tg.x-e.x,tg.z-e.z),off=turn(e,tg.x,tg.z,dt,9*e.skill);
+  const d=Math.hypot(tg.x-e.x,tg.z-e.z),rc=e.react||0,off=turn(e,tg.x,tg.z,dt,e.seen<rc?0:5*e.skill*Math.min(1,.35+(e.seen-rc)*2.5));
   if(e.rel>0||e.hp<40){if(!e.cover||(e.coverT-=dt)<0){e.cover=coverFrom(e,tg);e.coverT=1.5}
-   if(e.cover){travel(e,e.cover,5,dt,[tg.x,tg.z]);if(e.rel<=0&&off<.3&&e.t<=0&&e.seen>.3)fire(e,tg,d,true);return}}
+   if(e.cover){travel(e,e.cover,5,dt,[tg.x,tg.z]);if(e.rel<=0&&off<.3&&e.t<=0&&e.seen>rc+.25)fire(e,tg,d,true);return}}
   if((e.flip-=dt)<0){e.flip=.25+Math.random()*.45;e.side=Math.random()<.5?-1:1;e.still=Math.random()<.5}
   const moving=!e.still&&e.gun!=10&&!(e.t<.14&&e.seen>.3&&d>10);
   if(moving){const fx=(tg.x-e.x)/d,fz=(tg.z-e.z)/d,go=d>22?.7:d<6?-.7:0;if(!walk(e,-fz*e.side+fx*go,fx*e.side+fz*go,3.8,dt))e.side*=-1}
-  if(e.rel<=0&&e.seen>.38/e.skill&&off<.2&&e.t<=0)fire(e,tg,d,moving);
+  if(e.rel<=0&&e.seen>rc+.22/e.skill&&off<.2&&e.t<=0)fire(e,tg,d,moving);
   return}
  e.target=null;e.seen=0;e.cover=null;
  if(e.clip<12&&e.rel<=0)e.rel=2.2;
@@ -155,7 +155,7 @@ function think(e,dt){
  const objectiveFirst=bomb.carrier==e||bomb.on&&e.team=='CT'||!bomb.on&&e.team=='T'&&!bomb.carrier&&e.slot%2==0;
  if(e.mem&&(e.memT-=dt)>0&&!objectiveFirst){const m=e.mem,d=Math.hypot(m.x-e.x,m.z-e.z);
   const pen=PEN[e.gun]||0;
-  if(pen>=1.4&&e.rel<=0&&e.t<=0&&e.memT>2.4&&d<28){
+  if(!m.heard&&pen>=1.4&&e.rel<=0&&e.t<=0&&e.memT>2.4&&d<28){
    const off=turn(e,m.x,m.z,dt,8);
    const dir=[(m.x-e.x)/(d||1),0,(m.z-e.z)/(d||1)];
    const tr=traceShot([e.x,feet(e)+1.4,e.z],dir,d+2,pen);
@@ -167,7 +167,8 @@ function think(e,dt){
    }
   }
   if(e.nades&&e.memT<3&&d>8&&d<28){e.nades=0;botNades.push({x:m.x,z:m.z,t:1.3,team:e.team,by:e,fl:Math.random()<.4})}
-  if(e.memT>2.6){turn(e,m.x,m.z,dt,7);return}
+  if(m.heard&&m.wait>0){m.wait-=dt;return}
+  if(e.memT>2.6){turn(e,m.x,m.z,dt,m.heard?4:7);return}
   if(d>2){travel(e,[m.x,m.z],e.hp<60?2.6:4.6,dt);return}}
  e.mem=null;
  let goal,speed=5;

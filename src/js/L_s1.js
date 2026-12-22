@@ -229,7 +229,7 @@ const PRICE=[0,200,200,700,1500,2350,2700,3100,1200,1700,4750];
 let money=window.HS_DEV_BUILD?Infinity:800,armor=0,nades=0,flashes=0,molos=0,helmet=false,hasKit=false,own=new Set([0,1]),buying=false,kick=0,flash=0,hurt=0,step=0;const flying=[];
 let loadout=()=>{const _c=me.team==='CT'&&!(typeof dm!='undefined'&&dm);own=new Set([0,_c?2:1]);armor=_c?100:0;nades=0;flashes=0;molos=0;helmet=false;hasKit=_c;me.w=_c?2:1;scope=false};
 let reward=()=>{money=window.HS_DEV_BUILD?Infinity:Math.min(16000,money+300);snd(880,.15,.2,'square')};
-function damage(n){if(armor>0){const a=Math.min(armor,n);armor-=a;n-=a}me.hp-=n;hurt=.5;snd(300,.1,.3)}
+function damage(n){if(armor>0){const hp=n*.575,cut=(n-hp)*.5;if(cut<=armor){armor-=cut;n=hp}else{n-=armor*2;armor=0}if(armor<1)helmet=false}me.hp-=n;hurt=.5;snd(300,.1,.3)}
 function buy(i){const cost=i<11?PRICE[i]:i==11?650:300;if(money<cost||me.dead)return snd(120,.15,.2,'square');
  if(i<11){if(own.has(i))return pick(i);own.add(i);money-=cost;ammo[i]=W[i][3];pick(i)}else if(i==11){if(armor>=100)return;armor=100;money-=cost}else{if(nades>=2)return;nades++;money-=cost}snd(660,.1,.2,'triangle')}
 function throwNade(kind='he'){const count=kind=='fl'?flashes:kind=='mo'?molos:nades;if(!count||me.dead)return;if(kind=='fl')flashes--;else if(kind=='mo')molos--;else nades--;sndSweep(kind=='fl'?1700:kind=='mo'?260:520,kind=='fl'?800:kind=='mo'?130:230,.1,.13,'triangle');sndBand(kind=='fl'?3400:900,2,.055,.08);const c=Math.cos(me.pit),eyeH=1.5-me.crouch*.55;flying.push({kind,x:me.x,y:me.y+eyeH,z:me.z,vx:-Math.sin(me.yaw)*c*18+me.vx*.5,vy:Math.sin(me.pit)*18+4,vz:-Math.cos(me.yaw)*c*18+me.vz*.5,t:1.8})}
@@ -384,7 +384,7 @@ function botThink(dt){for(const id in others){const e=others[id];if(!e.bot)conti
   if(!walk(e,-fz*e.side+fx*go,fx*e.side+fz*go,3.8,dt))e.side*=-1;
   e.t-=dt;if(e.seen>.35&&e.t<=0){e.burst=(e.burst||0)+1;e.t=e.burst%4?.13:.5+Math.random()*.4;
    const o=[e.x,1.5,e.z];tracers.push([o,[me.x+Math.random()-.5,me.y+1-me.crouch*.4+Math.random()-.5,me.z+Math.random()-.5],.05]);shotSound(6,.5/(1+dist/8));
-   if(Math.random()<Math.max(.08,.65-dist/70-Math.hypot(me.vx,me.vz)/35-me.crouch*.08)){damage(9);if(me.hp<=0){e.k++;die(e.name);e.last=null;e.seen=0}}}
+   if(Math.random()<Math.max(.08,.65-dist/70-Math.hypot(me.vx,me.vz)/35-me.crouch*.08)){damage(9,e.gun|0);if(me.hp<=0){e.k++;die(e.name);e.last=null;e.seen=0}}}
   continue}
  e.seen=0;e.t=Math.max(e.t,.15);
  if(!e.path||!e.path.length){if(!e.last&&!(e.path&&e.path.length))e.goal=[Math.random()*56-28,Math.random()*56-28];const g=e.last||e.goal;e.path=path(e.x,e.z,g[0],g[1]);e.last=null}

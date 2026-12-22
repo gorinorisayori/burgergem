@@ -76,7 +76,7 @@ function botThink(dt){
    const d=Math.hypot(tg.x-e.x,tg.z-e.z);tracers.push([[e.x,1.5,e.z],[tg.x+Math.random()-.5,tg.y+1-(tg==me?me.crouch*.4:0)+Math.random()-.5,tg.z+Math.random()-.5],.05]);shotSound(e.gun||6,.5/(1+Math.hypot(me.x-e.x,me.z-e.z)/8),e.x,e.z);
    const acc=Math.min(.7,(.2+e.seen*.3)*e.skill)-d/110-(tg==me?Math.hypot(me.vx,me.vz)/40+me.crouch*.08:.05);
    if(Math.random()<Math.max(.05,acc)){const n=awp?90:(e.gun<4?12:e.gun<6?10:15)*(Math.random()<.08*e.skill?3:1);
-    if(tg==me){hurtFrom=e;damage(n);if(me.hp<=0){e.k++;die(e.name)}}else{tg.hitFrom=[e.x,e.z];tg.hp-=n;if(tg.hp<=0){tg.dead=match?1e9:3;tg.d++;e.k++;killNotice(e.name,tg.name,e.gun||6,head)}}}}
+    if(tg==me){hurtFrom=e;damage(n,e.gun|0,head);if(me.hp<=0){e.k++;die(e.name)}}else{tg.hitFrom=[e.x,e.z];tg.hp-=n;if(tg.hp<=0){tg.dead=match?1e9:3;tg.d++;e.k++;killNotice(e.name,tg.name,e.gun||6,head)}}}}
   continue}
  e.target=null;e.seen=0;e.t=Math.max(e.t,.1);
  if(match&&canAct(e)&&(e.team=='T'||alive('CT').length>0)){e.prog=(e.prog||0)+dt;

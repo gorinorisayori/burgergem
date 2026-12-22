@@ -67,7 +67,7 @@ function ignite(x,y,z){fires.push({x,y:Math.max(0,floorAt(x,z,y)),z,r:3.2,t:7,ac
 const inFire=(x,z)=>fires.some(f=>Math.hypot(x-f.x,z-f.z)<f.r);
 function stepFires(dt){for(let i=fires.length-1;i>=0;i--){const f=fires[i];f.t-=dt;if(f.t<=0){fires.splice(i,1);continue}
  f.acc+=dt;const tick=f.acc>=.25;if(tick){f.acc=0;if(ac&&Math.random()<.6)nz(ac.currentTime,{f:1800,q:.8,dur:.12,vol:.1/(1+Math.hypot(me.x-f.x,me.z-f.z)/6)})}
- if(tick&&started&&!me.dead&&me.y<f.y+1.3&&me.y>f.y-1&&Math.hypot(me.x-f.x,me.z-f.z)<f.r){damage(5);if(me.hp<=0)die('Fire')}
+ if(tick&&started&&!me.dead&&me.y<f.y+1.3&&me.y>f.y-1&&Math.hypot(me.x-f.x,me.z-f.z)<f.r){const a=armor;armor=0;damage(5);armor=a;if(me.hp<=0)die('Fire')}
  for(const e of Object.values(others)){if(e.dead||Math.hypot(e.x-f.x,e.z-f.z)>=f.r)continue;e.hp-=dt*18;
   if(e.hp<=0){e.dead=match?1e9:3;e.d++;if(!(match&&e.team==me.team)){me.k++;reward();say('You burned '+e.name)}}}}}
 nadeStep=function(dt){

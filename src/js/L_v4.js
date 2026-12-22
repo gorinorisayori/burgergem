@@ -60,7 +60,7 @@ function hitBody(o,d,e){const dx=e.x-o[0],dz=e.z-o[2],along=dx*d[0]+dz*d[2];if(a
 // damage after distance and armour
 const falloff=(w,dist)=>Math.pow(wx(w)[7],dist/12.5);
 const armourCut=(n,w,part,ar,helm)=>{if(!ar||part=='legs'||part=='head'&&!helm)return n;return n*wx(w)[6]};
-damage=(db=>(n,w,head,legs)=>{window.hsHeadIn=!!head;if(w&&csMove())tagT=Math.min(1,tagT+.5);if(w!=null&&armor>0&&!legs&&(!head||helmet)){const hp=n*wx(w)[6],cut=Math.min(armor,(n-hp)*.5);armor-=cut;const a=armor;armor=0;db(hp);armor=a;if(armor<1)helmet=false}else if(w!=null){const a=armor;armor=0;db(n);armor=a}else db(n)})(damage);
+damage=(db=>(n,w,head,legs)=>{window.hsHeadIn=!!head;if(w&&csMove())tagT=Math.min(1,tagT+.5);if(w!=null&&armor>0&&!legs&&(!head||helmet)){let hp=n*wx(w)[6];const cut=(n-hp)*.5;if(cut<=armor)armor-=cut;else{hp=n-armor*2;armor=0}const a=armor;armor=0;db(hp);armor=a;if(armor<1)helmet=false}else if(w!=null){const a=armor;armor=0;db(n);armor=a}else db(n)})(damage);
 
 // ---------- shooting ----------
 const aimSpread=()=>{const x=wx(me.w),sp=Math.hypot(me.vx,me.vz)/(maxSpeed()||6);let s=x[11]+x[12]*(1-me.crouch*.28);const mv=Math.max(0,Math.min(1,(sp-.34)/.61));s+=x[13]*Math.pow(mv,.25)*(mv>0?Math.max(.35,mv):0)*(1-me.crouch*.3);const cs=csMove();const st=x[12]*(1-me.crouch*.28);s=x[11]*.75+st*.3+(s-x[11]-st)*(cs?.2:.17);if(!me.ground)s+=cs?.01+x[13]*.08:.008+x[13]*.05;s+=firePen*.2;if(SCOPED(me.w)){if(!scope)s+=.035}else if(scope)s*=.6;return s};

@@ -13,10 +13,23 @@ function pollApi(req,res,u,q){const j=(o,c=200)=>{res.writeHead(c,Object.assign(
  if(u==='/poll/send')return body(req,b=>{try{const a=JSON.parse(b);if(Array.isArray(a))for(const m of a)hub.message(p.id,m)}catch(e){}j({ok:1})});
  if(u==='/poll/recv'){const flush=()=>{const o=p.q.splice(0);p.last=Date.now();j(o)};if(p.q.length)return flush();let done=false;const t=setTimeout(()=>{if(done)return;done=true;p.wait=null;flush()},15000);p.wait=()=>{if(done)return;done=true;clearTimeout(t);setTimeout(flush,15)};return}
  j({error:'bad'},404)}
+// ---------- MVP clips: each player's clip, kept in memory while they are in a room, so the others can play it when they are MVP ----------
+const clips=new Map(),CMAX=4194304,CTOTAL=100663296,clipHits=new Map();setInterval(()=>clipHits.clear(),600000).unref();
+const clipType=b=>b.length<16?'':b.slice(4,8).toString('latin1')=='ftyp'?'video/mp4':b[0]==0x1a&&b[1]==0x45&&b[2]==0xdf&&b[3]==0xa3?'video/webm':b.slice(0,4).toString('latin1')=='GIF8'?'image/gif':b[0]==0x89&&b[1]==0x50&&b[2]==0x4e&&b[3]==0x47?'image/png':b[0]==0xff&&b[1]==0xd8&&b[2]==0xff?'image/jpeg':b.slice(0,4).toString('latin1')=='RIFF'&&b.slice(8,12).toString('latin1')=='WEBP'?'image/webp':'';
+// clips nobody in a room uses go after a while; the oldest go first when memory is full
+setInterval(()=>{const use=hub.clipsInUse(),t=Date.now();for(const[k,c]of clips)if(!use.has(k)&&t-c.at>900000)clips.delete(k)},300000).unref();
+function clipApi(req,res,u){const k=u.slice(6),H=Object.assign({'Cache-Control':'no-store'},CORS);if(!/^[a-f0-9]{24}$/.test(k)){res.writeHead(404,H);return res.end('not found')}
+ if(req.method==='GET'){const c=clips.get(k);if(!c){res.writeHead(404,H);return res.end('not found')}res.writeHead(200,Object.assign({},CORS,{'Content-Type':c.type,'Content-Length':c.buf.length,'X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; sandbox",'Cache-Control':'public, max-age=3600','Accept-Ranges':'none'}));return res.end(c.buf)}
+ if(req.method!=='POST'){res.writeHead(405,H);return res.end('no')}
+ const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',')[0].trim(),n=(clipHits.get(ip)||0)+1;clipHits.set(ip,n);if(n>10){res.writeHead(429,H);return res.end('too many clips, try again in a few minutes')}
+ const parts=[];let len=0,big=false;req.on('data',d=>{if(big)return;len+=d.length;if(len>CMAX){big=true;res.writeHead(413,H);res.end('clips can be up to 4 MB');req.destroy();return}parts.push(d)});
+ req.on('end',()=>{if(big)return;const b=Buffer.concat(parts),type=clipType(b);if(!type){res.writeHead(415,H);return res.end('only videos (mp4, webm), GIFs and pictures')}const old=clips.get(k);if(old&&old.ip!==ip){res.writeHead(409,H);return res.end('taken')}
+  clips.set(k,{buf:b,type,at:Date.now(),ip});let tot=0;for(const c of clips.values())tot+=c.buf.length;for(const[q,c]of clips){if(tot<=CTOTAL)break;if(q!==k){tot-=c.buf.length;clips.delete(q)}}res.writeHead(200,H);res.end('ok')})}
 const server=http.createServer((req,res)=>{const sp=(req.url||'/').split('?'),q=Object.fromEntries(new URLSearchParams(sp[1]||''));let u;
  try{u=decodeURIComponent(sp[0])}catch(e){res.writeHead(400);return res.end('bad url')}
  if(req.method==='OPTIONS'){res.writeHead(204,CORS);return res.end()}
  if(u==='/health'){res.writeHead(200,CORS);return res.end('ok')}
+ if(u.startsWith('/clip/'))return clipApi(req,res,u);
  if(u.startsWith('/feedback/file/')){return feedback.file(u).then(f=>{if(!f){res.writeHead(404,CORS);return res.end('not found')}const nm=f.name.replace(/[^\w .()-]/g,'_');res.writeHead(200,Object.assign({'Content-Type':f.type,'Content-Length':f.buf.length,'X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; sandbox",'Cache-Control':'public, max-age=86400','Content-Disposition':(f.img?'inline':'attachment')+'; filename="'+nm+'"'},CORS));res.end(f.buf)},()=>{res.writeHead(500,CORS);res.end('error')})}
  if(u==='/feedback'||u.startsWith('/feedback/')){const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',')[0].trim(),go=b=>{const[c,o]=feedback.handle(req.method,u,b,ip);res.writeHead(c,Object.assign({'Content-Type':'application/json','Cache-Control':'no-store'},CORS));res.end(JSON.stringify(o))};return req.method==='POST'?body(req,go,2400000):go('')}
  if(u.startsWith('/poll/'))return pollApi(req,res,u,q);
