@@ -8,7 +8,7 @@ class HsHub{
  votes(r){const v={};for(const q of r.players.values())if(Number.isInteger(q.vote))v[q.vote]=(v[q.vote]||0)+1;return v}
  // MVP clips somebody in a room is using: the server keeps only these
  clipsInUse(){const s=new Set();for(const r of this.rooms.values())for(const q of r.players.values())if(q.clip)s.add(q.clip);return s}
- view(r){return{id:r.id,v:r.v,name:r.name,mode:r.mode,phys:r.phys,len:r.len,map:r.map,votes:this.votes(r),bots:this.botsLeft(r),hostId:r.hostId,started:r.started,players:[...r.players.values()].map(q=>({id:q.id,name:q.name,team:q.team,look:q.look,skin:q.skin|0,gun:q.gun|0,sk:q.sk||0,rk:q.rk==null?-1:q.rk,quote:q.quote||'',clip:q.clip||'',host:q.id===r.hostId}))}}
+ view(r){return{id:r.id,v:r.v,name:r.name,mode:r.mode,phys:r.phys,len:r.len,tod:r.tod,map:r.map,votes:this.votes(r),bots:this.botsLeft(r),hostId:r.hostId,started:r.started,players:[...r.players.values()].map(q=>({id:q.id,name:q.name,team:q.team,look:q.look,skin:q.skin|0,gun:q.gun|0,sk:q.sk||0,rk:q.rk==null?-1:q.rk,quote:q.quote||'',clip:q.clip||'',host:q.id===r.hostId}))}}
  list(){return[...this.rooms.values()].map(r=>({id:r.id,v:r.v,name:r.name,mode:r.mode,map:r.map,bots:this.botsLeft(r),players:r.players.size,started:r.started}))}
  cast(r,m,skip){for(const q of r.players.values())if(q.id!==skip)this.tell(q,m)}
  code(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c;do{c='';for(let i=0;i<5;i++)c+=A[Math.random()*A.length|0]}while(this.rooms.has(c));return c}
@@ -25,7 +25,7 @@ const S=(v,n,d)=>typeof v==='string'&&v.trim()?v.trim().slice(0,n):d,T=v=>v==='T
    case'rooms':return this.tell(p,{t:'rooms',rooms:this.list()});
    case'room:create':{this.leave(p);let c=typeof m.code==='string'&&/^[A-Z0-9]{3,8}$/.test(m.code)&&!this.rooms.has(m.code)?m.code:this.code();
     p.name=S(m.pname,20,'Player');p.team=T(m.team);p.look=p.team;p.rk=Number.isInteger(m.rk)&&m.rk>=-1&&m.rk<18?m.rk:-1;p.quote=S(m.quote,60,'').replace(/[<>]/g,'');p.clip=CL(m.clip);
-    const r={id:c,v:V(m.v),name:S(m.name,24,'Hop Strike room'),mode:m.mode==='dm'?'dm':'bomb',phys:m.phys==='arc'?'arc':'cs2',len:+m.len===13?13:+m.len===3?3:8,map:Math.max(0,Math.min(40,m.map|0)),botsReq:Math.max(0,Math.min(10,m.bots|0)),hostId:p.id,started:false,players:new Map([[p.id,p]])};
+    const r={id:c,v:V(m.v),name:S(m.name,24,'Hop Strike room'),mode:m.mode==='dm'?'dm':'bomb',phys:m.phys==='arc'?'arc':'cs2',len:+m.len===13?13:+m.len===3?3:8,tod:+m.tod===1?1:+m.tod===2?2:0,map:Math.max(0,Math.min(40,m.map|0)),botsReq:Math.max(0,Math.min(10,m.bots|0)),hostId:p.id,started:false,players:new Map([[p.id,p]])};
     this.rooms.set(c,r);p.room=r;return this.tell(p,{t:'joined',room:this.view(r),host:true})}
    case'room:join':{const r=this.rooms.get(String(m.id||'').toUpperCase());if(!r)return this.tell(p,{t:'room-error',message:'Room not found'});
     if(V(m.v)!==r.v)return this.tell(p,{t:'room-error',message:'That room is on a different game version. Refresh the page (both players) and try again'});

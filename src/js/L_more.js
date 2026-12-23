@@ -93,7 +93,8 @@ function findSpot(e,center,radius,ok){let best=null,bd=1e9;
   if(Math.abs(x)>HALF-1||Math.abs(z)>HALF-1||!OPEN[cell(z)*N+cell(x)])continue;const d=Math.hypot(x-e.x,z-e.z);if(d<bd&&ok(x,z)){bd=d;best=[x,z]}}return best}
 const coverFrom=(e,t)=>findSpot(e,[e.x,e.z],8,(x,z)=>!sees({x,z},t));
 const hugsWall=(x,z)=>hits(x+1.6,0,z)||hits(x-1.6,0,z)||hits(x,0,z+1.6)||hits(x,0,z-1.6);
-const turn=(e,x,z,dt,rate)=>{const want=Math.atan2(e.x-x,e.z-z),d=Math.atan2(Math.sin(want-e.yaw),Math.cos(want-e.yaw));e.yaw+=Math.max(-rate*dt,Math.min(rate*dt,d));return Math.abs(d)};
+// a wrist, not a motor: speeds up, eases in, and goes a hair past now and then
+const turn=(e,x,z,dt,rate)=>{const want=Math.atan2(e.x-x,e.z-z),d=Math.atan2(Math.sin(want-e.yaw),Math.cos(want-e.yaw)),r=rate*1.3,to=Math.max(-r,Math.min(r,d*11));e.yv=e.yv||0;e.yv+=Math.max(-r*14*dt,Math.min(r*14*dt,to-e.yv));e.yaw+=e.yv*dt;e.turned=1;return Math.abs(d)};
 function travel(e,goal,speed,dt,look){PY=e.y;try{return travel2(e,goal,speed,dt,look)}finally{PY=undefined}}
 function travel2(e,goal,speed,dt,look){
  const key=(goal[0]/3|0)+','+(goal[1]/3|0);
@@ -188,7 +189,8 @@ function think(e,dt){
   if(!e.hold||e.holdSite!=site){e.holdSite=site;e.hold=findSpot(e,SITES[site],11,hugsWall)||SITES[site]}goal=e.hold}
  if(travel(e,goal,speed,dt)){
   if(!e.watch||e.watchFor!=goal){const to=e.team=='CT'?SPOT.T[0]:SPOT.CT[0],p=path(e.x,e.z,...to);e.watch=p[Math.min(NC==1?11:5,p.length-1)]||to;e.watchFor=goal}
-  const sweep=Math.sin(performance.now()/900+e.slot*2)*4;turn(e,e.watch[0]+sweep,e.watch[1],dt,3)}}
+  if((e.glT=(e.glT||0)-dt)<0){const far=Math.random()<.35,w=far?18:4;e.glT=far?.5+Math.random()*.9:1.2+Math.random()*2.4;e.gl=[(Math.random()-.5)*w,(Math.random()-.5)*w]}turn(e,e.watch[0]+e.gl[0],e.watch[1]+e.gl[1],dt,3.6);e.held=1;
+  /* nobody holds one corner for a whole round */if((e.mvT=(e.mvT??6+Math.random()*9)-dt)<0){e.mvT=7+Math.random()*10;if(!(bomb.on&&e.team=='CT')&&bomb.carrier!=e)e.hold=null}}}
 function botThink(dt){
  rocketStep(dt);
  if(!match)return;
@@ -218,9 +220,10 @@ MAPS.push(
   boxes:[[-22,12,16,22,5],[22,16,18,22,6],[0,-6,12,12,5],[-24,-16,12,10,4],[26,-12,10,14,5],[-6,30,2,12,3],[8,-30,12,2,3],
    [-38,0,3,3,8,'tree'],[-12,-24,3,3,8,'tree'],[14,6,3,3,8,'tree'],[38,6,3,3,8,'tree'],[-4,14,3,3,8,'tree'],[30,-30,3,3,8,'tree'],[-40,24,3,3,8,'tree'],[12,34,3,3,8,'tree'],
    [-36,-24,3,3,1.4],[-30,-37,2.6,2.6,1.2],[-41,-31,2.6,2.6,2],[40,-20,3,3,1.4],[33,-36,2.6,2.6,1.2],[41,-31,2.6,2.6,2],[-14,-6,3,1.6,1.4],[14,-12,2,3,1.4]],
-  arches:[[-3,-17,18],[0,24,16]],roofs:[]});
+  arches:[[-3,-17,18],[0,24,16]],roofs:[]},
+ {title:'KASBAH',sand:[.86,.66,.46],wall:[.92,.74,.54],crate:[.6,.42,.22],shadow:[.5,.36,.24],sites:{A:[0,-10],B:[0,10]},palms:0,half:54,custom:1,boxes:[],arches:[],roofs:[]});
 {const row2=document.querySelector('button[data-m]').parentNode;
- for(const n of[6,7]){const b=document.createElement('button');b.dataset.m=n;b.textContent=MAPS[n].title;row2.appendChild(b);
+ for(const n of[6,7,8]){const b=document.createElement('button');b.dataset.m=n;b.textContent=MAPS[n].title;row2.appendChild(b);
   b.addEventListener('click',e=>{e.stopPropagation();if(ws&&typeof hsRoomJoined!=='undefined'&&hsRoomJoined)return;loadMap(n);if(match)startMatch()})}}
 function drawProps(){
  B.forEach(b=>{const[x,z,w,d,h,kind]=b;if(!kind||!near(x,z,70))return;

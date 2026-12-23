@@ -94,10 +94,12 @@ const RG_POSE={head:[0,1.64,0],neck:[0,1.46,0],chest:[0,1.2,0],pelvis:[0,.92,0],
 const RG_LINK=[['head','neck'],['neck','chest'],['chest','pelvis'],['neck','shL'],['neck','shR'],['shL','elL'],['elL','haL'],['shR','elR'],['elR','haR'],['pelvis','hipL'],['pelvis','hipR'],['hipL','knL'],['knL','ftL'],['hipR','knR'],['knR','ftR'],
  ['shL','shR'],['hipL','hipR'],['chest','shL'],['chest','shR'],['chest','hipL'],['chest','hipR'],['neck','hipL'],['neck','hipR'],['head','chest'],['shL','hipL'],['shR','hipR']];
 function makeRag(e){const yaw=e.yaw||0,c=Math.cos(yaw),s=Math.sin(yaw),P={};
- const from=e.hitFrom||[e.x-Math.sin(yaw),e.z-Math.cos(yaw)];let dx=e.x-from[0],dz=e.z-from[1];const dl=Math.hypot(dx,dz)||1;dx/=dl;dz/=dl;
- for(const k of RG_P){const[lx,ly,lz]=RG_POSE[k],x=e.x+c*lx+s*lz,y=(e.y||0)+ly,z=e.z+c*lz-s*lx;
-  const w=/head|neck|chest|sh/.test(k)?1:/el|ha/.test(k)?.8:.45,sp=(4.5+Math.random()*2.5)*w/60,up=(2.2+Math.random()*1.6)*w/60;
-  P[k]={x,y,z,ox:x-dx*sp+(Math.random()-.5)*.012,oy:y-up,oz:z-dz*sp+(Math.random()-.5)*.012}}
+ const bm=window.hsBoom&&performance.now()-hsBoom.t<90&&Math.hypot(hsBoom.o[0]-e.x,hsBoom.o[2]-e.z)<9?hsBoom.o:null,from=bm?[bm[0],bm[2]]:e.hitFrom||[e.x-Math.sin(yaw),e.z-Math.cos(yaw)];let dx=e.x-from[0],dz=e.z-from[1];const dl=Math.hypot(dx,dz)||1;dx/=dl;dz/=dl;
+ // it starts from the pose and speed the body had, and the shot pushes the part it hit
+ const J=window.HS3&&HS3.jointsOf&&HS3.jointsOf(e),wn=e.hitW!=null&&W[e.hitW]?W[e.hitW][0]:'',big=/AWP|Shotgun|Double|Rocket/.test(wn),pw=bm?6.5:big?5.2:/Deagle|Revolver|Scout|Auto|AK|SG|LMG/.test(wn)?3.3:2.4,hd=e.hitHead&&!bm,tws=(Math.random()-.5)*2.4;
+ for(const k of RG_P){const[lx,ly,lz]=RG_POSE[k],j=J&&J.P[k],x=j?j[0]:e.x+c*lx+s*lz,y=j?j[1]:(e.y||0)+ly,z=j?j[2]:e.z+c*lz-s*lx;
+  const w=bm?1:hd?/head/.test(k)?1.7:/neck/.test(k)?1.2:/chest|sh/.test(k)?.7:.2:/chest|neck|sh/.test(k)?1.15:/head|el/.test(k)?.8:/pelvis|ha/.test(k)?.55:.15,sp=pw*w*(.85+Math.random()*.3)/60,up=(bm?4.5:big?1.3:.5)*w/60,sw=/L$/.test(k)?tws:/R$/.test(k)?-tws:0,vx=J?J.v[0]/60:0,vz=J?J.v[1]/60:0;
+  P[k]={x,y,z,ox:x-dx*sp-vx-dx*sw*w/60+(Math.random()-.5)*.006,oy:y-up,oz:z-dz*sp-vz-dz*sw*w/60+(Math.random()-.5)*.006}}
  const L=RG_LINK.map(([a,b])=>[a,b,Math.hypot(P[a].x-P[b].x,P[a].y-P[b].y,P[a].z-P[b].z)]);
  e.rag={P,L,sleep:0,look:e.look||e.team};
  const h=P.haR;drops.push({gun:e.gun??6,skin:window.hsSkinOf?hsSkinOf(e,e.gun??6):null,x:h.x,y:h.y,z:h.z,vx:dx*2.2+(Math.random()-.5)*1.5,vy:2.6,vz:dz*2.2+(Math.random()-.5)*1.5,yaw,spin:(Math.random()-.5)*9,roll:0,rollV:7,sleep:0,age:0});
@@ -142,7 +144,7 @@ function drawFires(dt){const now=performance.now();for(const f of fires){const f
    box(f.x+Math.cos(a)*rr,h*.6,f.z+Math.sin(a)*rr,s,h,s,ph<.5?[1,.55,.1]:[1,.3,.05],0,BALL,-1)}}}
 {const nr=newRound;newRound=()=>{drops.length=0;fires.length=0;nr()}}
 {const sd=startDM;startDM=()=>{drops.length=0;fires.length=0;medkits.length=0;medkitTimer=3;sd()}}
-{const he=hurtEnemy;hurtEnemy=(id,n)=>{const e=others[id];if(e)e.hitFrom=[me.x,me.z];he(id,n)}}
+{const he=hurtEnemy;hurtEnemy=(id,n)=>{const e=others[id];if(e){e.hitFrom=[me.x,me.z];e.hitW=me.w;e.hitHead=!!(typeof headHit!='undefined'&&headHit)}he(id,n)}}
 
 // ---------- weapon icons rendered from the real 3D models ----------
 function gunBounds(i){return HS3.gunBounds(i===window.KARAM_I?'Knife':W[i][0],i===window.KARAM_I)}

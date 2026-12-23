@@ -174,7 +174,7 @@ function joined(m){const r=m.room;hsRoomId=r.id;hsRoom=r;hsRoomJoined=true;hsRoo
  lobbyHeader(r);showLobby(true);status('In room '+r.id+(hsRoomHost?' · you are the host':' · waiting for the host to start'));if(r.started)startOnline(r)}
 function roomState(r){if(!r||hsRoomId!==r.id)return;const wasBots=hsRoomBotCount;hsRoom=r;hsRoomBotCount=r.bots;hsRoomHost=r.hostId===myId;const row=r.players.find(p=>p.id===myId);if(row&&hsRoomMode!=='dm'){const sw=r.swap&&me.team!==row.team&&!hsRoomHost;if(sw){setTimeout(()=>{resetSide();announce('HALFTIME  -  SIDES SWAPPED',5)},0)}hsRoomTeam=row.team;me.team=row.team;me.look=row.team}
  lobbyHeader(r);if(hsRoomStarted){ensureHumans(r);if(hsRoomHost&&r.bots<wasBots)trimBots(r.bots)}}
-function startOnline(r){if(started&&hsRoomStarted&&hsRoomId===r.id&&match)return;hsRoom=r;hsRoomId=r.id;hsRoomJoined=true;hsRoomStarted=true;hsRoomMode=r.mode;hsRoomBotCount=r.bots;hsRoomHost=r.hostId===myId;onlinePlay=true;loadMap(r.map);if(!window.__len)window.__len=winsNeed;winsNeed=r.len==13?13:r.len==3?3:8;
+function startOnline(r){if(started&&hsRoomStarted&&hsRoomId===r.id&&match)return;hsRoom=r;hsRoomId=r.id;hsRoomJoined=true;hsRoomStarted=true;hsRoomMode=r.mode;hsRoomBotCount=r.bots;hsRoomHost=r.hostId===myId;onlinePlay=true;if(window.hsTod)hsTod(r.tod|0);loadMap(r.map);if(!window.__len)window.__len=winsNeed;winsNeed=r.len==13?13:r.len==3?3:8;
  started=true;const mine=r.players.find(p=>p.id===myId);me.look=mine?mine.look:hsRoomTeam;dm=r.mode==='dm';me.team=dm?'X'+myId:(mine?mine.team:hsRoomTeam);
  for(const k of Object.keys(others))delete others[k];ensureHumans(r);
  if(hsRoomHost){if(dm){startDM();me.team='X'+myId}else startMatch()}
@@ -193,7 +193,7 @@ function showRooms(rooms){lastRooms=rooms;const list=$('roomsList');if(!list)ret
 function joinRoom(id){onlinePlay=true;hsRoomTeam=$('roomTeam').value;const go=()=>send({t:'room:join',v:5,id,team:hsRoomTeam,look:hsRoomTeam,pname:name,...(window.hsMeta?hsMeta():{})});
  if(netMode==='p2p')joinP2P(id,go);else connectMode(go)}
 function refreshRooms(){if(netMode==='p2p'){dirEnsure();dirAsk();status(amDir||(dirConn&&dirConn.open)?'Room list updated':'Looking for the room list…')}else connectMode(()=>send({t:'rooms'}))}
-function createRoom(){onlinePlay=true;hsRoomTeam=$('roomTeam').value;const Q=window.hsRoomOpt||{},msg={t:'room:create',v:5,phys:Q.phys,len:Q.len,name:$('roomName').value,mode:$('roomMode').value,map:+$('roomMap').value,bots:+$('roomBots').value,team:hsRoomTeam,pname:name,...(window.hsMeta?hsMeta():{})};
+function createRoom(){onlinePlay=true;hsRoomTeam=$('roomTeam').value;const Q=window.hsRoomOpt||{},msg={t:'room:create',v:5,phys:Q.phys,len:Q.len,tod:Q.tod|0,name:$('roomName').value,mode:$('roomMode').value,map:+$('roomMap').value,bots:+$('roomBots').value,team:hsRoomTeam,pname:name,...(window.hsMeta?hsMeta():{})};
  if(netMode==='p2p'){if(hub){status('You are already hosting');return}hostP2P(msg).then(ok=>{if(ok)setTimeout(register,300)})}else connectMode(()=>send(msg))}
 function setNetMode(m){netMode=m;LSs('hs_netmode2',m);document.querySelectorAll('#netModeBtns button').forEach(b=>b.classList.toggle('on',b.dataset.nm===m));$('rowCode').style.display='flex';$('rowWs').style.display=(m==='ws'&&!(normUrl(window.HS_SERVER)||sameOrigin()))?'flex':'none';
  status(m==='p2p'?'Room code mode (backup): may be blocked on school networks':'Connecting to the game server…');showRooms([]);if(m==='p2p')dirEnsure();else setTimeout(()=>{if(!hsRoomJoined)refreshRooms()},50)}
