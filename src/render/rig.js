@@ -31,7 +31,12 @@ export class Proto{constructor(gltf,height){this.scene=gltf.scene;this.scene.upd
   for(let i=0;i<P.count;i++)if(sd[i]){const m=ok[i]==2?main(i):near(i,sd[i]);for(let c=0;c<4;c++)if(ak[si.getComponent(i,c)]!=sd[i])ji.setComponent(i,c,m)}
   // bind-pose height of a raw vertex is not rig height, so find the raw range that covers the face
   this.raw=y=>{let best=[1e9,-1e9];const v=V();for(let i=0;i<P.count;i+=2){v.fromBufferAttribute(P,i);const r=v.y;mesh.applyBoneTransform(i,v);v.applyMatrix4(mesh.matrixWorld);const h=(v.y-lo)*k;if(Math.abs(h-y)<.02){best[0]=Math.min(best[0],r);best[1]=Math.max(best[1],r)}}return(best[0]+best[1])/2};
-  this.face=[this.raw(height*.845),this.raw(height*.93)]}}
+  this.face=[this.raw(height*.845),this.raw(height*.93)]}
+ // belly and legs, for looking down at yourself: every triangle that hangs on the hips, the legs or the lower back. lid closes the cut
+ lower(){if(this.low)return this.low;const M=this.mesh,G=M.geometry,si=G.attributes.skinIndex,sw=G.attributes.skinWeight,N=M.skeleton.bones.map(o=>/(Hips|UpLeg|Leg|Foot|Toe[A-Za-z]*|Toe_?End|Spine)(_\d+)?$/.test(o.name)&&!/(Arm|Hand)/.test(o.name)),n=si.count,ok=new Uint8Array(n);for(let i=0;i<n;i++){let s=0;for(let c=0;c<4;c++)if(N[si.getComponent(i,c)])s+=sw.getComponent(i,c);ok[i]=s>.5}
+  const ix=G.index.array,keep=[],used=new Uint8Array(n);for(let i=0;i<ix.length;i+=3)if(ok[ix[i]]&&ok[ix[i+1]]&&ok[ix[i+2]]){keep.push(ix[i],ix[i+1],ix[i+2]);used[ix[i]]=used[ix[i+1]]=used[ix[i+2]]=1}
+  const geo=new T.BufferGeometry();for(const k in G.attributes)geo.setAttribute(k,G.attributes[k]);geo.setIndex(keep);const y0=this.pb.Spine1.y,v=V();let rx=.1,z0=0,z1=0;M.skeleton.update();for(let i=0;i<n;i+=2)if(used[i]){v.fromBufferAttribute(G.attributes.position,i);M.applyBoneTransform(i,v);v.applyMatrix4(M.matrixWorld);const y=(v.y-this.lo)*this.k;if(Math.abs(y-y0)>.02)continue;const x=v.x*this.k+this.off.x,z=v.z*this.k+this.off.z;if(Math.abs(x)>.26)continue;rx=Math.max(rx,Math.abs(x));z0=Math.min(z0,z);z1=Math.max(z1,z)}
+  const lid=new T.CircleGeometry(1,18);lid.rotateX(-Math.PI/2);lid.scale(rx*.97,1,Math.max(.06,(z1-z0)/2*.97));lid.translate(0,0,(z0+z1)/2-this.pb.Spine1.z);return this.low={geo,lid,inv:this.qb.Spine1.clone().invert(),n:keep.length/3}}}
 const FN=['Index','Middle','Ring','Pinky'],q1=Q(),q2=Q(),v1=V(),v2=V(),v3=V(),UP=V(0,1,0),FW=V(0,0,1);
 const NOM={lf:0,lr:0,dip:0,sd:0,hy:0,fl:0,fr:0,ul:0,ur:0,hp:0,hr:0,look:0,vy:0,gp:0,gy:0};
 export class Rig{
@@ -85,7 +90,11 @@ export class Rig{
   // long handguards: draw the gun in until the left arm can reach
   {const o=this.p.LeftArm,m=(this.P.arm[0]+this.P.arm[1])*.985;for(let i=0;i<12&&at(L.o).distanceTo(o)>m;i++)G.addScaledVector(fw,-.02)}
   let p=L.o.clone(),d=dir(L),b=back(L),use=L;if(q>0){const M=gr.M||L,m=w(.04,.18,q)*(1-w(.82,.96,q)),dn=w(.2,.32,q)*(1-w(.48,.62,q)),c=w(.64,.72,q)*(1-w(.78,.86,q));p.lerp(gr.M?M.o:V(-.06,-.12,-.04),m);p.y-=dn*.3;p.lerp(V(-.07,.1,g.pis?.06:-.02),c);d.lerp(dir(M),m);b.lerp(back(M),m);if(m>.5)use=M}
-  this.grab('Right',R);this.grab('Left',use);this.hands(at(R.o),dir(R),back(R),at(p),d,b);this.write()}
+  // a grenade: the left hand lets go of the gun, goes up beside the ear, whips forward and comes back
+  let lp=at(p),t=s.thr;if(t>=0&&t<1.15){const u=w(0,.24,t)*(1-w(.7,1.12,t)),f=w(.36,.52,t),o=this.p.LeftArm,A=V(.13,.27,-.13).lerp(V(-.06,.3,.46),f);A.y-=.42*w(.52,.8,t);lp.lerp(A.add(o),u);d.lerp(V(-.15,.75-1.2*f,-.25+1.25*f).normalize(),u).normalize();b.lerp(V(.35,.25+.5*f,-.8*(1-f)).normalize(),u).normalize();if(u>.35)use=s.thrG&&t<.46?s.thrG:{...use,F:null}}
+  this.grab('Right',R);if(use.F)this.grab('Left',use);else{this.fing.Left=null;this.curlA.Left=t<.44?1.15:.25}this.hands(at(R.o),dir(R),back(R),lp,d,b);
+  // what it throws: in the hand until it lets go
+  if(s.thrG&&t>.1&&t<.44){const q=frame(b,d,Q()),y=b.clone().addScaledVector(d,-b.dot(d)).normalize(),z=d.clone().negate(),x=V().crossVectors(y,z);q.setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z));this.hn=[V(...s.thrG.p).applyQuaternion(q).add(this.p.LeftHand),q.clone().multiply(q1.set(...s.thrG.q))]}else this.hn=null;this.write()}
  // ragdoll particles are in world space
  rag(p){this.set={};const g=n=>V(p[n].x,p[n].y,p[n].z),pel=g('pelvis'),neck=g('neck'),sx=g('shL').sub(g('shR')),hx=g('hipL').sub(g('hipR')),up=neck.clone().sub(g('chest')),lo=g('chest').sub(pel);
   this.p.Hips.copy(pel);const f1=hx.clone().cross(lo),f2=sx.clone().cross(up);this.aim('Hips',lo,f1);this.fk('Spine');this.aim('Spine',lo.clone().lerp(up,.3),f1.clone().lerp(f2,.3));this.fk('Spine1');this.aim('Spine1',lo.clone().lerp(up,.7),f2);this.fk('Spine2');this.aim('Spine2',up,f2);this.fk('Neck');const hd=g('head').sub(neck);this.aim('Neck',hd,f2);this.fk('Head');this.aim('Head',hd,f2);

@@ -57,7 +57,7 @@ hurtEnemy=(id,n)=>{const e=others[id],was=e.dead;hurtBase(id,n);if(was)return;
  nums.push({el,p:[e.x+Math.random()*.4-.2,e.y+1.9,e.z],t:.8});
  markT=killed?.35:.16;$('mark').style.color=killed?'#f33':headHit?'#fd3':'#fff';
  hitSnd(headHit);
- if(killed){streak++;popT=1.6;$('pop').textContent=(headHit?'☠ HEADSHOT\n':'')+(['','ELIMINATED','DOUBLE KILL','TRIPLE KILL','QUAD KILL'][streak]||'ACE')+'  +$'+(dm?0:wx(me.w)[9]);
+ if(killed){streak++;popT=1.6;$('pop').textContent=(headHit?'☠ HEADSHOT\n':'')+(['','ELIMINATED','DOUBLE KILL','TRIPLE KILL','QUAD KILL'][streak]||'ACE')+'  +$'+(dm?0:byW?300:wx(me.w)[9]);
   snd(523,.12,.3,'square');setTimeout(()=>snd(784,.2,.3,'square'),90)}};
 const damageBase=damage;
 damage=n=>{damageBase(n);shake=Math.min(1,shake+n/40);if(hurtFrom)dirT=1};
@@ -70,7 +70,7 @@ function feedback(dt){
  cv.style.translate=shake?`${(Math.random()-.5)*shake*14}px ${(Math.random()-.5)*shake*14}px`:'';cv.style.scale=shake?1.03:1;
  const eyeH=1.6-me.crouch*.65;
  for(let i=nums.length-1;i>=0;i--){const n=nums[i];n.t-=dt;n.p[1]+=dt;
-  const x=n.p[0]-me.x,y=n.p[1]-me.y-eyeH,z=n.p[2]-me.z,c=Math.cos(me.yaw),s=Math.sin(me.yaw),vx=c*x-s*z,vz=s*x+c*z,cp=Math.cos(me.pit),sp=Math.sin(me.pit),vy=cp*y+sp*vz,d=-(cp*vz-sp*y),f=1/Math.tan(scope&&SCOPED(me.w)?.17:(.7-adsLerp*.24));
+  const x=n.p[0]-me.x,y=n.p[1]-me.y-eyeH,z=n.p[2]-me.z,c=Math.cos(me.yaw),s=Math.sin(me.yaw),vx=c*x-s*z,vz=s*x+c*z,cp=Math.cos(me.pit),sp=Math.sin(me.pit),vy=cp*y+sp*vz,d=-(cp*vz-sp*y),f=1/Math.tan(inScope()?.17:(.7-adsLerp*.24));
   if(n.t<0){n.el.remove();nums.splice(i,1);continue}
   n.el.style.cssText=`color:${n.el.style.color};display:${d>0?'block':'none'};left:${innerWidth/2+vx/d*f*innerHeight/2}px;top:${innerHeight/2-vy/d*f*innerHeight/2}px;opacity:${Math.min(1,n.t*3)}`}
  const hp=Math.max(0,Math.ceil(me.hp)),w=W[me.w],clip=me.w?(reload>0?'--':ammo[me.w]):'∞',key=[hp,Math.ceil(armor),clip,me.w,nades,flashes,molos,own.size].join();

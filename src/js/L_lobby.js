@@ -48,6 +48,6 @@
  {const f=frame;let was=null;window.hsFoot=()=>{const p=started?'1':'0';if(p!==was){was=p;document.body.dataset.paused=p;tagUp()}};frame=n=>{f(n);hsFoot()}}
  show('home')}
 // the arm winds up for a moment before the grenade leaves the hand
-throwNade=(t=>k=>{k=k||'he';const n=k=='fl'?flashes:k=='mo'?molos:k=='sm'?smk:nades;if(!n||me.dead||throwT<.5)return;throwT=0;throwK=k;inspectT=0;setTimeout(()=>t(k),165)})(throwNade);
+
 // GO on any other page first opens Play, where the mode and map are picked; GO on Play starts the match. Quick Play still starts at once.
 document.addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#startSolo');if(!g||!e.isTrusted||started||hsRoomJoined)return;const m=$('menu');if(m.dataset.tab=='play')return;const t=m.querySelector('.tab[data-t=play]');if(!t)return;e.preventDefault();e.stopImmediatePropagation();t.click()},true);

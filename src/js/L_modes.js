@@ -1,7 +1,7 @@
 // ============ more ways to play, all after CS2: Arms Race, Retakes, Wingman, bhop courses, warmup, Zeus, missions, CS Rating, death cam ============
 // MODE: bomb | dm | ar (arms race) | rt (retakes) | wm (wingman) | kz (bhop course). Solo modes with bots; online rooms keep Bomb Defusal and Deathmatch.
 let MODE='bomb',warm=false;
-const MODES_UI=[['bomb','Bomb Defusal'],['dm','Deathmatch'],['ar','Arms Race'],['wm','Wingman'],['rt','Retakes'],['kzf','Bhop Free Roam'],['kz','Bhop Timed'],['surf','Surf']];
+const MODES_UI=[['bomb','Bomb Defusal'],['dm','Deathmatch'],['ar','Arms Race'],['wm','Wingman'],['rt','Retakes'],['kzf','Bhop Free Roam'],['kz','Bhop Timed'],['surf','Surf'],['pr','Practice']];
 const isMode=m=>MODE==m&&!(onlinePlay&&hsRoomJoined);
 {const box=$('modes');box.innerHTML=MODES_UI.map(([k,n],i)=>`<button class="chip${i?'':' on'}" data-g="${i}" data-mode="${k}">${n}</button>`).join('');
  for(const b of box.querySelectorAll('button'))b.onclick=()=>{MODE=b.dataset.mode;dm=MODE=='dm'||MODE=='ar';box.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x==b))}}
@@ -194,14 +194,14 @@ if(Date.now()<new Date(2027,0,2).getTime()){
 
 // ---------- kill cam (CS2 death cam): from where you died, turn to the killer and zoom in; SPACE or a click skips it ----------
 let kc=null;const kcHint=document.createElement('div');kcHint.id='kcHint';kcHint.style.cssText='position:fixed;left:50%;bottom:12%;transform:translateX(-50%);z-index:30;font:700 13px var(--hud);letter-spacing:.14em;color:#fff;text-shadow:0 1px 3px #000;opacity:.85;display:none;pointer-events:none';kcHint.textContent='SPACE / CLICK  TO SKIP';document.body.append(kcHint);
-die=(f=>(by,w,head)=>{const was=me.dead;f(by,w,head);if(was||!match||kzOn())return;const nm=String(by||'').replace(/ \(headshot\)$|'s grenade$/,''),k=Object.values(others).find(p=>p.name===nm);
+die=(f=>(by,w,head)=>{const was=me.dead;f(by,w,head);if(was||!match||kzOn())return;const nm=String(by||'').replace(/ \(headshot\)$/,''),k=Object.values(others).find(p=>p.name===nm);
  if(k&&!k.dead)kc={k,x:me.x,y:Math.max(0,me.y),z:me.z,t:0,T:2.6,yaw:me.yaw,pit:me.pit}})(die);
 const kcSkip=e=>{if(!kc)return;if(e.type=='keydown'&&e.code!='Space')return;kc=null;kcHint.style.display='none';if(e.type=='keydown')e.preventDefault()};
 addEventListener('keydown',kcSkip,true);addEventListener('mousedown',kcSkip,true);
-window.hsRender=(f=>(dt,now,spec,sniper,fade)=>{if(kc&&(!me.dead||!match||!started))kc=null;if(kc){kc.t+=hsPaused()?0:dt;if(kc.t>=kc.T)kc=null}kcHint.style.display=kc?'block':'none';if(!kc)return f(dt,now,spec,sniper,fade);
- const fr=HS3.frame;let held=false;try{HS3.frame=()=>{};held=HS3.frame!==fr}catch(e){}f(dt,now,null,false,fade);if(held)HS3.frame=fr;const C=V4.cam,k=kc.k,ex=kc.x,ey=kc.y+1.45,ez=kc.z,ky=(k.y||0)+1.35,dx=k.x-ex,dz=k.z-ez,dist=Math.hypot(dx,dz)||.01;
+camHooks.push((V,dt)=>{if(kc&&(!me.dead||!match||!started))kc=null;if(kc){kc.t+=hsPaused()?0:dt;if(kc.t>=kc.T)kc=null}kcHint.style.display=kc?'block':'none';if(!kc)return;
+ const C=V.cam,k=kc.k,ex=kc.x,ey=kc.y+1.45,ez=kc.z,ky=(k.y||0)+1.35,dx=k.x-ex,dz=k.z-ez,dist=Math.hypot(dx,dz)||.01;
  const wy=Math.atan2(-dx,-dz),wp=Math.atan2(ky-ey,dist),a=Math.min(1,kc.t/.55),e=a*a*(3-2*a),dy=Math.atan2(Math.sin(wy-kc.yaw),Math.cos(wy-kc.yaw));
- const zoom=Math.max(38,Math.min(70,82-dist*1.6));Object.assign(C,{x:ex,y:ey,z:ez,yaw:kc.yaw+dy*e,pit:kc.pit+(wp-kc.pit)*e,roll:0,fov:82+(zoom-82)*Math.min(1,Math.max(0,(kc.t-.35)/.6))});HS3.frame(V4)})(window.hsRender);
+ const zoom=Math.max(38,Math.min(70,82-dist*1.6));Object.assign(C,{x:ex,y:ey,z:ez,yaw:kc.yaw+dy*e,pit:kc.pit+(wp-kc.pit)*e,roll:0,fov:82+(zoom-82)*Math.min(1,Math.max(0,(kc.t-.35)/.6))})});
 
 // ---------- map vote in online rooms (CS2's end-of-match vote): 3 maps, everyone votes, the host's start plays the winner ----------
 {const vb=document.createElement('div');vb.id='mvote';vb.style.cssText='margin-top:10px';
@@ -219,7 +219,8 @@ newRound=(f=>()=>{if(!dm){let n={T:0,CT:0};for(const p of everyone())if(SPOT[p.t
 {const opt=document.querySelector('#p-play .opts'),r2=$('modes')&&$('modes').parentNode;if(opt&&r2){
  const GROUPS=[['COMPETITIVE',[['bomb','Bomb Defusal','5v5, plant or defuse, buy each round'],['wm','Wingman','2v2 on one bombsite, first to 9'],['rt','Retakes','Bomb planted: hold it or retake it']]],
   ['CASUAL',[['dm','Deathmatch','Instant respawns, first to 25 kills'],['ar','Arms Race','New gun every kill, knife wins']]],
-  ['BHOP & SURF',[['kzf','Bhop Free Roam','Hop the platforms, no timer'],['kz','Bhop Timed','Race the course for a best time'],['surf','Surf','Slide the ramps, strafe into them']]]];
+  ['BHOP & SURF',[['kzf','Bhop Free Roam','Hop the platforms, no timer'],['kz','Bhop Timed','Race the course for a best time'],['surf','Surf','Slide the ramps, strafe into them']]],
+  ['TRAINING',[['pr','Practice','Alone on any map: targets, endless ammo, grenade lines']]]];
  const bar=document.createElement('div');bar.id='optBar';const ml=document.createElement('div');ml.id='modeList';
  ml.innerHTML='<h3>Game mode</h3>'+GROUPS.map(([g,l])=>`<small>${g}</small>`+l.map(([k,n,d])=>`<button class="mi" data-k="${k}"><b>${n}</b><span>${d}</span></button>`).join('')).join('');
  [...opt.children].forEach(c=>bar.append(c));
@@ -418,7 +419,7 @@ addEventListener('keydown',e=>{const mine=match&&me.team=='T'&&bomb.carrier==me&
 // before each frame: hold E for the game only once the code is in (that's what plants, here and on the host); keep still while typing
 // without the code the bomb can't be planted, holding E or not
 // while typing, the number keys only type: no weapon swaps or grenades
-pick=(f=>(...a)=>hsC4P.open?undefined:f(...a))(pick);throwNade=(f=>(...a)=>hsC4P.open?undefined:f(...a))(throwNade);
+pick=(f=>(...a)=>hsC4P.open?undefined:f(...a))(pick);
 acting=(f=>()=>match&&me.team=='T'&&!bomb.on&&!(hsC4P.open&&hsC4P.armed)?false:f())(acting);
 frame=(f=>now=>{if(!hsC4P.open&&c4E&&match&&me.team=='T'&&bomb.carrier==me&&!bomb.on&&canAct(me))c4open();if(hsC4P.open){if(!match||bomb.on||me.dead||!canAct(me))c4close();else{keys.KeyE=hsC4P.armed;if(!hsC4P.armed){me.vx=me.vz=0;act=0}}}f(now);
  if(hsC4P.open&&!hsC4P.armed){const p=$('prog');if(p)p.textContent='TYPE THE CODE  '+hsC4P.typed.padEnd(7,'_')}})(frame);

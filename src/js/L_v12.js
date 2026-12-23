@@ -49,43 +49,16 @@ function reloadSnd(dur){if(!ac)return;dur=Number.isFinite(dur)?Math.max(.05,dur)
 
 
 // ---------- grenades: HE, flashbang, molotov ----------
-throwNade=function(type='he'){if(me.dead)return;
- if(type=='he'){if(!nades)return;nades--}else if(type=='fl'){if(!flashes)return;flashes--}else{if(!molos)return;molos--}
- const c=Math.cos(me.pit),eyeH=1.5-me.crouch*.55;
- flying.push({type,x:me.x,y:me.y+eyeH,z:me.z,vx:-Math.sin(me.yaw)*c*18+me.vx*.5,vy:Math.sin(me.pit)*18+4,vz:-Math.cos(me.yaw)*c*18+me.vz*.5,t:type=='fl'?1.5:type=='mo'?2.6:1.8});
- if(ac)nz(ac.currentTime,{f:1800,q:4,dur:.05,vol:.3})};
-function flashAt(o,team,by){boomSnd(o,1);
+function flashAt(o,team,by,g){boomSnd(o,1);
  for(let k=0;k<14;k++)puffs.push({p:[...o],v:[Math.random()*8-4,Math.random()*5,Math.random()*8-4],t:.25});
  const hit=(p,isMe)=>{const ex=p.x,ey=(p.y||0)+1.5,ez=p.z,v=[o[0]-ex,o[1]-ey,o[2]-ez],l=Math.hypot(...v)||1;if(l>40)return 0;
   const d=v.map(a=>a/l);if(wallDist([ex,ey,ez],d)<l-.2)return 0;
   const fw=isMe?[-Math.sin(me.yaw)*Math.cos(me.pit),Math.sin(me.pit),-Math.cos(me.yaw)*Math.cos(me.pit)]:[-Math.sin(p.yaw||0),0,-Math.cos(p.yaw||0)];
   const face=(d[0]*fw[0]+d[1]*fw[1]+d[2]*fw[2]+1)/2;return Math.max(0,1-l/40)*(.25+.75*face)};
- const m=me.dead||!started?0:hit(me,true);
- if(m>.02){flashMax=flashT=.9+m*4.2;snd(3600,flashT,.16,'sine')}
- for(const e of Object.values(others)){if(e.dead||e===by||(team&&e.team==team))continue;const k=hit(e,false);if(k>.02)e.blind=.8+k*3.5}}
-function ignite(x,y,z){fires.push({x,y:Math.max(0,floorAt(x,z,y)),z,r:3.2,t:7,acc:0});if(fires.length>4)fires.shift();snd(220,.5,.7);nz(ac?ac.currentTime:0,{f:700,q:.8,dur:.6,vol:.5})}
-const inFire=(x,z)=>fires.some(f=>Math.hypot(x-f.x,z-f.z)<f.r);
-function stepFires(dt){for(let i=fires.length-1;i>=0;i--){const f=fires[i];f.t-=dt;if(f.t<=0){fires.splice(i,1);continue}
- f.acc+=dt;const tick=f.acc>=.25;if(tick){f.acc=0;if(ac&&Math.random()<.6)nz(ac.currentTime,{f:1800,q:.8,dur:.12,vol:.1/(1+Math.hypot(me.x-f.x,me.z-f.z)/6)})}
- if(tick&&started&&!me.dead&&me.y<f.y+1.3&&me.y>f.y-1&&Math.hypot(me.x-f.x,me.z-f.z)<f.r){damage(5);if(me.hp<=0)die('Fire')}
- for(const e of Object.values(others)){if(e.dead||Math.hypot(e.x-f.x,e.z-f.z)>=f.r)continue;e.hp-=dt*18;
-  if(e.hp<=0){e.dead=match?1e9:3;e.d++;if(!(match&&e.team==me.team)){me.k++;reward();say('You burned '+e.name)}}}}}
-nadeStep=function(dt){
- for(let i=flying.length-1;i>=0;i--){const g=flying[i];g.vy-=20*dt;let grounded=false;
-  for(const[p,v]of[['x','vx'],['y','vy'],['z','vz']]){const old=g[p];g[p]+=g[v]*dt;const fl=floorAt(g.x,g.z,g.y)+.1;
-   if(g.y<fl||inSlab(g.x,g.y,g.z)||B.some(b=>Math.abs(g.x-b[0])<b[2]/2&&Math.abs(g.z-b[1])<b[3]/2&&g.y<b[4])){if(p=='y'&&g.y<fl)grounded=true;if(Math.abs(g[v])>3&&(g.bounceCd||0)<=0){g.bounceCd=.14;const metal=g.type==='he',pitch=.9+Math.random()*.25;sndSweep(metal?1250:820,metal?420:260,.045,.045*pitch,'triangle');sndBand(metal?3400:1900,2.4,.025,.035)}g[p]=old;g[v]*=-.45;g.vx*=.9;g.vz*=.9}if(g.bounceCd>0)g.bounceCd-=dt}
-  g.t-=dt;
-  if(g.type=='mo'&&(grounded||g.t<0)){flying.splice(i,1);ignite(g.x,Math.max(.05,g.y),g.z);continue}
-  if(g.t>=0)continue;
-  flying.splice(i,1);const o=[g.x,g.y+.2,g.z];
-  if(g.type=='fl'){flashAt(o,match?me.team:null,null);continue}
-  boomSnd(o);
-  for(let k=0;k<14;k++)tracers.push([o,[g.x+Math.random()*6-3,g.y+Math.random()*3,g.z+Math.random()*6-3],.15]);
-  for(let k=0;k<24;k++)puffs.push({p:[...o],v:[Math.random()*10-5,Math.random()*6,Math.random()*10-5],t:.7});
-  hsNadeBoom(g,o)}
- stepFires(dt)};
+ let m=me.dead||!started?0:hit(me,true);
+ if(m>.02){if(g&&g.by&&g.by!=me&&!dm&&g.tm==me.team)m*=.45;/* your own team's flash: half as bad */me.flBy=g&&g.by||null;flashMax=flashT=.9+m*4.2;me.flT=performance.now()+flashT*650;snd(3600,flashT,.16,'sine')}
+ for(const e of Object.values(others)){if(e.dead||e===by||(team&&e.team==team))continue;const k=hit(e,false);if(k>.02){e.blind=.8+k*3.5;e.flBy=g&&g.by||by||null;e.flT=performance.now()+e.blind*1000;if(e.flBy&&ownStats(e.flBy))stOf(e.flBy).ef++}}}
 {const t0=think;think=(e,dt)=>{if(e.blind>0){e.blind-=dt;if(Math.random()<dt*3)e.yaw+=Math.random()-.5;return}t0(e,dt)}}
-{const w0=walk;walk=(e,dx,dz,sp,dt)=>{if(fires.length){const l=Math.hypot(dx,dz)||1;if(inFire(e.x+dx/l*.9,e.z+dz/l*.9)&&!inFire(e.x,e.z))return false}return w0(e,dx,dz,sp,dt)}}
 const grenText=()=>(nades?`<br>G  HE × ${nades}`:'')+(flashes?`<br>V  Flash × ${flashes}`:'')+(molos?`<br>T  Molotov × ${molos}`:'');
 
 // ---------- ragdolls and dropped guns ----------
@@ -131,7 +104,7 @@ function stepDrop(d,dt){if(d.sleep)return;d.vy-=20*dt;const nx=d.x+d.vx*dt,nz2=d
 function stepMedkits(dt){if(!dm||!started)return;medkitTimer-=dt;if(medkitTimer<=0&&medkits.length<4){for(let a=0;a<20;a++){const x=(Math.random()*2-1)*(HALF-4),z=(Math.random()*2-1)*(HALF-4);if(OPEN[cell(z)*N+cell(x)]&&!hits(x,0,z)){medkits.push({x,y:floorAt(x,z),z,t:24});break}}medkitTimer=10}for(let i=medkits.length-1;i>=0;i--){const m=medkits[i];m.t-=dt;if(m.t<=0){medkits.splice(i,1);continue}if(!me.dead&&me.hp<100&&Math.hypot(me.x-m.x,me.z-m.z)<1.35){me.hp=Math.min(100,me.hp+45);medkits.splice(i,1);say('Medkit +45 health');snd(880,.16,.2,'triangle')}}}
 function drawBodies(dt){stepMedkits(dt);
  for(const e of Object.values(others)){
-  if(e.dead){if(!e.rag)makeRag(e);stepRag(e.rag,dt);drawRag(e.rag);continue}
+  if(e.dead){if(e.took)continue;if(!e.rag)makeRag(e);stepRag(e.rag,dt);drawRag(e.rag);continue}
   if(e.rag)e.rag=null;
   if(match&&!dm&&e.team!=me.team&&(phase=='freeze'||performance.now()<spotGrace)&&Math.hypot(e.x-me.x,e.z-me.z)>16)continue;
   box(e.x+.15,.012,e.z+.1,.9,.012,.8,theme.shadow,0,BALL);soldier(Object.assign(e,{y:e.bot&&!FL?0:e.y||0}))}
@@ -298,7 +271,7 @@ const SHOP=[['Equipment',[['vest','Kevlar Vest',650],['helm','Kevlar + Helmet',1
 let buyCol=-1,buyKeyStr='';
 buy=function(id){const fail=()=>snd(120,.15,.2,'square');
  if(me.dead)return fail();if(match&&!dm&&phase=='live'&&clock<95){say('Buy time is over');return fail()}
- const w=typeof id=='number',cost=w?PRICE[id]:{vest:650,helm:1000,kit:400,fl:200,he:300,mo:400,sm:300}[id];
+ const w=typeof id=='number',cost=w?PRICE[id]:{vest:650,helm:1000,kit:400,fl:200,he:300,mo:400,sm:300,de:50}[id];
  if(w){if(own.has(id))return pick(id);if(money<cost)return fail();own.add(id);money-=cost;ammo[id]=W[id][3];pick(id)}
  else if(id=='vest'){if(armor>=100||money<cost)return fail();armor=100;money-=cost}
  else if(id=='helm'){if((armor>=100&&helmet)||money<cost)return fail();armor=100;helmet=true;money-=cost}
@@ -312,10 +285,10 @@ buyKey=function(code){const m=/^Digit(\d)$/.exec(code);if(!m)return;const n=+m[1
  const it=shopF(SHOP[buyCol][1])[n-1];if(it)buy(it[0]);buyCol=-1};
 function shopF(items){if(typeof TEAMW=='undefined'||dm)return items;return items.filter(it=>{if(typeof it[0]!='number')return true;const n=W[it[0]][0];for(const t of['T','CT'])if(TEAMW[t].includes(n)&&me.team!==t)return false;return true})}
 function buyRender(){const bt=phase=='freeze'?clock+20:Math.max(0,clock-95),free=dm||!match;
- const key=[me.team,buyCol,money,own.size,Math.ceil(armor),helmet,hasKit,nades,flashes,molos,smk,free?0:Math.ceil(bt),me.w].join();if(key==buyKeyStr)return;buyKeyStr=key;
+ const key=[me.team,buyCol,money,own.size,Math.ceil(armor),helmet,hasKit,nades,flashes,molos,smk,dec,free?0:Math.ceil(bt),me.w].join();if(key==buyKeyStr)return;buyKeyStr=key;
  const timeTxt=free?'Buy Anytime':bt>0?'Buy Time Remaining  00:'+String(Math.ceil(bt)).padStart(2,'0'):'Buy time is over';
  const sc=[...$('buy').querySelectorAll('.list')].map(q=>q.scrollTop);$('buy').innerHTML=`<div class="hd">${timeTxt}<span class="bm">$${money}</span></div><div class="cols">`+SHOP.map(([title,items],c)=>`<div class="col${c==buyCol?' sel':''}"><h4><i>${c+1}</i>${title}</h4><div class="list">`+shopF(items).map(([id,name,price],k)=>{
-  const w=typeof id=='number',cnt=id=='fl'?flashes:id=='he'?nades:id=='mo'?molos:id=='sm'?smk:0,max=id=='fl'?2:1,gr=['fl','he','mo','sm'].includes(id),
+  const w=typeof id=='number',cnt=id=='fl'?flashes:id=='he'?nades:id=='mo'?molos:id=='sm'?smk:id=='de'?dec:0,max=id=='fl'?2:1,gr=['fl','he','mo','sm','de'].includes(id),
    owned=w?own.has(id):id=='vest'?armor>=100:id=='helm'?armor>=100&&helmet:id=='kit'?hasKit:false,full=gr&&cnt>=max,cls='it'+(owned||full?' own':'')+(money<price&&!owned&&!full?' no':'')+(w&&me.w==id?' cur':'');
   return`<div class="${cls}"><span class="k">${k+1}</span><span class="n">${name}</span><img src="${w?ICON[id]:EQI[id]}"><span class="p">${owned?'OWNED':full?'FULL':'$'+price}</span></div>`}).join('')+'</div></div>').join('')+'</div><div class="ft">Click an item, or press a category 1-6 and then its number  ·  scroll for more  ·  B closes</div>';$('buy').querySelectorAll('.list').forEach((q,i)=>{q.scrollTop=sc[i]||0});if(buyCol>=0&&buyCol!=buyRender.c)$('buy').querySelectorAll('.list')[buyCol].scrollIntoView({block:'nearest',inline:'nearest'});buyRender.c=buyCol}
 // ---------- build icons now ----------

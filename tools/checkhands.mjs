@@ -1,0 +1,15 @@
+// Plays every gun's reload, raise and bolt cycle and measures how deep any part of a hand or forearm goes into the gun.
+// node tools/build.mjs dist && cp server.js hub.js feedback.js dist/ && node tools/checkhands.mjs [guns] [looks: t,ct,...] [show every bad moment: 1]
+import {Worker,isMainThread,parentPort,workerData} from'worker_threads';import {field} from'./solid.mjs';
+if(!isMainThread){const{name,parts,sets}=workerData,F={};for(const k in parts)F[k]=field(parts[k],{cell:.003,pad:.03,close:.004});
+ // a few points of the thumb's web always press into the metal: what counts is how deep the deepest 6% of a hand or arm is
+ for(const[look,frames]of sets){const out=[];for(const fr of frames){const w={};for(const[z,P]of Object.entries(fr.V)){const ds=[];for(let i=0;i<P.length;i+=3){let e=0,q=null;for(const k in F){const M=fr.M[k];if(!M)continue;/* point into the part's own space */const x=P[i]-M[12],y=P[i+1]-M[13],v=P[i+2]-M[14],d=F[k].d(M[0]*x+M[1]*y+M[2]*v,M[4]*x+M[5]*y+M[6]*v,M[8]*x+M[9]*y+M[10]*v);if(d<e){e=d;q=k}}if(q)ds.push([-e*1000,q])}const n=Math.floor(P.length/3*.06);if(ds.length>n){ds.sort((a,b)=>b[0]-a[0]);w[z]=ds[n]}}out.push([fr.k,fr.t,w])}
+ parentPort.postMessage({name,look,out})}}
+else{const {handPage}=await import('./handpage.mjs'),[,,gs,looks='t',all]=process.argv,H=await handPage(),t0=Date.now(),res=[];
+ const q=[];let busy=0,done;const idle=new Promise(r=>done=r);let fed=false;const next=()=>{while(busy<5&&q.length){busy++;const w=new Worker(new URL(import.meta.url),{workerData:q.shift()});w.on('message',m=>res.push(m));w.on('error',e=>{console.log(e.message)});w.on('exit',()=>{busy--;next();if(!busy&&!q.length&&fed)done()})}};
+ try{for(const n of H.names.filter(n=>!gs||gs=='all'||gs.split(',').includes(n))){const parts=await H.parts(n),sets=[];for(const lk of looks.split(','))sets.push([lk,await H.frames(n,lk)]);q.push({name:n,parts,sets});next()}
+ }finally{await H.stop()}
+ fed=true;if(!busy&&!q.length)done();await idle;const nm={LH:'left palm',LF:'left fingers',LA:'left forearm',RH:'right palm',RF:'right fingers',RA:'right forearm'},rank=[],LIM=z=>/A$/.test(z)?4:4.5;
+ for(const{name,look,out}of res){const base=out[0][2],worst={};for(const[k,t,w]of out)for(const z in w){const[d,part]=w[z];const key=k+' '+z;if(!worst[key]||d>worst[key][0])worst[key]=[d,t,part]}const bad=Object.entries(worst).filter(([k,[d]])=>d>LIM(k));let tot=0;for(const[k,t,w]of out)if(k!='idle')for(const z in w){const d=w[z][0]-LIM(z);if(d>0)tot+=d}rank.push([tot,name,look,bad,out])}
+ rank.sort((a,b)=>b[0]-a[0]);for(const[tot,name,look,bad,out]of rank){console.log(`${tot<1?'ok  ':'BAD '}${(name+' '+look).padEnd(22)}${tot.toFixed(0).padStart(5)}  `+bad.sort((a,b)=>b[1][0]-a[1][0]).slice(0,5).map(([k,[d,t,part]])=>{const[m,z]=k.split(' ');return`${m} ${t} ${nm[z]} ${d.toFixed(0)}mm in ${part}`}).join(', '));if(all&&tot>=1)for(const[k,t,w]of out){const x=Object.entries(w).filter(([z,[d]])=>d>LIM(z));if(x.length)console.log('      ',k,t,x.map(([z,[d,pt]])=>`${z} ${d.toFixed(0)} ${pt}`).join('  '))}}
+ console.log(rank.filter(r=>r[0]>=1).length+' of '+rank.length+' need work, '+((Date.now()-t0)/1000|0)+' s')}

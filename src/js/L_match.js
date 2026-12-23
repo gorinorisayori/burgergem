@@ -31,7 +31,7 @@ function plant(p){bomb.on=true;bomb.x=p.x;bomb.z=p.z;bomb.carrier=null;bomb.prog
 function die(by,kw=me.w,kh=false){if(!match){loadout();buying=false;me.hp=0;me.d++;me.dead=2;me.crouch=0;return killNotice(by,name,kw,kh)}
  buying=false;me.hp=0;me.d++;me.dead=1e9;me.crouch=0;scope=false;killNotice(by,name,kw,kh)}
 function hurtEnemy(id,n){const e=others[id];if(!e.bot)return send({t:'hit',to:+id,dmg:n,name});
- if(e.dead)return;e.hp-=n;if(e.hp<=0){e.dead=match?1e9:3;e.d++;me.k++;reward(1);killNotice(name,e.name,me.w,headHit)}}
+ if(e.dead)return;e.hp-=n;if(e.hp<=0){e.dead=match?1e9:3;e.d++;me.k++;reward(1);killNotice(name,e.name,byW??me.w,headHit)}}
 function matchStep(dt){
  clock-=dt;
  if(phase=='freeze'){if(clock<=0){phase='live';clock=115;announce('GO GO GO',1.5)}return}

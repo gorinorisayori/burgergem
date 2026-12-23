@@ -13,7 +13,7 @@ hsRender=(f=>function(dt,now){const fx=HS3.effects();
  if(started&&!me.dead&&run>=7&&now-lastS>90){smokeT=1.3;run=0}
  if(smokeT>0&&!me.dead&&me.w&&hsMuzzle){smokeT-=dt;if(Math.random()<dt*34){const p=side(scope?0:.115,-.055,.95);fx.spawn({p,v:[(Math.random()-.5)*.12+me.vx*.4,.42+Math.random()*.2,(Math.random()-.5)*.12+me.vz*.4],g:-.12,s:.022,gs:.11,c:[.62,.62,.64],a:.2*Math.min(1,smokeT),t:.9,T:.9,k:0})}}
  for(const e of Object.values(others)){if(e.shotT&&e.shotT!==e._sb){e._sb=e.shotT;HS3.birds().scare([e.x,0,e.z],26)}
-  const r=e.dead&&e.rag;if(r&&!r.pool&&r.sleep>.12){r.pool=1;const P=r.P,c=P.chest,y=floorAt(c.x,c.z,c.y+.2);if(c.y-y<.6){fx.decal([c.x,y,c.z],[0,1,0],1.25,1);fx.decal([P.head.x,y,P.head.z],[0,1,0],.7,1);fx.decal([P.pelvis.x,y,P.pelvis.z],[0,1,0],1.5,5)}}}
+  const r=e.dead&&e.rag;if(r&&!r.pool&&r.sleep>.12){r.pool=1;const P=r.P,c=P.chest,y=floorAt(c.x,c.z,c.y+.2);if(c.y-y<.6){if(gore){const q=()=>[Math.random()-.5,0,Math.random()-.5];bloodFloor(c.x,c.z,c.y+.2,q(),1.5,6,9);bloodFloor(P.head.x,P.head.z,P.head.y+.2,q(),.85,6,6);bloodFloor(P.pelvis.x,P.pelvis.z,P.pelvis.y+.2,q(),1.1,7)}}}}
  return f.apply(this,arguments)})(hsRender);
 // ---- time of day: your own choice in solo games, the host's in a room
 const TN=['Day','Sunset','Night'];let own_=pr('hs_tod');own_=own_==null?0:+own_;let room=null;

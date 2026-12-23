@@ -1,14 +1,14 @@
 // things that make a map feel alive: dust in the sun, snow, embers, and birds that fly off when somebody shoots
-import * as T from'three';
+import * as T from'three';import {Hens,ground} from'./chicken.js';
 const R=Math.random,rnd=(a=1)=>(R()-.5)*2*a;
-export class Life{constructor(scene,fx){this.fx=fx;this.m=[];this.B=[];this.N=14;const g=this.g=new T.BufferGeometry();this.P=new T.BufferAttribute(new Float32Array(this.N*18*3),3);this.P.setUsage(T.DynamicDrawUsage);g.setAttribute('position',this.P);
+export class Life{constructor(scene,fx){this.fx=fx;this.hens=new Hens(scene,fx);this.m=[];this.B=[];this.N=14;const g=this.g=new T.BufferGeometry();this.P=new T.BufferAttribute(new Float32Array(this.N*18*3),3);this.P.setUsage(T.DynamicDrawUsage);g.setAttribute('position',this.P);
   this.mat=new T.MeshBasicMaterial({color:0x1c1d22,side:T.DoubleSide});this.mesh=new T.Mesh(g,this.mat);this.mesh.frustumCulled=false;scene.add(this.mesh)}
- map(W,L,half){this.W=W;this.L=L;this.half=half;this.m.length=0;this.B.length=0;this.on=!L.far;if(!this.on)return;for(let i=0;i<this.N;i++)this.B.push(i<5?this.sky({}):this.land({}))}
+ map(W,L,half){this.W=W;this.L=L;this.half=half;this.m.length=0;this.B.length=0;this.on=!L.far;this.hens.map(W,L,half,this.on);if(!this.on)return;for(let i=0;i<this.N;i++)this.B.push(i<5?this.sky({}):this.land({}))}
  sky(b){return Object.assign(b,{s:'sky',a:R()*6.3,r:14+R()*16,h:19+R()*9,w:(.16+R()*.1)*(R()<.5?-1:1),f:R()*9,x:0,y:40,z:0,yaw:0})}
- land(b){const W=this.W,H=this.half-3;for(let k=0;k<30;k++){const x=rnd(H),z=rnd(H),y=W.floor(x,z);if(!(y>-50)||W.solid(x,y+.5,z,.4)||W.hit(x,y+.3,z,0,1,0,12,W.near(x,z))>=0)continue;return Object.assign(b,{s:'sit',x,y,z,yaw:R()*6.3,f:R()*9,hop:R()*3,pk:0})}return this.sky(b)}
+ land(b){const W=this.W,H=this.half-3;for(let k=0;k<30;k++){const x=rnd(H),z=rnd(H),y=ground(W,x,z);if(!(y>-50)||W.solid(x,y+.5,z,.4)||W.hit(x,y+.3,z,0,1,0,12,W.near(x,z))>=0)continue;return Object.assign(b,{s:'sit',x,y,z,yaw:R()*6.3,f:R()*9,hop:R()*3,pk:0})}return this.sky(b)}
  // a shot or an explosion: everything that sits close enough takes off
- scare(p,r){for(const b of this.B)if(b.s=='sit'&&Math.hypot(b.x-p[0],b.z-p[2])<r){const a=Math.atan2(b.x-p[0],b.z-p[2])+rnd(.7);Object.assign(b,{s:'fly',t:R()*.25,vx:Math.sin(a)*(4+R()*3),vz:Math.cos(a)*(4+R()*3),vy:4.5+R()*2.5,age:0})}}
- step(dt,S,cam,q){const t=S.now/1000,L=this.L,fx=this.fx;if(!L)return;
+ scare(p,r){this.hens.scare(p,r*.42);for(const b of this.B)if(b.s=='sit'&&Math.hypot(b.x-p[0],b.z-p[2])<r){const a=Math.atan2(b.x-p[0],b.z-p[2])+rnd(.7);Object.assign(b,{s:'fly',t:R()*.25,vx:Math.sin(a)*(4+R()*3),vz:Math.cos(a)*(4+R()*3),vy:4.5+R()*2.5,age:0})}}
+ step(dt,S,cam,q){const t=S.now/1000,L=this.L,fx=this.fx;if(!L)return;this.hens.step(dt,S,cam,q);
   // specks around the camera that wrap round, lit only where the sun gets in
   const snow=!!L.snow,n=q=='low'?(snow?50:0):snow?240:80,box=snow?15:8;while(this.m.length<n)this.m.push({x:rnd(box),y:rnd(5),z:rnd(box),p:R()*9,o:0,k:R(),c:R()});if(this.m.length>n)this.m.length=n;
   const wrap=(v,c,b)=>c+((((v-c+b)%(2*b))+2*b)%(2*b))-b;let i=0;const turn=S.frame%12;

@@ -1,0 +1,15 @@
+// Fits the left hand of every character round every grenade -> src/render/nadegrips.json
+// HGCACHE=<hands cache written by hold.mjs> node tools/holdnade.mjs [he,fl,...]
+import fs from'fs';import * as T from'three';import {fit,startOf,extract} from'./hold.mjs';import {field,qmul,qinv,qrot,qaxis,qbasis,cross,norm,add,dot,sub,FN,finger,thumbJ} from'./solid.mjs';import {NADE} from'../src/render/nades.js';import {HANDS} from'../src/render/poses.mjs';
+const OUT='src/render/nadegrips.json',c=process.env.HGCACHE,D=c&&fs.existsSync(c)?JSON.parse(fs.readFileSync(c)):await extract(),only=process.argv[2]&&process.argv[2].split(','),old=fs.existsSync(OUT)?JSON.parse(fs.readFileSync(OUT)):{};
+const tris=(o,skip)=>{const t=[],v=new T.Vector3();o.updateMatrixWorld(true);o.traverse(m=>{if(!m.isMesh||skip&&skip(m))return;const g=m.geometry,P=g.attributes.position,I=g.index;for(let i=0;i<(I?I.count:P.count);i++){v.fromBufferAttribute(P,I?I.getX(i):i).applyMatrix4(m.matrixWorld);t.push(v.x,v.y,v.z)}});return t};
+// the hand as the game holds it up before a throw (engine.js), and the grenade in it: up along the thumb side
+const bas=(n,f)=>{n=norm(n);const y=n.map(v=>-v),z=norm(add(f,n,-dot(f,n))).map(v=>-v);return qbasis(cross(y,z),y,z)},np=[-.2,-.05,-.29],nq=bas([1,-.15,-.35],[.1,.75,-.6]),nadeQ=qaxis([0,0,1],-Math.PI/2);
+const out=old;for(const k in NADE){if(only&&!only.includes(k))continue;const g=NADE[k](),pin=m=>m.geometry.type=='TorusGeometry'||m.material.transparent&&m.material.type=='MeshBasicMaterial'||m.geometry.type=='CylinderGeometry'&&m.position.y>.05,all=tris(g,pin),F=field(all,{cell:.002,pad:.05});
+ for(const h of Object.keys(D.hands).filter(h=>HANDS[h]==h)){const H=D.hands[h].Left,arm=D.hands[h].arm,mid=(H.F.Middle||H.F.Index).J[0],R={he:.0325,fl:.022,sm:.0305,de:.0255,mo:.0295,in:.0305}[k],pd=.017;
+  // start: the body against the palm, just past the middle of it
+  const off=[.004,-(R+pd),mid[2]*.86],qg=qmul(nq,nadeQ),pg=add(np,qrot(nq,off)),cam={p:pg,q:qg},qh=qinv(nadeQ),o=qrot(qh,off.map(v=>-v));const starts=[];for(const[dy,rz,ry]of[[0,0,0],[.012,0,0],[-.012,0,0],[0,.3,0],[0,-.3,0],[0,0,.4],[0,0,-.4]]){const q=qmul(qmul(qaxis([0,1,0],ry),qh),qaxis([0,0,1],0*rz));starts.push(startOf(H,true,[0,0,0],{o:add(qrot(q,off.map(v=>-v)),[0,dy,0]),q,F:FN.map(n=>H.F[n]?[.85,1.0,.55]:null),th:[.5,-.62,-.6,.25]}))}
+  let best=null;for(const st of starts){const K=st.o,s2={...st,x:st.x.map((v,i)=>i<3?0:v)};const r=fit({H,arm,left:true,K,S:[{c:1,s:0,k:K}],body:[{F}],cam,want:{wrap:1.4,palm:1.2,pk:.5,thumb:1.2,fore:.3},starts:[s2],tries:6,wild:.8,iters:1500,prior:[.03,.6,.05]});if(!best||r.info.J<best.info.J)best=r}
+  const r=best,iq=qinv(r.q);(out[k]??={})[h]={p:qrot(iq,r.w.map(v=>-v)).map(v=>+v.toFixed(4)),q:iq.map(v=>+v.toFixed(4)),F:r.F,th:r.th};
+  console.log(k,h.padEnd(7),'inside',r.info.pen.toFixed(1),'mm, forearm',r.info.pa.toFixed(1),'gap',r.info.gap.toFixed(1),'cost',r.info.J.toFixed(1))}}
+fs.writeFileSync(OUT,JSON.stringify(out));console.log('written',fs.statSync(OUT).size,'bytes');

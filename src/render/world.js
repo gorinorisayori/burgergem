@@ -1,7 +1,9 @@
 // Turns a map (boxes, roofs, arches) into a handful of merged, textured meshes with baked ambient light.
 import * as T from'three';
-export const SCALE={sand:7,gravel:4,paving:3.4,plaster:5.5,brick:2.6,block:4.2,concrete:5,metal:4,steel:3,wood:1.7,tiles:3,leaf:2.2,plain:1};
-const ROUGH={sand:.97,gravel:.95,paving:.86,plaster:.93,brick:.9,block:.9,concrete:.85,metal:.62,steel:.5,wood:.8,tiles:.75,leaf:.95,plain:.7};
+export const SCALE={sand:7,gravel:4,paving:3.4,plaster:5.5,stucco:6.3,brick:2.6,block:4.2,concrete:5,metal:4,steel:3,wood:1.7,tiles:3,leaf:2.2,plain:1};
+const ROUGH={sand:.97,gravel:.95,paving:.86,plaster:.93,stucco:.92,brick:.9,block:.9,concrete:.85,metal:.62,steel:.5,wood:.8,tiles:.75,leaf:.95,plain:.7};
+// most plastered houses are still whole, only some show their bricks
+const whole=(m,x,z,w,d)=>m=='plaster'&&Math.abs(Math.sin(x*12.9898+z*78.233+w*3.7+d*1.3)*43758.5453)%1<.6?'stucco':m;
 const rgb=(r,g,b)=>[r,g,b],dim=(c,k)=>c.map(v=>v*k),lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 // one look per map. sun = direction to the sun
 export const LOOK=[
@@ -76,7 +78,7 @@ export class WorldBuilder{
   if(i>=4&&h<=3.1&&hi<6.5)return hi/lo>1.7?this.container(b):this.crate(b);
   if(i>=4&&L.ind&&h<4.1&&lo>=2.4&&hi<=9)return this.container(b);
   if(i>=4&&lo<=2.1&&hi<=2.1)return this.pillar(b)}
-  const c=this.pick(L.wc),trim=L.trim,outer=i<4,thin=lo<=1.3,m=outer&&L.wall=='metal'?'concrete':L.wall;
+  const c=this.pick(L.wc),trim=L.trim,outer=i<4,thin=lo<=1.3,m=outer&&L.wall=='metal'?'concrete':whole(L.wall,x,z,w,d);
   const H=h;this.box(m,x,(b.base+h)/2,z,w,h-b.base,d,c,{step:1.6});
   const cap=dim(trim,1.12);
   this.box('concrete',x,h+.09,z,w+.24,.18,d+.24,cap,{bottom:true});
@@ -113,7 +115,7 @@ export class WorldBuilder{
   for(const q of[-1.2,1.68])this.box('steel',...P(k+q-.0,2.72,.62),...S(.04,.04,1.25),[.3,.28,.26],{bottom:true})}
  lamp(p,power,ax,s){this.box('steel',p[0],p[1]+.12,p[2],.26,.06,.26,[.2,.2,.2],{bottom:true});this.box('glow',p[0],p[1],p[2],.17,.18,.17,[1,.78,.45],{bottom:true});const o=ax?[0,0,s*.35]:[s*.35,0,0];this.lamps.push({x:p[0]+o[0],y:p[1]-.1+this.oy,z:p[2]+o[2],p:power,c:[1,.68,.36]})}
  poster(p,ax,s){const c=this.pick([[.75,.25,.2],[.2,.35,.55],[.8,.65,.25],[.3,.45,.3]]),S=(a,h,t)=>ax?[a,h,t]:[t,h,a];this.box('plain',p[0],p[1],p[2],...S(.9,1.25,.03),[.85,.82,.74]);const q=ax?[0,s*.02]:[s*.02,0];this.box('plain',p[0]+q[0],p[1]+.12,p[2]+q[1],...S(.74,.8,.03),c);this.box('plain',p[0]+q[0],p[1]-.45,p[2]+q[1],...S(.6,.08,.03),dim(c,.5))}
- pillar({x,z,w,d,h}){const c=this.pick(this.L.wc),m=this.L.wall=='metal'?'steel':this.L.wall;this.box(m,x,h/2,z,w*.82,h,d*.82,c,{step:1.5});this.box(m,x,.3,z,w,.6,d,dim(c,.75));this.box(m,x,h-.2,z,w,.4,d,dim(c,.85),{bottom:true});this.box(m,x,h-.5,z,w*.9,.2,d*.9,c,{bottom:true})}
+ pillar({x,z,w,d,h}){const c=this.pick(this.L.wc),m=this.L.wall=='metal'?'steel':whole(this.L.wall,x,z,w,d);this.box(m,x,h/2,z,w*.82,h,d*.82,c,{step:1.5});this.box(m,x,.3,z,w,.6,d,dim(c,.75));this.box(m,x,h-.2,z,w,.4,d,dim(c,.85),{bottom:true});this.box(m,x,h-.5,z,w*.9,.2,d*.9,c,{bottom:true})}
  // shipping crate: board by board, with a frame, steel straps, corner plates and skids under it
  crate({x,z,w,d,h}){const L=this.L,cn=[.8,.61,.4],k=this.rnd()*.22+.86,c=dim(L.ind&&this.rnd()<.35?[.5,.62,.42]:cn,k),f=dim(c,.7),n=h>2.1?2:1,hh=h/n,st=[.3,.31,.33],small=h<.9||Math.min(w,d)<.8;
   for(let q=0;q<n;q++){const y0=q*hh,s=q?1-.04*q:1,W=w*s,D=d*s,sk=small?0:.11,H=hh-sk,yc=y0+sk+H/2,e=Math.min(.13,W*.12),I=.035;
@@ -231,7 +233,7 @@ export class WorldBuilder{
   else if(t=='plant'){put('concrete',k,hh/2,.012,a,hh,.024,[.86,.89,.9],{step:1.6});put('plain',k,.6,.028,a,1.2,.03,[.24,.42,.52],{step:1.6});put('plain',k,1.23,.034,a,.06,.03,[.86,.7,.2])}
   else if(t=='library'){put('wood',k,hh/2,.012,a,hh,.024,[.56,.38,.26],{step:1.6});put('wood',k,1.05,.04,a,.1,.07,[.4,.26,.17])}
   else if(t=='temple'){put('block',k,hh/2,.012,a,hh,.024,[.95,.86,.66],{step:1.6});put('plain',k,hh-.75,.03,a,.34,.03,[.2,.4,.42]);for(let q=k0+.3;q<k1-.2;q+=.6)put('plain',q,hh-.75,.045,.22,.2,.03,r()<.5?[.82,.6,.24]:[.7,.3,.18])}
-  else if(t=='home'||t=='shop'){put('plaster',k,hh/2,.012,a,hh,.024,[1,.93,.8],{step:1.6});put('plain',k,.55,.028,a,1.1,.03,t=='shop'?[.3,.5,.5]:[.62,.34,.24],{step:1.6});put('wood',k,1.13,.035,a,.07,.05,[.46,.3,.2])}
+  else if(t=='home'||t=='shop'){put('stucco',k,hh/2,.012,a,hh,.024,[1,.93,.8],{step:1.6});put('plain',k,.55,.028,a,1.1,.03,t=='shop'?[.3,.5,.5]:[.62,.34,.24],{step:1.6});put('wood',k,1.13,.035,a,.07,.05,[.46,.3,.2])}
   if(a<1.5)return;
   if(t=='plant'||t=='store'){cy('steel',k,hh-.7,.16,.07,a,[.6,.3,.2],along);cy('steel',k,hh-.95,.14,.05,a,[.5,.55,.58],along)}else if(t=='home'&&a>3)cy('plain',k,hh-.5,.05,.018,a,[.14,.12,.1],along);
   for(let q=k0+1+r()*.6;q<k1-.8;q+=1.9+r()*1.3){const v=r(),n=1+r()*2|0;

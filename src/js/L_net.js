@@ -10,7 +10,7 @@ let stT=0,botT=0,rsT=0,regT=0,lastBombOn=false;
 const status=t=>{const e=$('netstatus');if(e)e.textContent=t};
 const online=()=>onlinePlay&&hsRoomJoined&&hsRoomStarted&&ws&&ws.readyState==1;
 const isClient=()=>onlinePlay&&hsRoomJoined&&hsRoomStarted&&!hsRoomHost;
-window.hsNetClient=isClient;
+window.hsNetClient=isClient;window.hsKeyOf=p=>keyOf(p);window.hsFromKey=k=>fromKey(k);
 const keyOf=p=>{if(!p)return null;if(p===me)return'p'+myId;for(const k in others)if(others[k]===p)return p.bot?k:'p'+k;return null};
 const fromKey=k=>{if(!k)return null;if(k[0]==='p'){const id=k.slice(1);return+id===myId?me:others[id]||null}return others[k]||null};
 // ---------- transports ----------
@@ -94,7 +94,10 @@ function onNet(m){if(!m||!m.t)return;switch(m.t){
  case'shot':{if(!started)return;tracers.push([m.a,m.b,.05]);const d=Math.hypot(m.a[0]-me.x,m.a[2]-me.z);try{if(m.w!=null&&window.shotSound)shotSound(m.w,Math.min(1,.6/(1+d/8)),m.a[0],m.a[2]);else snd(1200,.12,.5/(1+d/8))}catch(e){}return}
  case'hit':if(m.to==myId)takeHit(m);return;
  case'botHit':if(hsRoomHost)hostBotHit(m);return;
- case'kill':if(String(m.by)===String(myId)){me.k++;reward()}else if(hsRoomHost&&others[m.by]&&others[m.by].bot)others[m.by].k++;killNotice(m.name,m.victim,m.w==null?6:m.w,!!m.head);return;
+ case'kill':if(String(m.by)===String(myId)){me.k++;reward()}else if(hsRoomHost&&others[m.by]&&others[m.by].bot)others[m.by].k++;kfx={f:m.f|0,as:fromKey(m.as),fa:m.fa};try{killNotice(m.name,m.victim,m.w==null?6:m.w,!!m.head)}finally{kfx=null}return;
+ case'st':hsStNet(m);return;
+ case'ot':if(isClient())hsOtNet(m);return;
+ case'mark':hsPingNet(m);return;case'rad':hsRadNet(m);return;
  case'nade':if(started)remoteNade(m);return;
  case'drop':case'take':case'sk?':case'sk!':if(window.hsSkNet)hsSkNet(m);return}}
 function applyState(m){if(!started)return;let e=others[m.id];if(!e){e=others[m.id]={id:m.id,bot:false,human:true,x:m.x,y:m.y,z:m.z,yaw:m.yaw}}
@@ -108,12 +111,12 @@ function applyRS(m){const prev=phase;phase=m.phase;clock=m.clock;round=m.round;w
  if(m.bomb){const was=bomb.on;bomb.on=m.bomb.on;bomb.x=m.bomb.x;bomb.z=m.bomb.z;bomb.carrier=fromKey(m.bomb.carrier);if(bomb.on&&!was){announce('BOMB PLANTED');snd(900,.4,.4,'square')}}
  if(prev=='freeze'&&phase=='live')announce('GO GO GO',1.5)}
 function clientNR(m){window.__bh=performance.now();round=m.round;plan=m.plan;wins={T:m.wins.T,CT:m.wins.CT};phase='freeze';clock=15;act=0;called=0;smokes.length=0;fastFwd=false;flying.length=0;fires.length=0;drops.length=0;
- bomb={on:false,carrier:fromKey(m.carrier),x:0,z:0,t:40,prog:0};if(me.dead)loadout();
+ for(const p of everyone())freshLife(p);if(m.round==1)hsNewMatch();bomb={on:false,carrier:fromKey(m.carrier),x:0,z:0,t:40,prog:0};if(me.dead)loadout();
  const q=m.pos['p'+myId];if(q)Object.assign(me,{x:q[0],z:q[1],y:Math.max(0,floorAt(q[0],q[1])),hp:100,dead:0,yaw:q[2],vx:0,vy:0,vz:0,pit:0,crouch:0});
  W.forEach((w,i)=>ammo[i]=w[3]);refill();reload=0;buying=false;for(const k in m.guns)if(others[k])others[k].gun=m.guns[k];
  announce('ROUND '+round+(bomb.carrier==me?'  -  YOU HAVE THE BOMB':'')+'\nPress B to buy',5)}
 function clientEnd(m){if(phase=='over')return;phase='over';fastFwd=false;clock=m.wins.done?7:5;wins={T:m.wins.T,CT:m.wins.CT,done:!!m.wins.done};
- hsRoundPay(m.w,m.why);
+ window.hsMvpNet=m.mv===undefined?undefined:[fromKey(m.mv),m.mn|0,m.mw];hsRoundPay(m.w,m.why);
  announce((m.w=='T'?'TERRORISTS':'COUNTER-TERRORISTS')+' WIN\n'+m.why,5);snd(m.w==me.team?660:220,.5,.3,'square');
  if(wins.done)announce((m.w==me.team?'YOU WON THE MATCH':'MATCH LOST')+'  '+wins.T+' - '+wins.CT,7);
  if(/exploded/.test(m.why)&&!me.dead&&bomb.on&&Math.hypot(me.x-bomb.x,me.z-bomb.z)<16){boomSnd([bomb.x,0,bomb.z],2);hurt=1;die('The bomb')}}
@@ -123,16 +126,10 @@ window.clientStep=dt=>{clock=Math.max(0,clock-dt);if(banner>0&&(banner-=dt)<=0)$
  if(bomb.on&&(bomb.beep=(bomb.beep||0)-dt)<0){bomb.beep=Math.max(.12,clock/35);snd(1400,.07,.5/(1+Math.hypot(me.x-bomb.x,me.z-bomb.z)/20),'square')}
  try{rocketStep(dt)}catch(e){}};
 function takeHit(m){if(me.dead||!started||(match&&!dm&&phase=='freeze'))return;const src=typeof m.by==='string'?others[m.by]:others[m.id];if(src)hurtFrom=src;damage(m.dmg,m.w,m.head,m.legs);
- if(me.hp<=0){die(m.name,m.w,m.head);send({t:'kill',by:m.by!==undefined?m.by:m.id,name:m.name,victim:name,w:m.w,head:m.head})}}
-function hostBotHit(m){const b=others[m.bot],s=others[m.id];if(!b||!b.bot||b.dead)return;if(match&&!dm&&s&&s.team===b.team)return;if(s)b.hitFrom=[s.x,s.z];b.hp-=m.dmg;
- if(b.hp<=0){b.dead=match&&!dm?1e9:3;b.d++;send({t:'kill',by:m.id,name:m.name,victim:b.name,w:m.w,head:m.head});killNotice(m.name,b.name,m.w==null?6:m.w,!!m.head)}}
-function remoteNade(m){const g={type:m.type,kind:m.type,x:m.x,y:m.y,z:m.z,vx:m.vx,vy:m.vy,vz:m.vz,t:m.t0,remote:true,by:m.id,team:m.team};flying.push(g)}
-window.hsNadeBoom=(g,o)=>{const dmg=d=>98*(1-d/8);
- if(!g.remote){for(const id in others){const e=others[id],v=[e.x-o[0],e.y+1-o[1],e.z-o[2]],l=Math.hypot(...v);if(!e.dead&&!(match&&e.team==me.team)&&l<8&&wallDist(o,v.map(a=>a/l))>=l)hurtEnemy(id,dmg(l))}
-  const l=Math.hypot(me.x-g.x,me.z-g.z);if(l<8&&!me.dead){damage(50*(1-l/8));if(me.hp<=0)die('Your grenade')}return}
- if(hsRoomHost)for(const id in others){const e=others[id];if(!e.bot||e.dead||(match&&!dm&&e.team==g.team))continue;const v=[e.x-o[0],e.y+1-o[1],e.z-o[2]],l=Math.hypot(...v);
-  if(l<8&&wallDist(o,v.map(a=>a/l))>=l){e.hp-=dmg(l);if(e.hp<=0){e.dead=match&&!dm?1e9:3;e.d++;const th=others[g.by];send({t:'kill',by:g.by,name:th?th.name:'Player',victim:e.name});killNotice(th?th.name:'Player',e.name,6,false)}}}
- const l=Math.hypot(me.x-g.x,me.z-g.z);if(l<8&&!me.dead&&!(match&&!dm&&g.team==me.team)){damage(50*(1-l/8));if(me.hp<=0){const th=others[g.by],nm=th?th.name:'A grenade';die(nm);send({t:'kill',by:g.by,name:nm,victim:name})}}};
+ if(me.hp<=0){shotFx=m.f|0;const x=hsKillFx(me,src);die(m.name,m.w,m.head);shotFx=0;send({t:'kill',by:m.by!==undefined?m.by:m.id,name:m.name,victim:name,w:m.w,head:m.head,...x})}}
+function hostBotHit(m){const b=others[m.bot],s=others[m.id];if(!b||!b.bot||b.dead)return;if(match&&!dm&&s&&s.team===b.team)return;if(s)b.hitFrom=[s.x,s.z];shotFx=m.f|0;hsDealt(s,b,m.dmg,m.w);b.hp-=m.dmg;
+ if(b.hp<=0){b.dead=match&&!dm?1e9:3;b.d++;send({t:'kill',by:m.id,name:m.name,victim:b.name,w:m.w,head:m.head,...hsKillFx(b,s)});killNotice(m.name,b.name,m.w==null?6:m.w,!!m.head)}shotFx=0}
+function remoteNade(m){if(!NADES[m.type]||![m.x,m.y,m.z,m.vx,m.vy,m.vz].every(Number.isFinite))return;const e=others[m.bk]||others[m.id];if(e){e.thrT=performance.now()-420;e.thrK=m.type}flying.push({type:m.type,x:m.x,y:m.y,z:m.z,vx:m.vx,vy:m.vy,vz:m.vz,t:0,remote:true,by:e||null,tm:m.team,gw:W[m.gw]?m.gw:6,ra:0,rb:0,rc:0,sa:8,sc:3})}
 // ---------- per-frame ----------
 window.hsNetTick=dt=>{if(!online())return;
  const a=1-Math.exp(-dt*16);for(const k in others){const e=others[k];if(e.tx===undefined||(hsRoomHost&&e.bot))continue;if(Math.hypot(e.tx-e.x,e.tz-e.z)>8){e.x=e.tx;e.y=e.ty;e.z=e.tz;e.yaw=e.tyaw}else{e.x+=(e.tx-e.x)*a;e.y+=(e.ty-e.y)*a;e.z+=(e.tz-e.z)*a;const d=(((e.tyaw-e.yaw+Math.PI)%(2*Math.PI))+2*Math.PI)%(2*Math.PI)-Math.PI;e.yaw+=d*a}}
@@ -143,16 +140,15 @@ window.hsNetTick=dt=>{if(!online())return;
 // host-only hooks
 {const nr0=newRound;newRound=()=>{nr0();if(hsRoomHost&&online()){const pos={},guns={};for(const p of everyone()){const k=keyOf(p);if(k)pos[k]=[p.x,p.z,p.yaw||0]}for(const k in others)if(others[k].bot)guns[k]=others[k].gun;
   send({t:'nr',round,plan,wins:{T:wins.T||0,CT:wins.CT||0},carrier:keyOf(bomb.carrier),pos,guns})}}}
-{const er0=endRound;endRound=(w,why)=>{const was=phase;er0(w,why);if(was!=='over'&&phase==='over'&&hsRoomHost&&online())send({t:'end',w,why,wins:{T:wins.T||0,CT:wins.CT||0,done:!!wins.done}})}}
+{const er0=endRound;endRound=(w,why)=>{const was=phase;er0(w,why);if(was!=='over'&&phase==='over'&&hsRoomHost&&online())send({t:'end',w,why,...hsMvpPack(w),wins:{T:wins.T||0,CT:wins.CT||0,done:!!wins.done}})}}
 {const fm0=finishMatch;finishMatch=()=>{const on=onlinePlay&&hsRoomJoined&&hsRoomStarted&&ws&&ws.readyState==1;if(on&&hsRoomHost){send({t:'over'});send({t:'room:end'})}fm0()}}
 {const fi0=fire;fire=(e,tg,d,mv,wm)=>{fi0(e,tg,d,mv,wm);if(hsRoomHost&&online()&&e.bot)send({t:'shot',a:[e.x,feet(e)+1.5,e.z],b:e.lastEnd||[tg.x,(tg.y||0)+1,tg.z],w:e.gun})}}
-window.hsHalf=()=>{if(hsRoomHost&&online())send({t:'room:swap'})};window.hsSmokeSync=a=>{if(hsRoomHost&&online())send({t:'nade',type:'sm',x:a[0],y:Math.max(0,floorAt(a[0],a[1]))+.1,z:a[1],vx:0,vy:0,vz:0,t0:.1})};
-{const tn0=throwNade;throwNade=function(k){const n=flying.length;tn0(k);if(online()&&flying.length>n){const g=flying[flying.length-1];send({t:'nade',type:g.type||g.kind,x:g.x,y:g.y,z:g.z,vx:g.vx,vy:g.vy,vz:g.vz,t0:g.t,team:me.team})}}}
+window.hsHalf=()=>{if(hsRoomHost&&online())send({t:'room:swap'})};
 {const he0=hurtEnemy;hurtEnemy=(id,n)=>{const e=others[id];if(!e)return;if(!(onlinePlay&&hsRoomJoined&&hsRoomStarted))return he0(id,n);
-  if(e.bot){if(hsRoomHost){const was=e.dead;he0(id,n);if(!was&&e.dead)send({t:'kill',by:myId,name,victim:e.name,w:me.w,head:headHit});return}
-   send({t:'botHit',to:hostIdNow(),bot:id,dmg:n,head:headHit,w:me.w,name});e.hp-=n;return}
-  send({t:'hit',to:+id,dmg:n,by:myId,head:headHit,legs:!!window.hsLegs,w:me.w,name})}}
-window.hsBotHitHuman=(e,tg,n,head,legs)=>send({t:'hit',to:+tg.id,dmg:n,name:e.name,by:keyOf(e),head,legs,w:e.gun});
+  if(e.bot){if(hsRoomHost){const was=e.dead;he0(id,n);if(!was&&e.dead)send({t:'kill',by:myId,name,victim:e.name,w:byW??me.w,head:headHit,...hsKillFx(e,me)});return}
+   send({t:'botHit',to:hostIdNow(),bot:id,dmg:n,head:headHit,w:byW??me.w,f:shotFx||undefined,name});e.hp-=n;return}
+  send({t:'hit',to:+id,dmg:n,by:myId,head:headHit,legs:!!window.hsLegs,w:byW??me.w,f:shotFx||undefined,name})}}
+window.hsBotHitHuman=(e,tg,n,head,legs,w)=>send({t:'hit',to:+tg.id,dmg:n,name:e.name,by:keyOf(e),head,legs,w:w??e.gun,f:shotFx||undefined});
 // ---------- bots in rooms ----------
 window.hsSyncRoomBots=n=>{n=Math.max(0,Math.min(10,n|0));for(const k of Object.keys(others))if(others[k].bot)delete others[k];
  const cnt={T:0,CT:0};for(const p of everyone())if(!p.bot){const t=p.team==='T'?'T':'CT';cnt[t]++}

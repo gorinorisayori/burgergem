@@ -405,7 +405,7 @@ addEventListener('mousedown',e=>{if(buying||!active()||e.target!=cv&&e.target.id
 addEventListener('mouseup',e=>{if(e.button==0)mouse=false});
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('wheel',e=>{if(buying)return;const l=[...own].sort((a,b)=>slotOf(a)-slotOf(b));pick(l[(l.indexOf(me.w)+Math.sign(e.deltaY)+l.length)%l.length])});
-addEventListener('mousemove',e=>{if(!active())return;const s=(scope?(SCOPED(me.w)?.0006:.0013):.0022)*SENS;me.yaw-=e.movementX*s;me.pit=Math.max(-1.5,Math.min(1.5,me.pit-e.movementY*s))});
+addEventListener('mousemove',e=>{if(!active())return;const s=(scope?(inScope()?.0006:SCOPED(me.w)?.0022:.0013):.0022)*SENS;me.yaw-=e.movementX*s;me.pit=Math.max(-1.5,Math.min(1.5,me.pit-e.movementY*s))});
 let started=false,free=false;
 const active=()=>free||document.pointerLockElement==cv;
 function freeMode(){if(started&&document.pointerLockElement!=cv)$('banner').textContent='Click the game to capture your mouse (use Chrome if this keeps failing)'}
@@ -431,9 +431,9 @@ function frame(now){if(window.HS_DEV_BUILD){money=Infinity;wallet=Infinity}const
   const simSteps=fastFwd&&!onlinePlay?4:1;
   for(let s=0;s<simSteps;s++){if(window.hsNetClient&&hsNetClient())clientStep(dt);else botThink(dt);nadeStep(dt)}}
  if(window.hsNetTick)hsNetTick(dt);
- const sniperScope=scope&&SCOPED(me.w);$('adsDot').style.display='none';
- adsLerp+=((scope&&!sniperScope&&me.w?1:0)-adsLerp)*Math.min(1,dt*14);
- const spec=match&&me.dead&&Object.values(others).find(e=>!e.dead&&e.team==me.team);
+ const sniperScope=inScope();$('adsDot').style.display='none';
+ adsLerp+=((scope&&!SCOPED(me.w)&&me.w?1:0)-adsLerp)*Math.min(1,dt*14);
+ const spec=match&&me.dead&&hsSpec();
  drawBodies(dt);const speed=Math.hypot(me.vx,me.vz);
  if(started&&me.ground&&speed>3.4&&!walkKey&&me.crouch<.5&&!me.dead&&(step-=dt)<0){step=.32;footStep(me.crouch,speed)}
  kick=Math.max(0,kick-dt*8);flash-=dt;hurt=Math.max(0,hurt-dt);if(inspectWeapon!==me.w)inspectT=0;if(inspectT>0)inspectT=Math.max(0,inspectT-dt);

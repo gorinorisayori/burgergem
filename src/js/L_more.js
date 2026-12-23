@@ -87,7 +87,7 @@ path=(x,z,tx,tz)=>{let a=nodeOf(x,z,PY),near=null;
  let b=cell(tz)*N+cell(tx);const from=new Int32Array(N*N+DN.length).fill(-1),q=[b];from[b]=b;
  for(let h=0;h<q.length&&from[a]<0;h++){const c=q[h];for(const n of LINKS[c])if(from[n]<0&&(OPEN[n]||n==a)){from[n]=c;q.push(n)}}
  const out=[];if(from[a]>=0){if(near)out.push(near);for(let c=a;c!=b;){c=from[c];out.push([px(c),pz(c)])}}return out};
-let intel={},execT=false,stage=null,stage2=null,planKey='';const botNades=[];
+let intel={},execT=false,stage=null,stage2=null,planKey='';
 function findSpot(e,center,radius,ok){let best=null,bd=1e9;
  for(let k=0;k<40;k++){const a=Math.random()*6.283,r=1.5+Math.random()*radius,x=center[0]+Math.cos(a)*r,z=center[1]+Math.sin(a)*r;
   if(Math.abs(x)>HALF-1||Math.abs(z)>HALF-1||!OPEN[cell(z)*N+cell(x)])continue;const d=Math.hypot(x-e.x,z-e.z);if(d<bd&&ok(x,z)){bd=d;best=[x,z]}}return best}
@@ -107,8 +107,8 @@ function travel2(e,goal,speed,dt,look){
  e.stuckT+=dt;if(e.stuckT>.4){if(Math.hypot(e.x-e.sx,e.z-e.sz)<.35){e.stuckN=(e.stuckN||0)+1;const a=Math.atan2(dx,dz)+(e.stuckN%2?1.57:-1.57);walk(e,Math.sin(a),Math.cos(a),speed,.2+.05*Math.min(4,e.stuckN));e.re=0;if(e.stuckN>3){e.path=[];e.stuckN=0;walk(e,Math.random()-.5,Math.random()-.5,speed,.3)}}else e.stuckN=0;e.stuckT=0;e.sx=e.x;e.sz=e.z}
  if((e.stp-=dt)<0){e.stp=.34;const d=Math.hypot(me.x-e.x,me.z-e.z);if(speed>3&&d<18){const hear=.2/(1+d/5);botStep(e,hear)}}
  return false}
-function resetBot(e){Object.assign(e,{brain:1,path:[],re:0,key:'',stuckT:0,sx:e.x,sz:e.z,stp:0,scan:Math.random()*.1,vis:null,target:null,seen:0,mem:null,memT:0,clip:30,rel:0,burst:0,t:.3,hold:null,cover:null,coverT:0,old:e.hp,prog:0,nades:Math.random()<.5?1:0,side:1,flip:0})}
-function newPlan(){intel={};botNades.length=0;execT=false;stage=null;
+function resetBot(e){Object.assign(e,{brain:1,path:[],re:0,key:'',stuckT:0,sx:e.x,sz:e.z,stp:0,scan:Math.random()*.1,vis:null,target:null,seen:0,mem:null,memT:0,clip:30,rel:0,burst:0,t:.3,hold:null,cover:null,coverT:0,old:e.hp,prog:0,side:1,flip:0})}
+function newPlan(){intel={};execT=false;stage=null;
  const p=path(SPOT.T[0][0],SPOT.T[0][1],...SITES[plan]);stage=p[Math.floor(p.length*.55)]||SITES[plan];
  {const alt=plan=='A'?'B':'A',p2=path(SPOT.T[0][0],SPOT.T[0][1],...SITES[alt]);stage2=p2[Math.floor(p2.length*.5)]||SITES[alt]}
  Object.values(others).forEach((e,i)=>{resetBot(e);e.job=i%2?'A':'B';e.slot=i})}
@@ -167,11 +167,11 @@ function think(e,dt){
     return;
    }
   }
-  if(e.nades&&e.memT<3&&d>8&&d<28){e.nades=0;botNades.push({x:m.x,z:m.z,t:1.3,team:e.team,by:e,fl:Math.random()<.4})}
+  if(e.memT<3&&d>7&&d<30&&hsBotNade(e,m))return;
   if(m.heard&&m.wait>0){m.wait-=dt;return}
   if(e.memT>2.6){turn(e,m.x,m.z,dt,m.heard?4:7);return}
   if(d>2){travel(e,[m.x,m.z],e.hp<60?2.6:4.6,dt);return}}
- e.mem=null;
+ e.mem=null;if(e.ord&&hsOrder(e,dt))return;
  let goal,speed=5;
  if(bomb.on){
   if(e.team=='CT'){goal=[bomb.x,bomb.z];speed=5.4}
@@ -198,9 +198,6 @@ function botThink(dt){
  if(phase!='live')return;
  for(const t in intel)intel[t].t-=dt;
  const ts=alive('T');if(!execT&&(clock<75||bomb.carrier==me||ts.filter(p=>Math.hypot(p.x-stage[0],p.z-stage[1])<8).length>=Math.ceil(ts.length*.6))){execT=true;if(me.team=='T')say('Team: going '+plan+'!')}
- for(let i=botNades.length-1;i>=0;i--){const g=botNades[i];if((g.t-=dt*.6)>0)continue;botNades.splice(i,1);const o=[g.x,floorAt(g.x,g.z)+.4,g.z];if(g.fl){flashAt(o,g.team,g.by);continue}boom(o);
-  for(const p of everyone()){const l=Math.hypot(p.x-g.x,p.z-g.z);if(p.dead||p.team==g.team||l>6||!sees({x:g.x,z:g.z},p))continue;const n=55*(1-l/6);
-   if(p==me){hurtFrom=g.by;damage(n);if(me.hp<=0){g.by.k++;die(g.by.name+"'s grenade")}}else{p.hp-=n;if(p.hp<=0){p.dead=1e9;p.d++;g.by.k++;killNotice(g.by.name,p.name,6)}}}}
  for(const e of Object.values(others)){
   e.spotted=(e.spotted||0)-dt;if(e.dead)continue;if(!e.brain)resetBot(e);
   think(e,dt);
