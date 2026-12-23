@@ -102,7 +102,7 @@ const rtOn=()=>match&&!dm&&isMode('rt'),wmOn=()=>match&&!dm&&isMode('wm');let wi
 const openNear=(x,z,r0,r1)=>{for(let k=0;k<60;k++){const a=Math.random()*6.283,r=r0+Math.random()*(r1-r0),px=x+Math.sin(a)*r,pz=z+Math.cos(a)*r;if(Math.abs(px)<HALF-2&&Math.abs(pz)<HALF-2&&!hits(px,Math.max(0,floorAt(px,pz))+.05,pz)&&floorAt(px,pz)>-50)return[px,pz]}return[x,z]};
 function trimTeams(nT,nCT){const want={T:nT,CT:nCT};for(const t of['T','CT']){let have=everyone().filter(p=>p.team==t);for(const p of have.slice(want[t]))if(p!=me)for(const k in others)if(others[k]==p)delete others[k];have=everyone().filter(p=>p.team==t);let n=Object.keys(others).length;while(have.length<want[t]){const b=others['b'+(n+20)]={bot:true,name:NAMES[(n++)%NAMES.length],team:t,look:t,k:0,d:0,skill:(.6+Math.random()*.7)*DIFF};have.push(b)}}botSkins()}
 startMatch=(f=>()=>{if(!(isMode('rt')||isMode('wm'))){if(winsNeed0!=null){winsNeed=winsNeed0;winsNeed0=null}return f()}if(winsNeed0==null)winsNeed0=winsNeed;if(isMode('wm')){winsNeed=9;SITES.A=SITES.B.slice()}f();if(isMode('rt'))trimTeams(3,4);else trimTeams(2,2);round=0;wins={T:0,CT:0};newRound()})(startMatch);
-const RT_CARDS={T:[['AK-47',5],['SG 556',2],['AWP',1],['MAC-10',1],['Deagle',1]],CT:[['M4',5],['G3A3',2],['AWP',1],['MP5',1],['Deagle',1]]};
+const RT_CARDS={T:[['AK-47',5],['Galil',1],['SG 556',2],['AWP',1],['MAC-10',1],['Deagle',1]],CT:[['M4',5],['G3A3',2],['AWP',1],['MP5',1],['Deagle',1]]};
 const card=t=>{const l=RT_CARDS[t],n=l.reduce((s,c)=>s+c[1],0);let r=Math.random()*n;for(const[g,w]of l)if((r-=w)<0)return widx(g);return widx(l[0][0])};
 newRound=(f=>()=>{f();if(rtOn()){const s=Object.keys(SITES)[Math.random()*Object.keys(SITES).length|0],S=SITES[s];plan=s;
   const far=['T','CT'].map(t=>SPOT[t][0]).sort((a,b)=>Math.hypot(b[0]-S[0],b[1]-S[1])-Math.hypot(a[0]-S[0],a[1]-S[1]))[0];
@@ -140,6 +140,8 @@ W.push(['Zeus x27',500,1,1,0,.002,0,1]);PRICE.push(200);const ZEUS=W.length-1;PE
 WX['Zeus x27']=[500,1,1,0,0,1,1,1,0,200,245,.001,.002,.01,.008,.3,.01,.004];
 SHOP[0][1].push([ZEUS,'Zeus x27',200]);ICON[ZEUS]=ICON[widx('Glock')];
 slotOf=(f=>i=>i==ZEUS?2:f(i))(slotOf);
+// ---------- Galil (T): it comes after the Zeus in the list, so no other gun changes its number ----------
+W.push(['Galil',30,.09,35,3,.0066,1,1]);PRICE.push(1800);{const i=W.length-1;PEN[i]=1.5;res.push(wx(i)[8]);ammo[i]=35;while(GUNS.length<W.length)GUNS.push(GUNS[widx('AK-47')]);ICON[i]=tint(renderGun(i,null));SHOP.find(c=>c[0]=='Rifles')[1].splice(1,0,[i,'Galil',1800]);AR_LIST.splice(AR_LIST.indexOf(widx('SG 556')),0,i)}
 hitscan=(f=>(sh,eye,d,w,foes,range)=>f(sh,eye,d,w,foes,w==ZEUS?4.6:range))(hitscan);
 shotSound=(f=>function(w,v,x,z){if(w!=ZEUS)return f.apply(this,arguments);if(!ac)return;const k=Math.min(1,(v||.6)*1.6);hsFx('zap',k,{x,z,clear:k,rate:.97+Math.random()*.06,wet:.08})})(shotSound);
 addEventListener('keydown',e=>{if(e.code!='Digit3'||!started||buying||hsC4P.open||!own.has(ZEUS)||slotOf(me.w)!=2)return;e.stopImmediatePropagation();pick(me.w==ZEUS?0:ZEUS)},true);

@@ -177,6 +177,8 @@ for(const[k,m]of[['Huntsman Knife',0],['Flip Knife',1],['Bowie Knife',2],['Talon
 for(const[n,pat,pal,gloss]of[['Printline','print',[[.96,.96,.98],[.035,.035,.045],[.62,.8,.96]],.95],['Orbital','asi',[[.95,.95,.96],[1,.42,.03],[.07,.07,.085]],.9],['Redline','line',[[.85,.05,.08],[.08,.08,.1],[.95,.95,.95]],.85],['Frostbite','vulcan',[[.75,.92,1],[.25,.55,.85],[.95,.98,1]],.95],['Hyperbeam','beast',[[.05,.62,.62],[.93,.16,.45],[1,.55,.08],[.45,.9,.3]],.9]])SKINS.push({n:n+' Tec-9',p:500,weapon:'Tec-9',pat,pal,gloss});
 // Solid Gold on every gun: only in the dev version's inventory. Everybody sees it in a dev player's hands, and a dropped gold gun can be picked up and used until you die or drop it, like in CS2
 for(const w of['Glock','USP','Deagle','Revolver','Tec-9','Zeus x27','MP5','P90','MAC-10','Shotgun','M4','SG 556','G3A3','Scout','AWP','Auto Sniper','LMG'])SKINS.push({n:'Solid Gold '+w,p:0,dev:1,weapon:w,pat:'grad',pal:[[1,.86,.38],[.86,.62,.14],[.58,.38,.08],[.97,.8,.32]],gloss:1.15});
+for(const[n,pat,pal,gloss]of[['Printline','print',[[.96,.96,.98],[.035,.035,.045],[.62,.8,.96]],.95],['Orbital','asi',[[.95,.95,.96],[1,.42,.03],[.07,.07,.085]],.9],['Redline','line',[[.85,.05,.08],[.08,.08,.1],[.95,.95,.95]],.85],['Frostbite','vulcan',[[.75,.92,1],[.25,.55,.85],[.95,.98,1]],.95]])SKINS.push({n:n+' Galil',p:700,weapon:'Galil',pat,pal,gloss});
+SKINS.push({n:'Solid Gold Galil',p:0,dev:1,weapon:'Galil',pat:'grad',pal:[[1,.86,.38],[.86,.62,.14],[.58,.38,.08],[.97,.8,.32]],gloss:1.15});
 // Hyperbeam was taken out. Its places in the list stay, because saved skins are kept by number
 for(const s of SKINS)if(/^Hyperbeam /.test(s.n))s.del=1;
 const SKIN_BASE=SKINS.length;

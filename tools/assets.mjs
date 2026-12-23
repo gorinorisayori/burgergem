@@ -21,8 +21,9 @@ const PART={
  Scout:c=>c.b[0]>.03&&c.b[2]-c.a[2]<.3&&c.a[2]>-.2?'bolt':c.b[1]<.03&&c.a[2]>-.17&&c.b[2]<-.02?'mag':'body',
  MP5:c=>c.b[1]<.06&&c.a[1]<-.1&&c.b[2]<-.08&&c.b[2]-c.a[2]<.2?'mag':'body',
  Uzi:c=>c.b[1]<-.1&&c.a[1]<-.2?'mag':'body',KARAMBIT:()=>'body',Knife:()=>'body',
+ Galil:(c,n)=>/magazine/.test(n)?'mag':'body',
  'Zeus x27':()=>'body','Rocket Launcher':c=>{if(process.env.RPGDBG)console.log('part',c.a.map(v=>v.toFixed(3)).join(),c.b.map(v=>v.toFixed(3)).join(),c.n);return c.b[2]<-.17?'rocket':'body'},'Tec-9':(c,n)=>/^(13|16|17|18|19|21)_/.test(n)?'mag':/^5_/.test(n)?'slide':'body'};
-const TRIS={C4:9000,'SG 556':13000,G3A3:13000,Barrett:13000,'AK-47':15000,AWP:14000,P90:12000,Scout:12000,LMG:13000,Shotgun:11000,'Tec-9':9000};
+const TRIS={C4:9000,Galil:15000,'SG 556':13000,G3A3:13000,Barrett:13000,'AK-47':15000,AWP:14000,P90:12000,Scout:12000,LMG:13000,Shotgun:11000,'Tec-9':9000};
 function components(pos,idx){const n=pos.length/3,key=new Map(),rep=new Int32Array(n);for(let i=0;i<n;i++){const k=`${pos[i*3].toFixed(5)},${pos[i*3+1].toFixed(5)},${pos[i*3+2].toFixed(5)}`;if(!key.has(k))key.set(k,i);rep[i]=key.get(k)}
  const p=Int32Array.from({length:n},(_,i)=>i),f=i=>{while(p[i]!=i){p[i]=p[p[i]];i=p[i]}return i};for(let i=0;i<idx.length;i+=3){const a=f(rep[idx[i]]);for(const j of[1,2]){const b=f(rep[idx[i+j]]);if(a!=b)p[b]=a}}
  const C=new Map();for(let i=0;i<idx.length;i+=3){const r=f(rep[idx[i]]);let c=C.get(r);if(!c)C.set(r,c={n:0,a:[9,9,9],b:[-9,-9,-9],tri:[]});c.n++;c.tri.push(idx[i],idx[i+1],idx[i+2]);for(const j of[0,1,2])for(let k=0;k<3;k++){const v=pos[idx[i+j]*3+k];c.a[k]=Math.min(c.a[k],v);c.b[k]=Math.max(c.b[k],v)}}return[...C.values()]}
@@ -43,7 +44,7 @@ async function gun(name,file,fit,slug){const src=await io.read(path.join(SRC,fil
    for(const C of components(pos,idx)){if(fit.skip&&fit.skip(C,n.getName(),p.getMaterial()?.getName()||''))continue;const part=PART[name](C,n.getName(),p.getMaterial()?.getName()),m=Mt(p.getMaterial());((parts[part]??=new Map()).get(m)??parts[part].set(m,[]).get(m)).push({C,pos,nor,uv})}}}
  for(const k in parts){const mesh=doc.createMesh(k);scene.addChild(doc.createNode(k).setMesh(mesh));for(const[m,list]of parts[k]){const P=[],N=[],U=[],I=[];for(const{C,pos,nor,uv}of list){const map=new Map();for(const v of C.tri){if(!map.has(v)){map.set(v,P.length/3);P.push(...pos.subarray(v*3,v*3+3));N.push(...nor.subarray(v*3,v*3+3));U.push(uv[v*2],uv[v*2+1])}I.push(map.get(v))}}
    const ac=(t,a)=>doc.createAccessor().setType(t).setArray(a).setBuffer(buf);mesh.addPrimitive(doc.createPrimitive().setAttribute('POSITION',ac('VEC3',new Float32Array(P))).setAttribute('NORMAL',ac('VEC3',new Float32Array(N))).setAttribute('TEXCOORD_0',ac('VEC2',new Float32Array(U))).setIndices(ac('SCALAR',new Uint32Array(I))).setMaterial(m))}}
- await finish(doc,slug,TRIS[name]||0,1024)}
+ await finish(doc,slug,TRIS[name]||0,fit.size||1024)}
 // guns whose source GLB is gone: old embedded shape + box-projected UVs so the engine can add metal/polymer detail
 async function legacy(name,slug){const doc=new Document(),scene=doc.createScene(),buf=doc.createBuffer(),mesh=doc.createMesh('body');scene.addChild(doc.createNode('body').setMesh(mesh));let mag=null;
  LEG[name].forEach((g,gi)=>{const dec=(s,T)=>{const b=Buffer.from(s,'base64');return new T(Uint8Array.from(b).buffer)},P=Float32Array.from(dec(g.p,Int16Array),v=>v/20000),N=Float32Array.from(dec(g.n,Int8Array),v=>v/127),I=dec(g.t,Uint16Array);
@@ -72,6 +73,8 @@ const JOBS={
  // knife lies along (1,1,0) in its file: rotate the blade to -z, edge down, 0.33 m long, origin in the handle
  knife:()=>{const k=.33/2.2,q=Math.SQRT1_2;return gun('Knife','combat_knife(1).glb',{R:[[0,0,k],[k*q,-k*q,0],[-k*q,-k*q,0]],t:[0,.02,-.06]},'knife')},
  // these face +z in their files: turn around, scale to real length, put the top of the grip at the origin
+ // Galil by MilotoR1 (CC-BY 4.0): lies along x with the muzzle at +x
+ galil:()=>gun('Galil','imi_galil_weapon.glb',{R:[[0,0,.1146],[0,.1146,0],[-.1146,0,0]],t:[0,-.178,-.135],size:768,skip:c=>c.a[0]>.017&&c.a[2]>-.28&&c.b[2]<-.17&&c.b[1]<.066/* the folded carry handle sat where the fingers go */},'galil'),
 g3a3:()=>gun('G3A3','g3a3_3d_model.glb',back(.2125,-.2295,-.0956),'g3a3'),barrett:()=>gun('Barrett','m82a1_barret.glb',back(.84,.074,-.35),'barrett'),
  m4:()=>legacy('M4','m4'),
  // the file holds the gun twice, put together and taken apart (names ending in .001 or .002): only the first is used

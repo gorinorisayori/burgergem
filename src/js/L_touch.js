@@ -22,7 +22,7 @@ const DEF={
  buy:['BUY',.91,.085,44,1,'BUY'],
  bar:['WEAPONS',.5,.9,100,1,''],
  drop:['DROP',.33,.09,42,0,'DROP'],
- mode:['FIRE MODE',.69,.33,46,0,'MODE'],
+ mode:['FIRE MODE',.69,.33,48,1,'MODE'],
  ping:['PING / RADIO',.19,.235,46,1,I('<path d="M12 21 6 11a7 7 0 1 1 12 0z"/><path d="M12 6v4M12 12v.500"/>')],
  last:['LAST GUN',.87,.33,46,0,'LAST'],
  look:['INSPECT',.62,.09,42,0,'LOOK']};
@@ -38,6 +38,7 @@ const st=document.createElement('style');st.textContent=`
 #tc .tb[data-i=fire],#tc .tb[data-i=fire2]{background:#a8322680}#tc .tb[data-i=fire].dn,#tc .tb[data-i=fire2].dn{background:#ff6a50b3}
 #tc .tb[data-i=stick]{background:#10141a59}#tc .knob{position:absolute;left:50%;top:50%;width:42%;height:42%;margin:-21% 0 0 -21%;border-radius:50%;background:#ffffffb3;box-shadow:0 2px 8px #0008}
 #tc .tb[data-i=bar]{display:none;border-radius:6px}#tc.dead:not(.edit) .tb:not([data-i=pause]){display:none!important}
+#tc:not(.edit) .tb.na{display:none!important}
 #tcx{position:absolute;left:50%;top:25%;transform:translateX(-50%);display:flex;gap:10px}#tcx span{padding:10px 16px;background:#10141ab3;border:1px solid #ffffff80;border-radius:4px;font:600 15px var(--hud);white-space:nowrap}#tcx span[hidden]{display:none}
 #tc.edit{display:block;z-index:100000;background:#0c0f13d9}#tc.edit #tcx{display:none}#tc.edit .tb,#tc.edit .tb[data-i=bar]{display:grid;pointer-events:auto;cursor:move;opacity:1}#tc.edit .tb.off{opacity:.38;border-style:dashed}#tc.edit .tb.sel{border-color:#ffd24a;box-shadow:0 0 0 3px #ffd24a66}
 #tce{display:none;position:absolute;left:46.5%;top:26%;transform:translateX(-50%);width:min(400px,33vw);box-sizing:border-box;padding:12px 14px;background:#1b2026f2;border:1px solid #ffffff40;border-radius:4px;z-index:2}#tc.edit #tce{display:block}
@@ -88,7 +89,7 @@ const stickOff=()=>{for(const c in mv)hold(c,0);E.stick.firstChild.style.transfo
 function end(id){const p=P.get(id);if(!p)return;P.delete(id);/* watching somebody: a short tap goes to the next one */if(p.t0&&ghost&&watching()&&performance.now()-p.t0<280&&Math.hypot(p.x-p.x0,p.y-p.y0)<12)specGo(1);if(p.nk)key(p.nk,false);else if(p.b=='stick')stickOff();else if(p.b)release(p.b)}
 function letGoAll(){for(const id of[...P.keys()])end(id);if(crouched){crouched=false;key('ShiftLeft',false)}}
 
-const near=(x,y)=>{let b=null,d=1;for(const id in DEF){const r=R[id];if(!r.v||id=='bar'||ghost&&id!='pause')continue;const q=Math.hypot(x-r.x,y-r.y)/(r.r*(id=='stick'?1.35:1.12)+4);if(q<d){d=q;b=id}}return b};
+const near=(x,y)=>{let b=null,d=1;for(const id in DEF){const r=R[id];if(!r.v||id=='bar'||id=='mode'&&E.mode.classList.contains('na')||ghost&&id!='pause')continue;const q=Math.hypot(x-r.x,y-r.y)/(r.r*(id=='stick'?1.35:1.12)+4);if(q<d){d=q;b=id}}return b};
 const inBox=(e,x,y)=>{const r=e.getBoundingClientRect();return r.width&&x>=r.left-3&&x<=r.right+3&&y>=r.top-6&&y<=r.bottom+6};
 let drag=null,ghost=false;
 // buttons that belong to the game's own display: the bar under the person you watch, the practice list, the score at the top. this layer lies over them, so it passes the finger on
@@ -138,6 +139,8 @@ let barT=0,barX=0;const barFit=now=>{if(now-barT<400||L.bar)return;barT=now;cons
 let was='';function tick(){if(on&&started)free=true;const p=playing(),show=p&&!buying,k=show+'|'+(p&&buying);
  if(k!==was){was=k;if(!show)letGoAll();root.classList.toggle('on',show);bx.style.display=p&&buying?'block':'none'}
  if(!show)return;barFit(performance.now());const hot=match&&(canAct(me)||!!($('pk')&&$('pk').style.display=='block'));if(E.use.classList.contains('hot')!=hot)E.use.classList.toggle('hot',hot);
+ // the fire mode button says what the gun is set to, and is only there for guns that have a choice
+ {const M=match||started?MODES(me.w):[],na=M.length<2;if(E.mode.classList.contains('na')!=na){E.mode.classList.toggle('na',na);if(na)for(const[id,q]of[...P])if(q.b=='mode')end(id)}const t=na?'MODE':fireMode(me.w).toUpperCase();if(E.mode.textContent!=t)E.mode.textContent=t}
  E.crouch.classList.toggle('dn',crouched);const c=cx.children,sh=(e,v)=>{if(e.hidden==!!v)e.hidden=!v},kill=kcHint.style.display!='none',see=watching(),gh=see||kill;if(gh!=ghost){ghost=gh;root.classList.toggle('dead',gh)}
  sh(c[0],match&&me.dead&&phase=='live'&&!onlinePlay&&!kill&&!see);sh(c[1],match&&phase=='warmup'&&hsRoomHost);sh(c[2],kill)}
 frame=(f=>now=>{f(now);tick()})(frame);

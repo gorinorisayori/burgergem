@@ -15,6 +15,7 @@ export const WAY={
  uzi:{part:'ch',s:'L',mode:'hook',on:['Index','Middle'],w:[[[-.4,.9,.2],[.7,-.15,-.7]],[[-.2,.95,.3],[.4,-.2,-.9]]]},
  sg556:{part:'ch',s:'L',mode:'hook',on:['Index','Middle'],w:[[[-.6,-.75,-.2],[.75,.35,-.5]],[[-.3,-.9,-.3],[.85,.3,.1]],[[-.35,.92,.15],[.8,-.3,-.5]]]},
  g3a3:{part:'ch',s:'L',mode:'hook',on:['Index','Middle'],w:[[[-.5,.85,0],[.5,.2,-.85]],[[-.85,.5,0],[.3,.35,-.9]],[[-.2,.95,.2],[.75,-.2,-.6]]]},
+ galil:{part:'ch',s:'L',mode:'hook',on:['Index','Middle'],w:[[[-.2,.8,-.5],[.9,-.05,-.4]],[[0,.95,-.3],[.98,-.1,-.1]],[[-.5,.85,0],[.8,.2,-.5]],[[-.6,.6,-.5],[.7,.1,-.7]]]},
  tec9:{part:'slide',s:'L',mode:'hook',on:['Index','Middle'],w:[[[-.85,.5,0],[.3,.35,-.9]],[[-.5,.85,0],[.5,.2,-.85]]]},
  barrett:{part:'ch',s:'R',mode:'hook',on:['Index','Middle'],w:[[[.6,.8,.1],[-.55,0,-.85]],[[.85,.5,0],[-.3,.25,-.9]],[[.95,-.2,.2],[-.1,.2,-.97]]]},
  lmg:{part:'ch',s:'R',mode:'hook',on:['Index','Middle'],w:[[[.6,.8,.1],[-.55,0,-.85]],[[.85,.5,0],[-.3,.25,-.9]],[[.6,-.8,0],[-.5,.3,-.8]]]},
@@ -25,7 +26,7 @@ export const WAY={
  deagle:{part:'slide',s:'L',mode:'slide',on:['Index','Middle','Ring','Thumb'],K:[0,.066,-.012],w:[[[-.45,.88,.15],[.85,.3,-.45]],[[-.7,.7,.1],[.6,.4,-.7]],[[-.2,.95,.2],[.9,0,-.45]]]}};
 for(const[a,b]of[['ak47gold','ak47'],['ak47print','ak47'],['awpdragon','awp']])WAY[a]={...WAY[b]};
 // where the pad of the trigger finger goes: [height, distance back], before the gun's scale
-export const TRIG={rpg:[-.02,-.075],zeus:[-.016,-.055],glock:[.005,-.0355],usp:[0,-.085],deagle:[.004,-.067],tec9:[-.018,-.046],revolver:[.01,-.032],mp5:[-.025,-.175],p90:[.012,-.268],uzi:[-.021,-.0525],dbl:[-.008,-.0125],mini:[-.018,.039],plasma:[-.006,-.0285],ak47:[-.02,-.068],m4:[-.004,-.0185],sg556:[0,-.03],g3a3:[-.027,-.04],shotgun:[-.018,-.035],scout:[.03,0],awp:[-.01,-.015],lmg:[-.008,-.095],barrett:[0,-.05]};
+export const TRIG={rpg:[-.02,-.075],zeus:[-.016,-.055],glock:[.005,-.0355],usp:[0,-.085],deagle:[.004,-.067],tec9:[-.018,-.046],revolver:[.01,-.032],mp5:[-.025,-.175],p90:[.012,-.268],uzi:[-.021,-.0525],dbl:[-.008,-.0125],mini:[-.018,.039],plasma:[-.006,-.0285],ak47:[-.02,-.068],m4:[-.004,-.0185],sg556:[0,-.03],galil:[-.014,-.036],g3a3:[-.027,-.04],shotgun:[-.018,-.035],scout:[.03,0],awp:[-.01,-.015],lmg:[-.008,-.095],barrett:[0,-.05]};
 for(const[a,b]of[['ak47gold','ak47'],['ak47print','ak47'],['awpdragon','awp']])TRIG[a]=TRIG[b];
 const TWO={uzi:1};
 export async function extract(){const {startServer,startChrome}=await import('../test/lib.mjs'),s=await startServer('dist'),c=await startChrome();try{const p=await c.page();await p.goto(s.url+'dev.html');await p.until('window.HS_READY',60000,'boot');
