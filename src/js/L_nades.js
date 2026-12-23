@@ -47,9 +47,9 @@ let heldN=null,heldB=0,heldT=0;
 const NKEY={Digit4:'he',Digit5:'fl',Digit6:'mo',KeyT:'mo',Digit7:'sm',KeyX:'sm',Digit8:'de'};
 const canThrow=k=>started&&!me.dead&&!buying&&nadeN(k)>0&&!(window.hsC4P&&hsC4P.open)&&!(typeof kz!='undefined'&&kz);
 function launch(k,s){if(!canThrow(k))return;if(!window.hsFreeNades)nadeUse(k);const g=nadeFrom(k,me.x,me.y+1.6-me.crouch*.65,me.z,me.yaw,me.pit,s,me.vx,me.vz,me.ground?0:me.vy);Object.assign(g,{by:me,tm:me.team,gw:[...own].find(i=>slotOf(i)==0)??[...own].find(i=>slotOf(i)==1)??1});flying.push(g);
- if(ac)nz(ac.currentTime,{f:1500,q:1.2,dur:.13,vol:.16,att:.03});
+ hsFx(k=='mo'?'thfi':'thr',1,{wet:.03,rate:.96+Math.random()*.08});
  if(onRoom())send({t:'nade',type:k,x:g.x,y:g.y,z:g.z,vx:g.vx,vy:g.vy,vz:g.vz,t0:0,gw:g.gw,team:me.team})}
-const pinSnd=()=>{if(!ac)return;const t=ac.currentTime;nz(t,{f:4200,q:7,dur:.03,vol:.2});tn(t+.03,{f0:2600,f1:3400,type:'triangle',dur:.05,vol:.05})};
+const pinSnd=()=>hsFx('pin',1,{wet:.02,rate:1.3});
 throwNade=(k='he',s=1)=>{if(!canThrow(k)||throwT<.5&&!heldN)return;heldN=null;throwT=0;throwK=k;inspectT=0;pinSnd();setTimeout(()=>launch(k,s),165)};
 const nadeHold=k=>{if(heldN==k||!canThrow(k)||throwT<.5&&!heldN)return;heldN=k;heldB=0;heldT=performance.now();throwT=0;throwK=k;inspectT=0;scope=false;pinSnd()};
 const nadeGo=s=>{const k=heldN;if(!k)return;heldN=null;heldB=0;/* a quick tap still swings all the way back first */setTimeout(()=>launch(k,s),Math.max(45,165-throwT*1000))};
@@ -83,10 +83,10 @@ function fireCells(x,y,z){const S=.72,out=[[x,y,z,0,0]],seen=new Set(['0,0']),q=
    seen.add(k);const u=c+l;q.push([i+a,j+b,nx,ny,nz,u]);out.push([nx,ny,nz,u*.16,Math.min(1,d/3.3)])}}
  return out}
 const inFire=(x,z,y)=>fires.some(f=>Math.abs(x-f.x)<4&&Math.abs(z-f.z)<4&&f.cells.some(c=>c[3]<=(f.age||0)&&Math.hypot(x-c[0],z-c[2])<.62&&(y===undefined||Math.abs(y-c[1])<1.1)));
-function ignite(x,y,z,g={}){y=Math.max(-50,floorAt(x,z,y+.3));if(smokes.some(s=>Math.hypot(s.x-x,s.z-z)<s.r+1&&Math.abs((s.y||0)-y)<4))return snd(1200,.4,.3);
- fires.push({x,y,z,r:3.2,t:7,tick:0,age:0,cells:fireCells(x,y,z),by:g.by,remote:g.remote,tm:g.tm});if(fires.length>6)fires.shift();const k=1/(1+Math.hypot(x-me.x,z-me.z)/12);if(ac){const t=ac.currentTime;nz(t,{f:5200,q:.7,type:'highpass',dur:.22,vol:.5*k});nz(t+.04,{f:480,q:.6,dur:.9,vol:.75*k,att:.05})}}
+function ignite(x,y,z,g={}){y=Math.max(-50,floorAt(x,z,y+.3));if(smokes.some(s=>Math.hypot(s.x-x,s.z-z)<s.r+1&&Math.abs((s.y||0)-y)<4))return hsAt('out',1.2,x,z,8);
+ fires.push({x,y,z,r:3.2,t:7,tick:0,age:0,cells:fireCells(x,y,z),by:g.by,remote:g.remote,tm:g.tm});if(fires.length>6)fires.shift();const k=1/(1+Math.hypot(x-me.x,z-me.z)/12);hsFx('mo',1.15*k,{x,z,clear:.3+.7*k,rate:.96+Math.random()*.08,wet:.12})}
 function stepFires(dt){for(let i=fires.length-1;i>=0;i--){const f=fires[i];f.t-=dt;if(f.t<=0){fires.splice(i,1);continue}
-  if((f.tick+=dt)<.2)continue;f.tick-=.2;const d=Math.hypot(me.x-f.x,me.z-f.z);if(ac&&d<26&&Math.random()<.75)nz(ac.currentTime,{f:900+Math.random()*1500,q:.7,dur:.16,vol:.13/(1+d/6)});
+  if((f.tick+=dt)<.2)continue;f.tick-=.2;const d=Math.hypot(me.x-f.x,me.z-f.z);
   if(f.remote||!started||match&&phase=='over')continue;
   for(const p of everyone()){if(p.dead||!f.cells.some(c=>c[3]<=f.age&&Math.hypot(p.x-c[0],p.z-c[2])<.62&&Math.abs(bodyY(p)-c[1])<1.1)){p.burn=Math.max(0,(p.burn||0)-.1);continue}
    p.burn=Math.min(1,(p.burn||0)+.25);/* it hurts more the longer you stand in it, up to CS2's 40 a second */nadeHurt(p,3+5*p.burn,f.by,'mo')}}}
@@ -94,7 +94,7 @@ walk=(f=>(e,dx,dz,sp,dt)=>{if(fires.length&&e.bot){const l=Math.hypot(dx,dz)||1,
 
 // ---------- everything in the air ----------
 let nadeL=null,nadeLk='';// walls near what is flying, looked up again only when it moved on
-const bounceSnd=g=>{if(!ac||g.hitV<1)return;const d=Math.hypot(g.x-me.x,g.z-me.z),k=Math.min(1,g.hitV/9)/(1+d/7);if(k<.02)return;const t=ac.currentTime,p=.9+Math.random()*.2;if(g.type=='mo'){nz(t,{f:2900*p,q:5,dur:.05,vol:.3*k})}else if(g.metal){tn(t,{f0:1500*p,f1:700,type:'triangle',dur:.09,vol:.16*k});nz(t,{f:3600,q:3,dur:.04,vol:.22*k})}else{tn(t,{f0:820*p,f1:300,type:'triangle',dur:.05,vol:.15*k});nz(t,{f:1900*p,q:2.2,dur:.045,vol:.3*k})}};
+const bounceSnd=g=>{if(!ac||g.hitV<1)return;const d=Math.hypot(g.x-me.x,g.z-me.z),k=Math.min(1,g.hitV/9)/(1+d/7);if(k<.02)return;hsFx(g.type=='mo'?'bmo':g.type=='sm'?Math.random()<.5?'bsm':'bsm2':g.type=='he'?'bhe':'bfl',k*1.25,{x:g.x,z:g.z,clear:.4+k*.6,rate:(g.metal?1.12:1)*(.93+Math.random()*.14),wet:.1})};
 nadeStep=dt=>{aimN=0;
  for(let i=thrQ.length-1;i>=0;i--){const q=thrQ[i];if(q.e.dead||phase=='over'){thrQ.splice(i,1);q.e.thr=null;continue}if((q.t-=dt)<=0){thrQ.splice(i,1);q.e.thr=null;flying.push(q.g);if(onRoom()){const g=q.g,bk=Object.keys(others).find(k=>others[k]==q.e);send({t:'nade',type:g.type,x:g.x,y:g.y,z:g.z,vx:g.vx,vy:g.vy,vz:g.vz,t0:0,gw:g.gw,team:q.e.team,bk})}}}
  if(flying.length){const g0=flying.filter(g=>!g.rest);if(g0.length){const a=[1e9,1e9,-1e9,-1e9];for(const g of g0){a[0]=Math.min(a[0],g.x);a[1]=Math.min(a[1],g.z);a[2]=Math.max(a[2],g.x);a[3]=Math.max(a[3],g.z)}const k=mapNo+','+B.length+','+a.map(v=>Math.round(v/6)).join();if(k!=nadeLk){nadeLk=k;nadeL=solids(a[0]-8,a[1]-8,a[2]+8,a[3]+8)}}}
@@ -110,7 +110,7 @@ nadeStep=dt=>{aimN=0;
 // what it does when its time has come. true: it is gone
 function nadeEnd(g,h){const fuse=NADES[g.type]?NADES[g.type][1]:1.6,o=[g.x,g.y+.15,g.z];
  if(g.y<-60||g.t>12&&!g.pop)return true;
- if(g.type=='mo'){if(h!=2&&g.t<fuse)return false;const f=floorAt(g.x,g.z,g.y+.3);if(g.y-f<3.4)ignite(g.x,g.y,g.z,g);if(ac){const d=Math.hypot(g.x-me.x,g.z-me.z);nz(ac.currentTime,{f:6200,q:2.5,dur:.12,vol:.4/(1+d/9)})}return true}
+ if(g.type=='mo'){if(h!=2&&g.t<fuse)return false;const f=floorAt(g.x,g.z,g.y+.3);if(g.y-f<3.4)ignite(g.x,g.y,g.z,g);hsAt('smash',.9,g.x,g.z,9);return true}
  if(g.type=='sm'){if(!g.rest||g.t<fuse)return false;popSmoke(g.x,g.y,g.z,g.tm);g.spent=17.5;return false}
  if(g.type=='de')return decoyStep(g,fuse);
  if(g.t<fuse)return false;
@@ -158,5 +158,5 @@ think=(f=>(e,dt)=>{
 
 // ---------- the shop, the round's loadout ----------
 SHOP.find(s=>s[0]=='Grenades')[1].push(['de','Decoy',50]);
-buy=(f=>id=>{if(id!='de')return f(id);if(isMode('ar')&&dm||isMode('rt')&&match)return f(id);if(me.dead||dec||money<50||match&&!dm&&phase=='live'&&clock<95)return snd(120,.15,.2,'square');dec++;money-=50;snd(660,.1,.2,'triangle')})(buy);
+buy=(f=>id=>{if(id!='de')return f(id);if(isMode('ar')&&dm||isMode('rt')&&match)return f(id);if(me.dead||dec||money<50||match&&!dm&&phase=='live'&&clock<95)return snd(120,.15,.2,'square');dec++;money-=50;hsFx('gear',1,{wet:.02})})(buy);
 loadout=(f=>()=>{f();dec=0})(loadout);

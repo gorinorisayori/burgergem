@@ -13,7 +13,7 @@ startMatch=(f=>()=>{otEnd();f()})(startMatch);finishMatch=(f=>()=>{const w=wins,
 
 // ---------- falling hurts: safe up to 5.3 m, deadly from 16 m, armour does not help (Source: 580 and 1024 units a second) ----------
 {const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');x.fillStyle='#ecb548';x.beginPath();x.arc(128,26,13,0,7);x.fill();x.lineWidth=13;x.lineCap='round';x.strokeStyle='#ecb548';x.beginPath();x.moveTo(128,48);x.lineTo(124,78);x.moveTo(127,52);x.lineTo(96,30);x.moveTo(127,52);x.lineTo(162,34);x.moveTo(124,78);x.lineTo(98,102);x.moveTo(124,78);x.lineTo(150,104);x.stroke();x.lineWidth=6;x.beginPath();x.moveTo(70,118);x.lineTo(186,118);x.stroke();ICON.fall=c.toDataURL()}
-window.hsFall=v=>{if(me.dead||!started||typeof kz!='undefined'&&kz||warm)return;const n=(v-14.5)*9.01;if(n<1)return;hurtFrom=null;me.hp-=n;hurt=Math.min(1,.35+n/80);shake=Math.min(1,shake+n/60);if(ac){sndSweep(95,38,.2,.4,'triangle');sndBand(900,1.4,.09,.25)}if(me.hp<=0)die('The fall','fall')};
+window.hsFall=v=>{if(me.dead||!started||typeof kz!='undefined'&&kz||warm)return;const n=(v-14.5)*9.01;if(n<1)return;hurtFrom=null;me.hp-=n;hurt=Math.min(1,.35+n/80);shake=Math.min(1,shake+n/60);hsFx('body',1.2,{rate:1.12,wet:.05});if(me.hp<=0)die('The fall','fall')};
 
 // ---------- watching: a click goes to the next team mate, a right click back, SPACE changes between their eyes and over the shoulder ----------
 let specI=0,specEye=true,specWho=null;const specList=()=>Object.values(others).filter(e=>!e.dead&&e.team==me.team);

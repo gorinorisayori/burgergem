@@ -141,8 +141,8 @@ WX['Zeus x27']=[500,1,1,0,0,1,1,1,0,200,245,.001,.002,.01,.008,.3,.01,.004];
 SHOP[0][1].push([ZEUS,'Zeus x27',200]);ICON[ZEUS]=ICON[widx('Glock')];
 slotOf=(f=>i=>i==ZEUS?2:f(i))(slotOf);
 hitscan=(f=>(sh,eye,d,w,foes,range)=>f(sh,eye,d,w,foes,w==ZEUS?4.6:range))(hitscan);
-shotSound=(f=>function(w,v,x,z){if(w!=ZEUS)return f.apply(this,arguments);if(!ac)return;const k=Math.min(1,(v||.6)*1.4);sndBand(3400,.7,.28,.42*k);sndBand(900,1.2,.18,.3*k);sndSweep(1800,260,.22,.16*k,'sawtooth')})(shotSound);
-addEventListener('keydown',e=>{if(e.code!='Digit3'||!started||buying||!own.has(ZEUS)||slotOf(me.w)!=2)return;e.stopImmediatePropagation();pick(me.w==ZEUS?0:ZEUS)},true);
+shotSound=(f=>function(w,v,x,z){if(w!=ZEUS)return f.apply(this,arguments);if(!ac)return;const k=Math.min(1,(v||.6)*1.6);hsFx('zap',k,{x,z,clear:k,rate:.97+Math.random()*.06,wet:.08})})(shotSound);
+addEventListener('keydown',e=>{if(e.code!='Digit3'||!started||buying||hsC4P.open||!own.has(ZEUS)||slotOf(me.w)!=2)return;e.stopImmediatePropagation();pick(me.w==ZEUS?0:ZEUS)},true);
 let zeusT=0;{const f0=frame;frame=function(now){f0(now);if(!own.has(ZEUS)){zeusT=0;return}if(ammo[ZEUS]>0||hsPaused())return;zeusT+=1/60;if(zeusT>=30){zeusT=0;ammo[ZEUS]=1;say('Zeus x27 recharged')}}}
 
 // ---------- ranks, CS2's 18 skill groups: unranked (you pick the bots) for 5 Bomb Defusal or Wingman matches, then placed; the bots follow your rank ----------
@@ -406,14 +406,14 @@ const hsC4P=window.hsC4P={open:false,armed:false,typed:'',code:'7355608'};
 const c4el=document.createElement('div');c4el.id='c4pad';c4el.innerHTML=`<div class="c4hd"><span>C4 EXPLOSIVE</span><b>●</b></div><div class="c4lcd">${'<i></i>'.repeat(7)}</div><div class="c4keys">${'123456789'.split('').map(k=>`<span data-k="${k}">${k}</span>`).join('')}<span>*</span><span data-k="0">0</span><span>#</span></div><div class="c4tip">TYPE <b>7355608</b> · MOVE TO CANCEL</div>`;document.body.appendChild(c4el);
 const c4draw=()=>{c4el.classList.toggle('on',hsC4P.open);c4el.classList.toggle('arm',hsC4P.armed);c4el.querySelectorAll('.c4lcd i').forEach((e,k)=>{const f=k<hsC4P.typed.length;e.textContent=f?hsC4P.typed[k]:'_';e.className=f?'f':k==hsC4P.typed.length?'n':''})};
 let c4E=false;addEventListener('keyup',e=>{if(e.code=='KeyE')c4E=false});
-const c4open=()=>{hsC4P.open=true;hsC4P.armed=false;hsC4P.typed='';act=0;c4draw();snd(1400,.05,.15,'square')};
+const c4open=()=>{hsC4P.open=true;hsC4P.armed=false;hsC4P.typed='';act=0;c4draw();hsFx('gear',1,{wet:.02})};
 const c4close=()=>{if(!hsC4P.open)return;hsC4P.open=hsC4P.armed=false;hsC4P.typed='';keys.KeyE=false;act=0;c4draw()};
 addEventListener('keydown',e=>{const mine=match&&me.team=='T'&&bomb.carrier==me&&!bomb.on;
  if(e.code=='KeyE')c4E=true;
  if(!hsC4P.open){if(e.code=='KeyE'&&mine&&canAct(me))c4open();return}
  const m=/^(?:Digit|Numpad)(\d)$/.exec(e.code);
  if(m){e.preventDefault();e.stopImmediatePropagation();if(hsC4P.armed)return;const d=m[1],k=c4el.querySelector(`.c4keys [data-k="${d}"]`);if(k){k.classList.add('p');setTimeout(()=>k.classList.remove('p'),120)}
-  if(d==hsC4P.code[hsC4P.typed.length]){hsC4P.typed+=d;snd(1250+hsC4P.typed.length*60,.05,.18,'square');if(hsC4P.typed.length==hsC4P.code.length){hsC4P.armed=true;act=Math.max(0,PLANT-.7);snd(700,.25,.25,'square')}}
+  if(d==hsC4P.code[hsC4P.typed.length]){hsC4P.typed+=d;hsFx('key'+(1+hsC4P.typed.length%4),1,{wet:.02,rate:.97+Math.random()*.06});if(hsC4P.typed.length==hsC4P.code.length){hsC4P.armed=true;act=Math.max(0,PLANT-.7);hsFx('beep',.8,{wet:.02,at:.12})}}
   else{hsC4P.typed='';snd(220,.2,.25,'sawtooth');c4el.classList.remove('bad');void c4el.offsetWidth;c4el.classList.add('bad')}c4draw();return}
  if(/^Key[WASD]$|^Space$|^Escape$/.test(e.code)&&!hsC4P.armed){c4close();c4E=false}},true);
 // before each frame: hold E for the game only once the code is in (that's what plants, here and on the host); keep still while typing

@@ -64,7 +64,7 @@ const pickPlain=pick;pick=i=>{if(own.has(i)&&i!=me.w)lastW=me.w;pickPlain(i)};
 addEventListener('keydown',e=>{if(e.code=='KeyQ'&&!buying)pick(lastW)});
 // rockets
 const rockets=[];
-function boom(o,radius,power){snd(400,.9,1);snd(60,.7,.9,'sine');for(let k=0;k<16;k++)tracers.push([o,[o[0]+Math.random()*6-3,o[1]+Math.random()*4-1,o[2]+Math.random()*6-3],.14]);
+function boom(o,radius,power){boomSnd(o);for(let k=0;k<16;k++)tracers.push([o,[o[0]+Math.random()*6-3,o[1]+Math.random()*4-1,o[2]+Math.random()*6-3],.14]);
  for(let k=0;k<30;k++)puffs.push({p:[...o],v:[Math.random()*10-5,Math.random()*7,Math.random()*10-5],t:.8})}
 function splash(o,radius,power){boom(o,radius,power);for(const id in others){const e=others[id],v=[e.x-o[0],1-o[1],e.z-o[2]],l=Math.hypot(...v)||1;if(!e.dead&&e.team!=me.team&&l<radius&&wallDist(o,v.map(a=>a/l))>=l-.3)hurtEnemy(id,power*(1-l/radius*.6))}}
 const shootPlain=shoot;shoot=()=>{if(W[me.w][0]!='Rocket Launcher')return shootPlain();

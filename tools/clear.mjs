@@ -3,7 +3,8 @@
 // Result: src/render/clear.json. For a hand five numbers a moment: time in thousandths, x y z in millimetres of gun space, how far the fingers open in percent. For an elbow the first four.
 // node tools/build.mjs dist && cp server.js hub.js feedback.js dist/ && node tools/clear.mjs [guns] [looks] [rounds]      check with tools/checkhands.mjs
 import fs from'fs';import {Worker,isMainThread,parentPort,workerData} from'worker_threads';import {field} from'./solid.mjs';
-const OUT='src/render/clear.json',LIM={H:3.2,F:3.2,A:2.6},STEP=.025,ALL=['ct','t','xt','xct','sayori','natsuki','yuri','monika'];
+// SMOOTH: how much a path is ironed out (lower: it may turn sharper), ITS: how long it is worked on
+const SM=+(process.env.SMOOTH||1),IT=+(process.env.ITS||1),OUT='src/render/clear.json',LIM={H:3.2,F:3.2,A:2.6},STEP=.025,ALL=['ct','t','xt','xct','sayori','natsuki','yuri','monika'];
 const at=(a,u,m)=>{if(!a)return Array(m-1).fill(0);if(a.length<5)return Array.from({length:m-1},(_,i)=>a[i]||0);let i=0;const n=a.length;while(i<n&&a[i]<=u*1000)i+=m;const A=Math.max(0,i-m),B=Math.min(n-m,i),w=A==B?0:(u*1000-a[A])/(a[B]-a[A]);return Array.from({length:m-1},(_,k)=>a[A+1+k]+(a[B+1+k]-a[A+1+k])*w)};
 if(!isMainThread){const{name,parts,sets,seq}=workerData,F={};for(const k in parts)F[k]=field(parts[k],{cell:.003,pad:.03,close:.004});
  // depth in mm at a point of gun space, for the parts as they are in this frame
@@ -27,23 +28,23 @@ if(!isMainThread){const{name,parts,sets,seq}=workerData,F={};for(const k in part
       // only as far as it takes: nothing pushes once the deepest few points are shallow enough
       const live=b.w>0?1:0;for(let c=0;c<3;c++){O[i][c]+=(live?b.g[c]*.9*k_:0)-(O[i][c]-bw[c])*(h>.5?.02:.005);E[i][c]+=(live?b.e[c]*1.1*k_:0)-(E[i][c]-be[c])*.01}
       /* opening the fingers only where that takes them out of the metal */O[i][3]=Math.max(0,Math.min(100,O[i][3]+(live&&b.f>0?b.f*13*k_*(h>.95?.25:1):0)-(O[i][3]-bw[3])*(h>.5?.03:.012)))}
-     if(N>1)for(const A of[O,E]){const b=A==O?bw:be,q=A.map(v=>v.slice());for(let i=lo;i<=hi;i++){if(A==O&&pin[i])continue;for(let c=0;c<b.length;c++){const l=i?q[i-1][c]:b[c],r=i<N-1?q[i+1][c]:b[c];A[i][c]+=(l+r-2*q[i][c])*(c==3?.05:.11)}}}
+     if(N>1)for(const A of[O,E]){const b=A==O?bw:be,q=A.map(v=>v.slice());for(let i=lo;i<=hi;i++){if(A==O&&pin[i])continue;for(let c=0;c<b.length;c++){const l=i?q[i-1][c]:b[c],r=i<N-1?q[i+1][c]:b[c];A[i][c]+=(l+r-2*q[i][c])*(c==3?.05:.11)*SM}}}
      for(const A of[O,E])for(let i=lo;i<=hi;i++){const v=A[i],l=Math.hypot(v[0],v[1],v[2]),m=95;if(l>m)for(let c=0;c<3;c++)v[c]*=m/l}}};
-    solve(0,N-1,200);
+    solve(0,N-1,200*IT|0);
     // still brushing somewhere: try other ways round for that stretch (outwards, under, over, behind, in front) and keep the cleanest
     if(kd!='idle'){const cost=(lo,hi)=>{let c=0;for(let i=lo;i<=hi;i++){c+=bad(O[i],E[i],i).w+Math.hypot(O[i][0]-bw[0],O[i][1]-bw[1],O[i][2]-bw[2])*.006;if(i>lo)c+=Math.max(0,Math.hypot(O[i][0]-O[i-1][0],O[i][1]-O[i-1][1],O[i][2]-O[i-1][2])-22)*.12}return c},sg=sd=='L'?-1:1;
      for(let a=0;a<N;){if(pin[a]){a++;continue}let b=a;while(b+1<N&&!pin[b+1])b++;const len=b-a+1;let c0=cost(a,b);if(Array.from({length:len},(_,q)=>bad(O[a+q],E[a+q],a+q).w).some(w=>w>.8)){let best=[O.slice(a,b+1).map(v=>v.slice()),E.slice(a,b+1).map(v=>v.slice())];
        for(const[x,y,z]of[[48,0,0],[34,-40,0],[36,38,0],[26,0,48],[26,0,-48],[60,-22,0]]){for(let i=a;i<=b;i++){const u=Math.sin(Math.PI*(i-a+1)/(len+1)),w=Math.min(1,u*1.5);O[i]=[bw[0]+sg*x*w,bw[1]+y*w,bw[2]+z*w,Math.max(bw[3],45*w)];E[i]=[be[0]+sg*x*w*.4,be[1]+y*w*.3,be[2]]}
-        solve(a,b,130);const c1=cost(a,b);if(c1<c0-.3){c0=c1;best=[O.slice(a,b+1).map(v=>v.slice()),E.slice(a,b+1).map(v=>v.slice())]}}
+        solve(a,b,130*IT|0);const c1=cost(a,b);if(c1<c0-.3){c0=c1;best=[O.slice(a,b+1).map(v=>v.slice()),E.slice(a,b+1).map(v=>v.slice())]}}
        for(let q=0;q<len;q++){O[a+q]=best[0][q];E[a+q]=best[1][q]}}a=b+1}}
     const s1=O.map((o,i)=>bad(o,E[i],i)),tot1=s1.reduce((a,b)=>a+b.w,0);if(kd!='idle')after+=tot1;
     // write it down with as few points as will do
     const D=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2],((a[3]||0)-(b[3]||0))*.12),pack=(A,b)=>{if(kd=='idle')return D(A[0],[0,0,0])>=1?A[0].map(v=>+v.toFixed(1)):null;if(A.every(v=>D(v,b)<.7))return null;const T=[0,...fr.map(f=>f.t),1],Q=[b,...A,b],keep=[0,T.length-1],go=(i,j)=>{let m=0,n=-1;for(let k=i+1;k<j;k++){const w=(T[k]-T[i])/(T[j]-T[i]),d=D(Q[k],Q[i].map((v,c)=>v+(Q[j][c]-v)*w));if(d>m){m=d;n=k}}if(m>.8){keep.push(n);go(i,n);go(n,j)}};go(0,T.length-1);return[...new Set(keep)].sort((a,b)=>a-b).flatMap(i=>[Math.round(T[i]*1000),...Q[i].map(v=>Math.round(v))])};
     const w=pack(O,bw),e=pack(E,be);if(w)res[key+sd]=w;if(e)res[key+sd+'e']=e;if(kd=='idle'){idO=w||[0,0,0,0];idE=e||[0,0,0]}}}
   parentPort.postMessage({name,look,res,before,after})}}
-else{const {handPage}=await import('./handpage.mjs'),t0=Date.now(),[,,gs='all',ls='all',rounds='2']=process.argv,H=await handPage(),T=JSON.parse(fs.readFileSync(OUT));const looks=ls=='all'?ALL:ls.split(',');let q=[],busy=0;
+else{const {handPage,OWN}=await import('./handpage.mjs'),t0=Date.now(),[,,gs='all',ls='all',rounds='2']=process.argv,H=await handPage(),T=JSON.parse(fs.readFileSync(OUT));const looks=ls=='all'?ALL:ls.split(',');let q=[],busy=0;
  const names=H.names.filter(n=>gs=='all'||gs.split(',').includes(n));if(process.env.FRESH!=='0')for(const n of names)for(const l of looks)if(T[n])delete T[n][l];let todo=names.map(n=>[n,looks]);
- try{const seqs=JSON.parse(await H.p.js("JSON.stringify(HS3.SEQ)"));
+ try{const seqs=JSON.parse(await H.p.js("JSON.stringify(HS3.SEQ)"));for(const n in OWN)seqs[n]=seqs[OWN[n]];
   for(let r=0;r<+rounds&&todo.length;r++){await H.p.js(`HS3.clearance(${JSON.stringify(T)});1`);const res=[];let fed=false,done;const idle=new Promise(r=>done=r),next=()=>{while(busy<5&&q.length){busy++;const w=new Worker(new URL(import.meta.url),{workerData:q.shift()});w.on('message',m=>res.push(m));w.on('error',e=>console.log(e.stack));w.on('exit',()=>{busy--;next();if(!busy&&!q.length&&fed)done()})}};
    for(const[n,L]of todo){const parts=await H.parts(n),sets=[];for(const l of L)sets.push([l,await H.frames(n,l,STEP,1),T[n]&&T[n][l]||{}]);q.push({name:n,parts,sets,seq:seqs[n]});next()}
    fed=true;if(!busy&&!q.length)done();await idle;let a=0,b=0;const again={};for(const m of res){a+=m.before;b+=m.after;(T[m.name]??={})[m.look]=m.res;if(!Object.keys(m.res).length)delete T[m.name][m.look];else(again[m.name]??=[]).push(m.look);if(m.before>8)console.log(`  round ${r+1} ${m.name} ${m.look} ${m.before.toFixed(0)} -> ${m.after.toFixed(0)}`)}

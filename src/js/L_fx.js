@@ -58,7 +58,7 @@ hurtEnemy=(id,n)=>{const e=others[id],was=e.dead;hurtBase(id,n);if(was)return;
  markT=killed?.35:.16;$('mark').style.color=killed?'#f33':headHit?'#fd3':'#fff';
  hitSnd(headHit);
  if(killed){streak++;popT=1.6;$('pop').textContent=(headHit?'☠ HEADSHOT\n':'')+(['','ELIMINATED','DOUBLE KILL','TRIPLE KILL','QUAD KILL'][streak]||'ACE')+'  +$'+(dm?0:byW?300:wx(me.w)[9]);
-  snd(523,.12,.3,'square');setTimeout(()=>snd(784,.2,.3,'square'),90)}};
+  window.hsFx&&hsFx('kill',1,{wet:.02,at:.03})}};
 const damageBase=damage;
 damage=n=>{damageBase(n);shake=Math.min(1,shake+n/40);if(hurtFrom)dirT=1};
 const roundBase=newRound;newRound=()=>{streak=0;roundBase()};

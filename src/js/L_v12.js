@@ -56,7 +56,7 @@ function flashAt(o,team,by,g){boomSnd(o,1);
   const fw=isMe?[-Math.sin(me.yaw)*Math.cos(me.pit),Math.sin(me.pit),-Math.cos(me.yaw)*Math.cos(me.pit)]:[-Math.sin(p.yaw||0),0,-Math.cos(p.yaw||0)];
   const face=(d[0]*fw[0]+d[1]*fw[1]+d[2]*fw[2]+1)/2;return Math.max(0,1-l/40)*(.25+.75*face)};
  let m=me.dead||!started?0:hit(me,true);
- if(m>.02){if(g&&g.by&&g.by!=me&&!dm&&g.tm==me.team)m*=.45;/* your own team's flash: half as bad */me.flBy=g&&g.by||null;flashMax=flashT=.9+m*4.2;me.flT=performance.now()+flashT*650;snd(3600,flashT,.16,'sine')}
+ if(m>.02){if(g&&g.by&&g.by!=me&&!dm&&g.tm==me.team)m*=.45;/* your own team's flash: half as bad */me.flBy=g&&g.by||null;flashMax=flashT=.9+m*4.2;window.hsDeaf&&hsDeaf(m);me.flT=performance.now()+flashT*650}
  for(const e of Object.values(others)){if(e.dead||e===by||(team&&e.team==team))continue;const k=hit(e,false);if(k>.02){e.blind=.8+k*3.5;e.flBy=g&&g.by||by||null;e.flT=performance.now()+e.blind*1000;if(e.flBy&&ownStats(e.flBy))stOf(e.flBy).ef++}}}
 {const t0=think;think=(e,dt)=>{if(e.blind>0){e.blind-=dt;if(Math.random()<dt*3)e.yaw+=Math.random()-.5;return}t0(e,dt)}}
 const grenText=()=>(nades?`<br>G  HE × ${nades}`:'')+(flashes?`<br>V  Flash × ${flashes}`:'')+(molos?`<br>T  Molotov × ${molos}`:'');
@@ -76,7 +76,7 @@ function makeRag(e){const yaw=e.yaw||0,c=Math.cos(yaw),s=Math.sin(yaw),P={};
  const L=RG_LINK.map(([a,b])=>[a,b,Math.hypot(P[a].x-P[b].x,P[a].y-P[b].y,P[a].z-P[b].z)]);
  e.rag={P,L,sleep:0,look:e.look||e.team};
  const h=P.haR;drops.push({gun:e.gun??6,skin:window.hsSkinOf?hsSkinOf(e,e.gun??6):null,x:h.x,y:h.y,z:h.z,vx:dx*2.2+(Math.random()-.5)*1.5,vy:2.6,vz:dz*2.2+(Math.random()-.5)*1.5,yaw,spin:(Math.random()-.5)*9,roll:0,rollV:7,sleep:0,age:0});
- if(drops.length>30)drops.shift();if(ac&&Math.hypot(e.x-me.x,e.z-me.z)<30)nz(ac.currentTime+.25,{f:300,type:'lowpass',dur:.12,vol:.35/(1+Math.hypot(e.x-me.x,e.z-me.z)/6)})}
+ if(drops.length>30)drops.shift();if(window.hsAt)hsAt('body',1.1,e.x,e.z,6,{at:.22,rate:.92+Math.random()*.16})}
 function collidePt(p){const G=floorAt(p.x,p.z,p.y),R=.1;if(FL&&G>p.y+.5&&G<90){p.x=p.ox;p.z=p.oz}else if(p.y<G+R){p.y=G+R;p.ox+=(p.x-p.ox)*.35;p.oz+=(p.z-p.oz)*.35;p.oy=p.y}
  for(const b of B){if(Math.abs(p.x-b[0])>b[2]/2+R||Math.abs(p.z-b[1])>b[3]/2+R||p.y>b[4]+R)continue;
   const l=p.x-(b[0]-b[2]/2-R),rr=(b[0]+b[2]/2+R)-p.x,f=p.z-(b[1]-b[3]/2-R),bk=(b[1]+b[3]/2+R)-p.z,tp=b[4]+R-p.y,m=Math.min(l,rr,f,bk,tp);
@@ -99,7 +99,7 @@ function drawRag(r){const ct=r.look=='CT',cloth=ct?[.17,.25,.43]:[.55,.43,.25],p
 function stepDrop(d,dt){if(d.sleep)return;d.vy-=20*dt;const nx=d.x+d.vx*dt,nz2=d.z+d.vz*dt;
  if(hits(nx,d.y-.05,d.z,.12))d.vx*=-.4;else d.x=nx;if(hits(d.x,d.y-.05,nz2,.12))d.vz*=-.4;else d.z=nz2;
  d.y+=d.vy*dt;d.yaw+=d.spin*dt;if(d.roll<1.5708)d.roll=Math.min(1.5708,d.roll+d.rollV*dt);
- const G=Math.max(0,floorAt(d.x,d.z,d.y))+.07;if(d.y<G){d.y=G;if(Math.abs(d.vy)>1.5&&ac)nz(ac.currentTime,{f:1500,q:2,dur:.05,vol:.18/(1+Math.hypot(d.x-me.x,d.z-me.z)/5)});d.vy*=-.25;if(Math.abs(d.vy)<.8)d.vy=0;d.vx*=.65;d.vz*=.65;d.spin*=.7}
+ const G=Math.max(0,floorAt(d.x,d.z,d.y))+.07;if(d.y<G){d.y=G;if(Math.abs(d.vy)>1.5&&window.hsAt)hsAt('bhe',.9,d.x,d.z,5,{rate:.72+Math.random()*.12});d.vy*=-.25;if(Math.abs(d.vy)<.8)d.vy=0;d.vx*=.65;d.vz*=.65;d.spin*=.7}
  if(d.y<=G+.001&&Math.hypot(d.vx,d.vz)<.05&&d.roll>=1.5707)d.sleep=1}
 function stepMedkits(dt){if(!dm||!started)return;medkitTimer-=dt;if(medkitTimer<=0&&medkits.length<4){for(let a=0;a<20;a++){const x=(Math.random()*2-1)*(HALF-4),z=(Math.random()*2-1)*(HALF-4);if(OPEN[cell(z)*N+cell(x)]&&!hits(x,0,z)){medkits.push({x,y:floorAt(x,z),z,t:24});break}}medkitTimer=10}for(let i=medkits.length-1;i>=0;i--){const m=medkits[i];m.t-=dt;if(m.t<=0){medkits.splice(i,1);continue}if(!me.dead&&me.hp<100&&Math.hypot(me.x-m.x,me.z-m.z)<1.35){me.hp=Math.min(100,me.hp+45);medkits.splice(i,1);say('Medkit +45 health');snd(880,.16,.2,'triangle')}}}
 function drawBodies(dt){stepMedkits(dt);
@@ -279,7 +279,7 @@ buy=function(id){const fail=()=>snd(120,.15,.2,'square');
  else if(id=='fl'){if(flashes>=2||money<cost)return fail();flashes++;money-=cost}
  else if(id=='he'){if(nades>=1||money<cost)return fail();nades++;money-=cost}
  else if(id=='mo'){if(molos>=1||money<cost)return fail();molos++;money-=cost}
- snd(660,.1,.2,'triangle')};
+ hsFx('gear',1,{wet:.02})};
 buyKey=function(code){const m=/^Digit(\d)$/.exec(code);if(!m)return;const n=+m[1];
  if(buyCol<0){if(n>=1&&n<=SHOP.length)buyCol=n-1;return}
  const it=shopF(SHOP[buyCol][1])[n-1];if(it)buy(it[0]);buyCol=-1};
