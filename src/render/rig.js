@@ -7,12 +7,17 @@ const ORDER=Object.keys(PARENT).sort((a,b)=>depth(a)-depth(b));function depth(b)
 const mB=new T.Matrix4(),vx=V(),vy=V(),vz=V();
 function frame(dir,pole,out){vy.copy(dir).normalize();vx.crossVectors(vy,pole);if(vx.lengthSq()<1e-8)vx.set(1,0,0).cross(vy);vx.normalize();vz.crossVectors(vx,vy);return out.setFromRotationMatrix(mB.makeBasis(vx,vy,vz))}
 const BIND={Hips:['Spine',0,0,1],Spine:['Spine1',0,0,1],Spine1:['Spine2',0,0,1],Spine2:['Neck',0,0,1],Neck:['Head',0,0,1],Head:['',0,0,1],LeftShoulder:['LeftArm',0,1,0],RightShoulder:['RightArm',0,1,0],LeftArm:['LeftForeArm',0,0,-1],LeftForeArm:['LeftHand',0,0,-1],RightArm:['RightForeArm',0,0,-1],RightForeArm:['RightHand',0,0,-1],LeftHand:['LeftHandMiddle1',0,1,0],RightHand:['RightHandMiddle1',0,1,0],LeftUpLeg:['LeftLeg',0,0,1],LeftLeg:['LeftFoot',0,0,1],RightUpLeg:['RightLeg',0,0,1],RightLeg:['RightFoot',0,0,1],LeftFoot:['LeftToeBase',0,1,0],RightFoot:['RightToeBase',0,1,0]};
-export class Proto{constructor(gltf,height){this.scene=gltf.scene;this.scene.updateMatrixWorld(true);const b={};let mesh;this.scene.traverse(o=>{if(o.isSkinnedMesh)mesh=o;const m=/^mixamorig:?([A-Za-z0-9]+?)(?:_\d+)?$/.exec(o.name);if(m)b[m[1]]=o});this.bones=b;this.mesh=mesh;
+// a body that was modelled with another posture is brought to that of the main soldier, so the same animation looks the same on both.
+// z: how far the hips go forward (metres); degrees: pitch of each part of the back (+ = forward), sh = shoulders [down, forward]
+export const POSTURE={ct:{z:.07,Hips:-14,Spine:-3,Spine1:-4,Spine2:-6,Neck:6,sh:[2,20]}};
+export class Proto{posture(o={}){const D=Math.PI/180,X=(a,x,y,z)=>Q().setFromAxisAngle(V(x,y,z),a*D);this.hz=o.z||0;for(const n of['Hips','Spine','Spine1','Spine2','Neck'])this.f0[n]=this.f1[n].clone().multiply(X(o[n]||0,1,0,0));
+  for(const[S,k]of[['Left',1],['Right',-1]]){const n=S+'Shoulder',[a,b]=o.sh||[0,0];this.ql[n]=this.qb.Spine2.clone().invert().multiply(X(-k*b,0,1,0).multiply(X(-k*a,0,0,1))).multiply(this.qb[n])}return this}
+ constructor(gltf,height){this.scene=gltf.scene;this.scene.updateMatrixWorld(true);const b={};let mesh;this.scene.traverse(o=>{if(o.isSkinnedMesh)mesh=o;const m=/^mixamorig:?([A-Za-z0-9]+?)(?:_\d+)?$/.exec(o.name);if(m)b[m[1]]=o});this.bones=b;this.mesh=mesh;
   // real size from skinned vertices
   mesh.skeleton.update();const P=mesh.geometry.attributes.position,v=V();let lo=1e9,hi=-1e9;for(let i=0;i<P.count;i+=3){v.fromBufferAttribute(P,i);mesh.applyBoneTransform(i,v);v.applyMatrix4(mesh.matrixWorld);lo=Math.min(lo,v.y);hi=Math.max(hi,v.y)}
   const k=this.k=height/(hi-lo);this.lo=lo;this.qb={};this.pb={};for(const n in b){this.qb[n]=b[n].getWorldQuaternion(Q());this.pb[n]=b[n].getWorldPosition(V());this.pb[n].y-=lo;this.pb[n].multiplyScalar(k)}
   const cx=this.pb.Hips.x,cz=this.pb.Hips.z;for(const n in b){this.pb[n].x-=cx;this.pb[n].z-=cz}this.off=V(-cx,0,-cz);
-  this.f0={};for(const n in BIND){const[c,x,y,z]=BIND[n];const d=c&&this.pb[c]?this.pb[c].clone().sub(this.pb[n]):V(0,1,0);this.f0[n]=frame(d,V(x,y,z),Q()).invert()}
+  this.f0={};for(const n in BIND){const[c,x,y,z]=BIND[n];const d=c&&this.pb[c]?this.pb[c].clone().sub(this.pb[n]):V(0,1,0);this.f0[n]=frame(d,V(x,y,z),Q()).invert()}this.f1={...this.f0};this.hz=0;
   this.ofs={};this.ql={};for(const n of ORDER)if(b[n]&&b[PARENT[n]]){const qi=this.qb[PARENT[n]].clone().invert();this.ofs[n]=this.pb[n].clone().sub(this.pb[PARENT[n]]).applyQuaternion(qi);this.ql[n]=qi.multiply(this.qb[n])}
   this.len=(a,c)=>this.pb[a].distanceTo(this.pb[c]);this.arm=[this.len('LeftArm','LeftForeArm'),this.len('LeftForeArm','LeftHand')];this.leg=[this.len('LeftUpLeg','LeftLeg'),this.len('LeftLeg','LeftFoot')];
   // finger curl axes (bind space) : bend towards the palm, which faces down in the T-pose
@@ -67,7 +72,7 @@ export class Rig{
  // s: {vf,vr speed forward/right, phase, amp, crouch, pitch, air, gun:{pos,two-handed...}, t}
  // s.st: how the side stands with a long gun. 1 = CT: stock in the shoulder, sights at the eye, leaning in. -1 = T: gun held low, feet wide, chest back, head up
  pose(s){this.set={};const c=s.crouch,am=s.amp,still=1-am,ct=s.st>0?1:0,tt=s.st<0?1:0,ph=s.phase,spd=Math.min(8,Math.hypot(s.vf,s.vr)),run=Math.max(0,Math.min(1,(spd-2.6)/3.2)),duty=.46-.15*run,S=(.6+spd*.16)*(1-.24*c)*duty,m=s.m||NOM,fwd=Math.max(-1,Math.min(1,s.vf/4)),lean=.1+(ct*.1-tt*.1)*(1-c)+c*.24+am*(.03+.12*run)*fwd*(1-c*.6)+m.lf+m.dip*.9-(s.air?.06:0),roll=-Math.max(-1,Math.min(1,s.vr/6))*.07*am-m.lr,P=this.P,idle=still*(s.show?.4:1),shift=Math.sin(s.t*.62+m.sd)*idle,breath=Math.sin(s.t*1.9+m.sd);
-  const hipY=P.pb.Hips.y*(1-.43*c)-.02-(ct*.03+tt*.05)*still*(1-c)-am*(.035+.025*run)-(s.air?0:am*(.014+.022*run)*Math.cos(2*(ph-Math.PI*duty)))-m.dip;this.p.Hips.set(am*(.03+.018*c)*Math.cos(ph-Math.PI*duty)*(1-run*.4)+shift*.02-m.lr*.12,hipY+breath*.003-Math.abs(shift)*.004,-c*.09-m.lf*.12);
+  const hipY=P.pb.Hips.y*(1-.43*c)-.02-(ct*.03+tt*.05)*still*(1-c)-am*(.035+.025*run)-(s.air?0:am*(.014+.022*run)*Math.cos(2*(ph-Math.PI*duty)))-m.dip;this.p.Hips.set(am*(.03+.018*c)*Math.cos(ph-Math.PI*duty)*(1-run*.4)+shift*.02-m.lr*.12,hipY+breath*.003-Math.abs(shift)*.004,-c*.09-m.lf*.12+P.hz);
   const mv=V(-s.vr,0,s.vf),ml=mv.length();if(ml>0)mv.multiplyScalar(1/ml);
   const tw=s.two?-.38:0,hy=m.hy*(1-c*.3),B=(m.fl+m.fr)/2;/* the hips turn into the run, and trail behind the aim when standing */
   const tilt=(pit,yaw,rl=0)=>{const u=V(Math.sin(yaw)*Math.sin(pit)+roll+rl,Math.cos(pit),Math.cos(yaw)*Math.sin(pit)),f=V(Math.sin(yaw)*Math.cos(pit),-Math.sin(pit),Math.cos(yaw)*Math.cos(pit));return[u,f]};

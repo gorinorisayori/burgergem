@@ -8,7 +8,7 @@ const G=(n,f,c,th,i=c)=>({q:basis(V(...n).normalize(),V(...f)),F:[i,c,c,c],th});
 const FREE=Object.fromEntries(Object.entries(RAW).map(([k,[n,f,c,th,i]])=>[k,G(n,f,c,th,i)]));
 // a pose for a hand of this size, with the wrist given from the point the palm touches
 export const free=(k,P)=>{const c=P.free||(P.free={});if(!c[k]){const g=FREE[k];c[k]={...g,o:V(0,.02,P.pb.LeftHandMiddle1.distanceTo(P.pb.LeftHand)*.55).applyQuaternion(g.q)}}return c[k]};
-export const grips=(kind,file)=>{const r=DATA[kind]&&DATA[kind][file];if(r&&!r.ok){for(const k of['R','L','M','S'])if(r[k]){r[k].o=V(...r[k].w);r[k].q=new T.Quaternion(...r[k].q);r[k].e=r[k].e?V(...r[k].e):null}r.ok=1}return r||{}};
+export const grips=(kind,file)=>{const r=DATA[kind]&&DATA[kind][file];if(r&&!r.ok){for(const k of['R','L','M','S','T'])if(r[k]){r[k].o=V(...r[k].w);r[k].q=new T.Quaternion(...r[k].q);r[k].e=r[k].e?V(...r[k].e):null}r.ok=1}return r||{}};
 // how this character takes this gun's own handle, from tools/handles.mjs: wrist from the point that is grabbed, turn, fingers, and which way the forearm goes
 export const handleK=file=>HD[file]&&HD[file].K||null;
 export const handle=(kind,file)=>{const h=HD[file],r=h&&h[kind];if(!r)return null;if(!r.ok){r.o=V(...r.o);r.q=new T.Quaternion(...r.q);r.e=V(...r.e);r.turn=h.turn||0;r.s=h.s;r.ok=1}return r};
