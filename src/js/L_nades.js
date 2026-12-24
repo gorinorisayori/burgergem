@@ -43,25 +43,27 @@ function nadeSim(g0,path,L,to){const g={...g0,rest:false},R=34,fuse=NADES[g.type
  return{x:g.x,y:g.y,z:g.z,t:(n+1)*NH,first}}
 
 // ---------- throwing it yourself: a tap throws, holding the key keeps it in your hand ----------
-let heldN=null,heldB=0,heldT=0;
+let heldN=null,heldB=0,heldT=0,held2=false,heldR=false;
+// held longer than a tap: the gun goes away and both hands are on it, like in CS2
+window.hsNadeView=()=>({k:throwK,t:throwT,two:held2,held:!!heldN,h:(performance.now()-heldT)/1000,b:heldB,r:heldR});
 const NKEY={Digit4:'he',Digit5:'fl',Digit6:'mo',KeyT:'mo',Digit7:'sm',KeyX:'sm',Digit8:'de'};
 const canThrow=k=>started&&!me.dead&&!buying&&nadeN(k)>0&&!(window.hsC4P&&hsC4P.open)&&!(typeof kz!='undefined'&&kz);
-function launch(k,s){if(!canThrow(k))return;if(!window.hsFreeNades)nadeUse(k);const g=nadeFrom(k,me.x,me.y+1.6-me.crouch*.65,me.z,me.yaw,me.pit,s,me.vx,me.vz,me.ground?0:me.vy);Object.assign(g,{by:me,tm:me.team,gw:[...own].find(i=>slotOf(i)==0)??[...own].find(i=>slotOf(i)==1)??1});flying.push(g);
+function launch(k,s){if(!canThrow(k))return;if(!window.hsFreeNades)nadeUse(k);const g=nadeFrom(k,me.x,me.y+1.6-me.crouch*.45,me.z,me.yaw,me.pit,s,me.vx,me.vz,me.ground?0:me.vy);Object.assign(g,{by:me,tm:me.team,gw:[...own].find(i=>slotOf(i)==0)??[...own].find(i=>slotOf(i)==1)??1});flying.push(g);
  hsFx(k=='mo'?'thfi':'thr',1,{wet:.03,rate:.96+Math.random()*.08});
  if(onRoom())send({t:'nade',type:k,x:g.x,y:g.y,z:g.z,vx:g.vx,vy:g.vy,vz:g.vz,t0:0,gw:g.gw,team:me.team})}
 const pinSnd=()=>hsFx('pin',1,{wet:.02,rate:1.3});
-throwNade=(k='he',s=1)=>{if(!canThrow(k)||throwT<.5&&!heldN)return;heldN=null;throwT=0;throwK=k;inspectT=0;pinSnd();setTimeout(()=>launch(k,s),165)};
-const nadeHold=k=>{if(heldN==k||!canThrow(k)||throwT<.5&&!heldN)return;heldN=k;heldB=0;heldT=performance.now();throwT=0;throwK=k;inspectT=0;scope=false;pinSnd()};
-const nadeGo=s=>{const k=heldN;if(!k)return;heldN=null;heldB=0;/* a quick tap still swings all the way back first */setTimeout(()=>launch(k,s),Math.max(45,165-throwT*1000))};
-const nadeDrop=()=>{heldN=null;heldB=0;throwT=9};
+throwNade=(k='he',s=1)=>{if(!canThrow(k)||throwT<.5&&!heldN)return;heldN=null;held2=false;throwT=0;throwK=k;inspectT=0;pinSnd();setTimeout(()=>launch(k,s),165)};
+const nadeHold=k=>{if(heldN==k||!canThrow(k)||throwT<.5&&!heldN)return;heldN=k;heldB=0;held2=heldR=false;heldT=performance.now();throwT=0;throwK=k;inspectT=0;scope=false};
+const nadeGo=s=>{const k=heldN;if(!k)return;if(!heldB)pinSnd();heldN=null;heldR=held2&&performance.now()-heldT>440;if(held2)cool=Math.max(cool,heldR?.62:.3);/* a quick tap still swings all the way back first */setTimeout(()=>launch(k,s),Math.max(45,165-throwT*1000))};
+const nadeDrop=()=>{heldN=null;heldB=0;held2=false;throwT=9};
 const typing=e=>/^(INPUT|TEXTAREA|SELECT)$/.test(e.target&&e.target.tagName||'')||e.target&&e.target.isContentEditable;
 addEventListener('keydown',e=>{if(!started||buying||typing(e))return;const k=NKEY[e.code];if(k){e.stopImmediatePropagation();if(!e.repeat&&active()&&!hsPaused())nadeHold(k);return}if(heldN&&/^(Digit[123]|KeyQ|KeyR|KeyG|KeyB)$/.test(e.code))nadeDrop()},true);
 addEventListener('keyup',e=>{if(heldN&&NKEY[e.code]==heldN)nadeGo(heldB==2?0:heldB==3?.5:1)},true);
 // in the hand: left button far, right button short, both together in between; it leaves when you let go
-addEventListener('mousedown',e=>{if(!heldN||!active()||e.button==1)return;e.stopImmediatePropagation();heldB|=e.button==2?2:1},true);
+addEventListener('mousedown',e=>{if(!heldN||!active()||e.button==1)return;e.stopImmediatePropagation();if(!heldB)pinSnd();heldB|=e.button==2?2:1},true);
 addEventListener('mouseup',e=>{if(!heldN||!heldB)return;e.stopImmediatePropagation();nadeGo(heldB==2?0:heldB==3?.5:1)},true);
 const nHint=document.createElement('div');nHint.id='nhint';nHint.innerHTML='<b></b><span>left click <i>far</i></span><span>right click <i>short</i></span><span>both <i>medium</i></span>';document.body.insertBefore(nHint,$('menu'));
-hsStep=(f=>dt=>{f(dt);if(heldN){if(me.dead||buying||!started||!nadeN(heldN))nadeDrop();else throwT=Math.min(throwT,.115)}const on=!!heldN&&performance.now()-heldT>260;if(nHint.classList.contains('on')!=on){nHint.classList.toggle('on',on);if(on)nHint.firstChild.textContent=NADES[heldN][0].toUpperCase()}})(hsStep);
+hsStep=(f=>dt=>{f(dt);if(heldN){if(me.dead||buying||!started||!nadeN(heldN))nadeDrop();else throwT=Math.min(throwT,.115);if(heldN&&!held2&&performance.now()-heldT>170){held2=true;hsFx('gear',.7,{wet:.02,rate:1.15})}}else if(held2&&throwT>.8)held2=false;const on=!!heldN&&performance.now()-heldT>260;if(nHint.classList.contains('on')!=on){nHint.classList.toggle('on',on);if(on)nHint.firstChild.textContent=NADES[heldN][0].toUpperCase()}})(hsStep);
 
 // ---------- who gets hurt: the machine of whoever threw it works it out (the host's for bots), everybody else only watches ----------
 const HE_R=9.6;

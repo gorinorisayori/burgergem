@@ -16,7 +16,7 @@ export class Life{constructor(scene,fx){this.fx=fx;this.hens=new Hens(scene,fx);
    const X=wrap(m.x,cam.x,box),Y=wrap(m.y,cam.y,5),Z=wrap(m.z,cam.z,box);if(Math.abs(X-m.x)+Math.abs(Y-m.y)+Math.abs(Z-m.z)>1)m.o=0;m.x=X;m.y=Y;m.z=Z;
    if(i%12==turn)m.v=Y>this.W.floor(X,Z)&&(snow?this.W.hit(X,Y,Z,0,1,0,14,this.W.near(X,Z))<0:S.sunny(X,Y,Z)>0)?1:0;m.o+=((m.v||0)-m.o)*Math.min(1,dt*3);if(m.o<.03)continue;
    const d=Math.hypot(X-cam.x,Y-cam.y,Z-cam.z),f=Math.min(1,Math.max(0,(d-.5)/1.2))*Math.min(1,Math.max(0,(box-d)/2));
-   if(snow)fx.alp.put(X,Y,Z,.028+m.k*.03,1,1,1.05,m.o*f*.85,0,1);else fx.add.put(X,Y,Z,.012+m.k*.02,L.sc[0]*1.3,L.sc[1]*1.3,L.sc[2]*1.3,m.o*f*(.35+.3*Math.sin(t*1.7+m.p)),0,1)}
+   if(snow)fx.alp.put(X,Y,Z,.028+m.k*.03,1,1,1.05,m.o*f*.85,0,56);else fx.add.put(X,Y,Z,.012+m.k*.02,L.sc[0]*1.3,L.sc[1]*1.3,L.sc[2]*1.3,m.o*f*(.35+.3*Math.sin(t*1.7+m.p)),0,56)}
   // birds
   const A=this.P.array;let k=0;const tri=(b,s,c,...v)=>{for(let j=0;j<v.length;j+=3){A[k++]=b.x+v[j]*c+v[j+2]*s;A[k++]=b.y+v[j+1];A[k++]=b.z-v[j]*s+v[j+2]*c}};
   for(const b of this.B){let w=0,up=.1,fold=0;if(b.s=='sit'){if(Math.hypot(b.x-cam.x,b.z-cam.z)<5)this.scare([cam.x,0,cam.z],7);b.hop-=dt;if(b.hop<0){b.hop=.4+R()*2.6;if(R()<.6)b.pk=.35;else{b.yaw+=rnd(1.3);const x=b.x+Math.sin(b.yaw)*.18,z=b.z+Math.cos(b.yaw)*.18;if(!this.W.solid(x,b.y+.4,z,.2)){b.x=x;b.z=z}}}b.pk=Math.max(0,b.pk-dt);fold=1}

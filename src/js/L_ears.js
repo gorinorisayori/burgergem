@@ -5,7 +5,7 @@
  // every bullet passes here once: a crack when it goes by your head, a smack where it goes in
  let lastC=0,lastI=0;const QU=/^(USP|M4|Glock|MAC-10|MP5)$/;
  window.hsBullet=(a,b,w,mat,flesh)=>{if(!live())return;const t=performance.now(),mine=Math.hypot(a[0]-me.x,a[2]-me.z)<1.2,n=W[w]?W[w][0]:'';if(n=='Zeus x27'&&flesh)return at('zaphit',1.1,b[0],b[2],9);if(!w||n=='Zeus x27'||n=='Rocket Launcher')return;
-  if(!mine&&!me.dead&&t-lastC>55){const e=[me.x,me.y+1.6-me.crouch*.65,me.z],v=b.map((q,i)=>q-a[i]),L=v[0]**2+v[1]**2+v[2]**2||1,u=Math.max(0,Math.min(1,e.reduce((s,q,i)=>s+(q-a[i])*v[i],0)/L)),p=a.map((q,i)=>q+v[i]*u),d=Math.hypot(p[0]-e[0],p[1]-e[1],p[2]-e[2]),far=Math.sqrt(L)*u;
+  if(!mine&&!me.dead&&t-lastC>55){const e=[me.x,me.y+1.6-me.crouch*.45,me.z],v=b.map((q,i)=>q-a[i]),L=v[0]**2+v[1]**2+v[2]**2||1,u=Math.max(0,Math.min(1,e.reduce((s,q,i)=>s+(q-a[i])*v[i],0)/L)),p=a.map((q,i)=>q+v[i]*u),d=Math.hypot(p[0]-e[0],p[1]-e[1],p[2]-e[2]),far=Math.sqrt(L)*u;
    if(far>3&&d<2.6&&!(flesh&&Math.hypot(b[0]-me.x,b[2]-me.z)<.8)){lastC=t;hsFx(QU.test(n)?'by':'crk',(1-d/3)*(QU.test(n)?.8:1),{x:p[0],z:p[2],rate:.88+Math.random()*.26,wet:.12})}}
   if(mat&&t-lastI>38){const d=D(b[0],b[2]);if(d<16){lastI=t;at(Math.random()<.5?'imp1':'imp2',mine?.75:.9,b[0],b[2],3.2,{rate:(mat=='metal'?1.25:mat=='wood'?.78:.95)+Math.random()*.16});if(Math.random()<(mat=='metal'?.3:.07))at(Math.random()<.5?'ric1':'ric2',.9,b[0],b[2],5,{rate:.9+Math.random()*.25,at:.01})}}};
  // the empty case lands a moment after it flew out

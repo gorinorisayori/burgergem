@@ -6,9 +6,9 @@ const fires=[],rags=[],drops=[],medkits=[];let flashT=0,flashMax=1,medkitTimer=4
 // ---------- sound engine: compressor + reverb bus, layered gun shots ----------
 let bus=null,rev=null;
 function setupBus(){try{
- const comp=ac.createDynamicsCompressor();comp.threshold.value=-14;comp.knee.value=12;comp.ratio.value=3;comp.attack.value=.004;comp.release.value=.16;
- // louder overall, and a limiter at the end so many guns at once never crackle
- const up=ac.createGain();up.gain.value=1.7;const lim=ac.createDynamicsCompressor();lim.threshold.value=-5;lim.knee.value=3;lim.ratio.value=20;lim.attack.value=.001;lim.release.value=.07;const soft=ac.createWaveShaper(),cu=new Float32Array(1025);for(let i=0;i<1025;i++){const v=i/512-1;cu[i]=Math.abs(v)<.7?v:Math.sign(v)*(.7+.29*Math.tanh((Math.abs(v)-.7)/.29))}soft.curve=cu;comp.connect(up);up.connect(lim);lim.connect(soft);soft.connect(ac.destination);window.hsLast=soft;
+ // the crack of a shot has to come through whole: this one only leans on things that stay loud, and the very end rounds off what would go over the top
+ const comp=ac.createDynamicsCompressor();comp.threshold.value=-6;comp.knee.value=6;comp.ratio.value=4;comp.attack.value=.06;comp.release.value=.25;
+ const up=ac.createGain();up.gain.value=.75;const soft=ac.createWaveShaper(),cu=new Float32Array(2049);for(let i=0;i<2049;i++){const v=(i/1024-1)*3,a=Math.abs(v);cu[i]=a<.62?v:Math.sign(v)*(.62+.36*Math.tanh((a-.62)/.36))}soft.curve=cu;comp.connect(up);up.connect(soft);soft.connect(ac.destination);window.hsLast=soft;
  const master=ac.createGain();master.gain.value=.9;master.connect(comp);
  const conv=ac.createConvolver(),len=Math.floor(ac.sampleRate*1.7),ir=ac.createBuffer(2,len,ac.sampleRate);
  for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++){const t=i/len;d[i]=(Math.random()*2-1)*Math.pow(1-t,3.4)*(i<ac.sampleRate*.01?.15:1)}}
@@ -49,7 +49,7 @@ function reloadSnd(dur){if(!ac)return;dur=Number.isFinite(dur)?Math.max(.05,dur)
 
 
 // ---------- grenades: HE, flashbang, molotov ----------
-function flashAt(o,team,by,g){boomSnd(o,1);
+function flashAt(o,team,by,g){boomSnd(o,1);HS3.effects().pop(o);
  for(let k=0;k<14;k++)puffs.push({p:[...o],v:[Math.random()*8-4,Math.random()*5,Math.random()*8-4],t:.25});
  const hit=(p,isMe)=>{const ex=p.x,ey=(p.y||0)+1.5,ez=p.z,v=[o[0]-ex,o[1]-ey,o[2]-ez],l=Math.hypot(...v)||1;if(l>40)return 0;
   const d=v.map(a=>a/l);if(wallDist([ex,ey,ez],d)<l-.2)return 0;
@@ -69,25 +69,31 @@ const RG_LINK=[['head','neck'],['neck','chest'],['chest','pelvis'],['neck','shL'
 function makeRag(e){const yaw=e.yaw||0,c=Math.cos(yaw),s=Math.sin(yaw),P={};
  const bm=window.hsBoom&&performance.now()-hsBoom.t<90&&Math.hypot(hsBoom.o[0]-e.x,hsBoom.o[2]-e.z)<9?hsBoom.o:null,from=bm?[bm[0],bm[2]]:e.hitFrom||[e.x-Math.sin(yaw),e.z-Math.cos(yaw)];let dx=e.x-from[0],dz=e.z-from[1];const dl=Math.hypot(dx,dz)||1;dx/=dl;dz/=dl;
  // it starts from the pose and speed the body had, and the shot pushes the part it hit
- const J=window.HS3&&HS3.jointsOf&&HS3.jointsOf(e),wn=e.hitW!=null&&W[e.hitW]?W[e.hitW][0]:'',big=/AWP|Shotgun|Double|Rocket/.test(wn),pw=bm?6.5:big?5.2:/Deagle|Revolver|Scout|Auto|AK|SG|LMG/.test(wn)?3.3:2.4,hd=e.hitHead&&!bm,tws=(Math.random()-.5)*2.4;
+ const J=window.HS3&&HS3.jointsOf&&HS3.jointsOf(e),wn=e.hitW!=null&&W[e.hitW]?W[e.hitW][0]:'',big=/AWP|Shotgun|Double|Rocket/.test(wn),pw=bm?6.5:big?4:/Deagle|Revolver|Scout|Auto|AK|SG|LMG/.test(wn)?2.7:2.1,hd=e.hitHead&&!bm,tws=(Math.random()-.5)*2.4;
  for(const k of RG_P){const[lx,ly,lz]=RG_POSE[k],j=J&&J.P[k],x=j?j[0]:e.x+c*lx+s*lz,y=j?j[1]:(e.y||0)+ly,z=j?j[2]:e.z+c*lz-s*lx;
   const w=bm?1:hd?/head/.test(k)?1.7:/neck/.test(k)?1.2:/chest|sh/.test(k)?.7:.2:/chest|neck|sh/.test(k)?1.15:/head|el/.test(k)?.8:/pelvis|ha/.test(k)?.55:.15,sp=pw*w*(.85+Math.random()*.3)/60,up=(bm?4.5:big?1.3:.5)*w/60,sw=/L$/.test(k)?tws:/R$/.test(k)?-tws:0,vx=J?J.v[0]/60:0,vz=J?J.v[1]/60:0;
   P[k]={x,y,z,ox:x-dx*sp-vx-dx*sw*w/60+(Math.random()-.5)*.006,oy:y-up,oz:z-dz*sp-vz-dz*sw*w/60+(Math.random()-.5)*.006}}
  const L=RG_LINK.map(([a,b])=>[a,b,Math.hypot(P[a].x-P[b].x,P[a].y-P[b].y,P[a].z-P[b].z)]);
- e.rag={P,L,sleep:0,look:e.look||e.team};
- const h=P.haR;drops.push({gun:e.gun??6,skin:window.hsSkinOf?hsSkinOf(e,e.gun??6):null,at:e.ats?e.ats[e.gun??6]|0:0,x:h.x,y:h.y,z:h.z,vx:dx*2.2+(Math.random()-.5)*1.5,vy:2.6,vz:dz*2.2+(Math.random()-.5)*1.5,yaw,spin:(Math.random()-.5)*9,roll:0,rollV:7,sleep:0,age:0});
+ e.rag={P,L,sleep:0,t:0,fast:!!bm||!J,look:e.look||e.team};
+ const h=P.haR;/* the best gun falls, not the knife in the hand */const dg=V4.mainOf&&V4.mainOf(e)||(e.gun??6);if(dg)drops.push({gun:dg,skin:window.hsSkinOf?hsSkinOf(e,dg):null,at:e.ats?e.ats[dg]|0:0,x:h.x,y:h.y,z:h.z,vx:dx*2.2+(Math.random()-.5)*1.5,vy:2.6,vz:dz*2.2+(Math.random()-.5)*1.5,yaw,spin:(Math.random()-.5)*9,roll:0,rollV:7,sleep:0,age:0});
  if(drops.length>30)drops.shift();if(window.hsAt)hsAt('body',1.1,e.x,e.z,6,{at:.22,rate:.92+Math.random()*.16})}
 function collidePt(p){const G=floorAt(p.x,p.z,p.y),R=.1;if(FL&&G>p.y+.5&&G<90){p.x=p.ox;p.z=p.oz}else if(p.y<G+R){p.y=G+R;p.ox+=(p.x-p.ox)*.35;p.oz+=(p.z-p.oz)*.35;p.oy=p.y}
  for(const b of B){if(Math.abs(p.x-b[0])>b[2]/2+R||Math.abs(p.z-b[1])>b[3]/2+R||p.y>b[4]+R)continue;
   const l=p.x-(b[0]-b[2]/2-R),rr=(b[0]+b[2]/2+R)-p.x,f=p.z-(b[1]-b[3]/2-R),bk=(b[1]+b[3]/2+R)-p.z,tp=b[4]+R-p.y,m=Math.min(l,rr,f,bk,tp);
   if(m==tp){p.y=b[4]+R;p.oy=p.y}else if(m==l)p.x=b[0]-b[2]/2-R;else if(m==rr)p.x=b[0]+b[2]/2+R;else if(m==f)p.z=b[1]-b[3]/2-R;else p.z=b[1]+b[3]/2+R}}
-function stepRag(r,dt){if(r.sleep>.7)return;const n=Math.max(1,Math.min(3,Math.round(dt*60))),h=1/60;
- for(let it=0;it<n;it++){
-  for(const k of RG_P){const p=r.P[k],vx=(p.x-p.ox)*.988,vy=(p.y-p.oy)*.99,vz=(p.z-p.oz)*.988;p.ox=p.x;p.oy=p.y;p.oz=p.z;p.x+=vx;p.y+=vy-20*h*h;p.z+=vz}
+// knees only bend forwards and elbows only backwards: push a joint that went the wrong way back over the line between its ends
+function ragJoint(A,J,C,f,s,m){const o=((J.x-(A.x+C.x)/2)*f[0]+(J.y-(A.y+C.y)/2)*f[1]+(J.z-(A.z+C.z)/2)*f[2])*s-m;if(o>=0)return;const k=-o*.4*s;J.x+=f[0]*k;J.y+=f[1]*k;J.z+=f[2]*k;for(const q of[A,C]){q.x-=f[0]*k*.5;q.y-=f[1]*k*.5;q.z-=f[2]*k*.5}}
+// what is in front of a body: across the hips (or shoulders) times up along the spine
+const ragFw=(L,R,a,b)=>{const x=L.x-R.x,y=L.y-R.y,z=L.z-R.z,u=b.x-a.x,v=b.y-a.y,w=b.z-a.z,f=[y*w-z*v,z*u-x*w,x*v-y*u],l=Math.hypot(...f)||1;return f.map(q=>q/l)};
+// the body does not drop like a stone: the hit jerks it, then the legs give way over half a second, like in CS2
+function stepRag(r,dt){if(r.sleep>.7||!(dt>0))return;const n=Math.max(1,Math.min(3,Math.round(dt*60))),h=Math.min(.02,Math.max(.002,dt/n)),fr=h*60;/* real seconds, whatever the screen's rate */
+ for(let it=0;it<n;it++){const hr=h/(r.h||1/60),t=r.t=(r.t||0)+h;r.h=h;const u=r.fast?1:Math.max(0,Math.min(1,(t-.08)/.5)),g=20*(.12+.88*u*u*(3-2*u)),dm=Math.pow(t<.34&&!r.fast?.955:.988,fr)*hr;
+  for(const k of RG_P){const p=r.P[k],ft=t<.36&&!r.fast&&k[0]=='f'?Math.pow(.4,fr):1,vx=(p.x-p.ox)*dm*ft,vy=(p.y-p.oy)*Math.pow(.99,fr)*hr,vz=(p.z-p.oz)*dm*ft;p.ox=p.x;p.oy=p.y;p.oz=p.z;p.x+=vx;p.y+=vy-g*h*h;p.z+=vz}
+  {const P=r.P,a=ragFw(P.hipL,P.hipR,P.pelvis,P.chest),b=ragFw(P.shL,P.shR,P.chest,P.neck);for(const s of'LR'){ragJoint(P['hip'+s],P['kn'+s],P['ft'+s],a,1,.015);ragJoint(P['sh'+s],P['el'+s],P['ha'+s],b,-1,-.04)}}
   for(let k=0;k<4;k++){for(const[a,b,l]of r.L){const A=r.P[a],C=r.P[b],dx=C.x-A.x,dy=C.y-A.y,dz=C.z-A.z,d=Math.hypot(dx,dy,dz)||1e-6,f=(d-l)/d*.5;A.x+=dx*f;A.y+=dy*f;A.z+=dz*f;C.x-=dx*f;C.y-=dy*f;C.z-=dz*f}
    for(const k2 of RG_P)collidePt(r.P[k2])}
   let mv=0;for(const k of RG_P){const p=r.P[k];mv+=Math.abs(p.x-p.ox)+Math.abs(p.z-p.oz)+Math.abs(p.y-p.oy)}
-  r.sleep=mv<.012?r.sleep+h:0}}
+  r.sleep=mv<.012*fr?r.sleep+h:0}}
 function bone(a,b,t,c){const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,L=Math.hypot(dx,dy,dz)||.01;VT=Math.asin(Math.max(-1,Math.min(1,dy/L)));
  part([(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2],Math.atan2(-dx,-dz),[0,0,0],[t,t,L+t*.7],c,0,ROUND);VT=0}
 function drawRag(r){const ct=r.look=='CT',cloth=ct?[.17,.25,.43]:[.55,.43,.25],pants=ct?[.12,.15,.25]:[.34,.3,.21],vest=ct?[.09,.11,.15]:[.25,.2,.12],P=r.P,boot=[.1,.08,.06];
@@ -108,7 +114,7 @@ function drawBodies(dt){stepMedkits(dt);
   if(e.rag)e.rag=null;
   if(match&&!dm&&e.team!=me.team&&(phase=='freeze'||performance.now()<spotGrace)&&Math.hypot(e.x-me.x,e.z-me.z)>16)continue;
   box(e.x+.15,.012,e.z+.1,.9,.012,.8,theme.shadow,0,BALL);soldier(Object.assign(e,{y:e.bot&&!FL?0:e.y||0}))}
- if(started&&me.dead&&!me._d){me._d=1;const c=Math.cos(me.pit);drops.push({gun:me.w,skin:curSkin(),at:window.hsAtt?hsAtt(me.w):0,x:me.x,y:me.y+1.3,z:me.z,vx:-Math.sin(me.yaw)*2.5+me.vx*.5,vy:2,vz:-Math.cos(me.yaw)*2.5+me.vz*.5,yaw:me.yaw,spin:5,roll:0,rollV:7,sleep:0,age:0})}else if(!me.dead)me._d=0;
+ if(started&&me.dead&&!me._d){me._d=1;const dg=mainGun()||me.w||[...own].find(i=>i&&slotOf(i)==1);if(dg)drops.push({gun:dg,skin:dg==me.w?curSkin():skinHeld(dg),at:window.hsAtt?hsAtt(dg):0,x:me.x,y:me.y+1.3,z:me.z,vx:-Math.sin(me.yaw)*2.5+me.vx*.5,vy:2,vz:-Math.cos(me.yaw)*2.5+me.vz*.5,yaw:me.yaw,spin:5,roll:0,rollV:7,sleep:0,age:0})}else if(!me.dead)me._d=0;
  for(let i=drops.length-1;i>=0;i--){const d=drops[i];stepDrop(d,dt);if((d.age+=dt)>40){drops.splice(i,1);continue}ROLL=d.roll;drawGun(d.gun,[d.x,d.y,d.z],d.yaw,[0,0,0],1);ROLL=0}
  for(const m of medkits){const pulse=1+Math.sin(performance.now()/180+m.x)*.08;box(m.x,.32,m.z,.5*pulse,.42*pulse,.5*pulse,[.08,.42,.18],0,ROUND,.15);box(m.x,.32,m.z,.12,.35,.12,[.85,1,.87],0,CUBE);box(m.x,.32,m.z,.35,.12,.12,[.85,1,.87],0,CUBE)}drawFires(dt)}
 function drawFires(dt){const now=performance.now();for(const f of fires){const fade=f.t<1.5?f.t/1.5:1;
@@ -286,13 +292,31 @@ buyKey=function(code){const m=/^Digit(\d)$/.exec(code);if(!m)return;const n=+m[1
  if(buyCol<0){if(n>=1&&n<=SHOP.length)buyCol=n-1;return}
  const it=shopF(SHOP[buyCol][1])[n-1];if(it)buy(it[0]);buyCol=-1};
 function shopF(items){if(typeof TEAMW=='undefined'||dm)return items;return items.filter(it=>{if(typeof it[0]!='number')return true;const n=W[it[0]][0];for(const t of['T','CT'])if(TEAMW[t].includes(n)&&me.team!==t)return false;return true})}
-function buyRender(){const bt=phase=='freeze'?clock+20:Math.max(0,clock-95),free=dm||!match;
- const key=[me.team,buyCol,money,own.size,Math.ceil(armor),helmet,hasKit,nades,flashes,molos,smk,dec,free?0:Math.ceil(bt),me.w].join();if(key==buyKeyStr)return;buyKeyStr=key;
- const timeTxt=free?'Buy Anytime':bt>0?'Buy Time Remaining  00:'+String(Math.ceil(bt)).padStart(2,'0'):'Buy time is over';
- const sc=[...$('buy').querySelectorAll('.list')].map(q=>q.scrollTop);$('buy').innerHTML=`<div class="hd">${timeTxt}<span class="bm">$${money}</span></div><div class="cols">`+SHOP.map(([title,items],c)=>`<div class="col${c==buyCol?' sel':''}"><h4><i>${c+1}</i>${title}</h4><div class="list">`+shopF(items).map(([id,name,price],k)=>{
+// flat signs for the things that are not guns
+const EQS={vest:'<svg viewBox="0 0 32 32"><path d="M8 3h5c0 2.500 1.200 4 3 4s3-1.500 3-4h5v8c0 2 1 3 3 4v13H5V15c2-1 3-2 3-4z"/></svg>',helm:'<svg viewBox="0 0 32 32"><path d="M3.500 20C3.500 10 9 4.500 16.500 4.500S29 10 29 19v3h-8l-2-3.500h-7L9.500 25H5z"/></svg>',kit:()=>kIcon('def')};
+const eqSign=id=>{const q=EQS[id];return q?typeof q=='function'?q():q:hudNade(id)};
+// who of your team has it already
+const mateHas=(p,id)=>typeof id=='number'?p.gun===id||V4.mainOf&&V4.mainOf(p)===id:id=='vest'?p.ar>0:id=='helm'?!!p.helm:id=='kit'?false:(p.util&&p.util[id]|0)>0;
+const TIPS={vest:['Stops part of every bullet','The number is what is left of it'],helm:['Vest and helmet','A headshot from a weak gun will not kill you'],kit:['Defuse in 5 seconds instead of 10'],fl:['Blinds and deafens','Throw it before you go in'],he:['Hurts everybody close by','Best against people who lost health'],mo:['Burns for 7 seconds','Gets people out of a corner'],sm:['Blocks the view','Bullets and explosions tear holes in it'],de:['Sounds like your gun','Draws them to the wrong place']};
+function buyTip(id){const e=$('buy').querySelector('.tip');if(!e)return;if(id==null){e.className='tip';return}const w=typeof id=='number',b=(n,v,t)=>`<p><span>${n}</span><u><i style="width:${Math.round(Math.max(.04,Math.min(1,v))*100)}%"></i></u><em>${t}</em></p>`;
+ const n=w?W[id][0]:(SHOP.flatMap(c=>c[1]).find(q=>q[0]===id)||[0,''])[1];e.innerHTML=`<b>${n}</b>`+(w?b('Damage',W[id][1]/115,Math.round(W[id][1]))+b('Fire rate',60/W[id][2]/900,Math.round(60/W[id][2])+' rpm')+b('Magazine',W[id][3]/100,W[id][3]+' / '+wx(id)[8])+b('Kill reward',wx(id)[9]/900,'$'+wx(id)[9]):(TIPS[id]||[]).map(t=>`<small>${t}</small>`).join(''));e.className='tip on'}
+// the signs get cut out one by one the first time: put each in as it is ready, without drawing the list again
+function buySigns(){if(buySigns.n===hudIconN())return;buySigns.n=hudIconN();$('buy').querySelectorAll('.sg').forEach(e=>{const u='url('+hudIcon(+e.dataset.i)+')';if(e.dataset.u!=u){e.dataset.u=u;e.style.webkitMaskImage=e.style.maskImage=u}})}
+let buyBody='',buyHov=null;
+// you, with your own gun, next to the list
+function buyBodyPic(){const L=[...own].filter(i=>i&&slotOf(i)<2).sort((a,b)=>slotOf(a)-slotOf(b)),g=L[0]||1,k=[me.skin|0,me.team,g,eqMap[g]||0].join();if(k==buyBody)return;buyBody=k;const im=$('buybody'),i=eqMap[g],q=SKINS[i],sk=i>0&&ownedSk.includes(i)&&(!q.weapon||q.weapon==W[g][0])?q:null;HS3.before(()=>{try{im.src=HS3.bodyPic(me.skin|0,me.team,620,1000,W[g][0],sk,V4.bounds(g),window.hsAtt?hsAtt(g):0).toDataURL()}catch(e){console.log('body',e.message)}})}
+function buyRender(){const bt=phase=='freeze'?clock+20:Math.max(0,clock-95),free=dm||!match,sec=Math.ceil(bt),mt=Object.values(others).filter(p=>p.team==me.team&&!dm&&match);
+ const key=[me.team,buyCol,money,[...own].join('.'),Math.ceil(armor),helmet,hasKit,nades,flashes,molos,smk,dec,free||bt>0,me.w].join()+mt.map(p=>[p.gun,p.mg,p.ar>0,p.helm,p.util?Object.values(p.util).join('.'):''].join()).join('|');
+ const time=()=>free?'Buy Anytime':bt>0?'Buy Time Remaining <b>'+String(sec/60|0).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')+'</b>':'Buy time is over',tm=$('buy').querySelector('.bt');buyBodyPic();
+ if(key==buyKeyStr&&tm){buySigns();const t=time();if(tm.dataset.t!=t){tm.dataset.t=t;tm.innerHTML=t}return}buyKeyStr=key;
+ const sc=[...$('buy').querySelectorAll('.list')].map(q=>q.scrollTop),next=free||money===Infinity?'':'Next Round Minimum: $'+Math.min(16000,money+1400+500*Math.min(4,lossN)).toLocaleString('en-US');
+ $('buy').innerHTML=`<div class="hd"><span class="bm">$${money===Infinity?'∞':money}</span><span class="bt"></span><span class="nx">${next}</span></div><div class="cols">`+SHOP.map(([title,items],c)=>`<div class="col${c==buyCol?' sel':''}"><h4><i>${c+1}</i>${title}</h4><div class="list">`+shopF(items).map(([id,nm,price],k)=>{
   const w=typeof id=='number',cnt=id=='fl'?flashes:id=='he'?nades:id=='mo'?molos:id=='sm'?smk:id=='de'?dec:0,max=id=='fl'?2:1,gr=['fl','he','mo','sm','de'].includes(id),
-   owned=w?own.has(id):id=='vest'?armor>=100:id=='helm'?armor>=100&&helmet:id=='kit'?hasKit:false,full=gr&&cnt>=max,cls='it'+(owned||full?' own':'')+(money<price&&!owned&&!full?' no':'')+(w&&me.w==id?' cur':'');
-  return`<div class="${cls}"><span class="k">${k+1}</span><span class="n">${name}</span><img src="${w?ICON[id]:EQI[id]}"><span class="p">${owned?'OWNED':full?'FULL':'$'+price}</span></div>`}).join('')+'</div></div>').join('')+'</div><div class="ft">Click an item, or press a category 1-6 and then its number  ·  scroll for more  ·  B closes</div>';$('buy').querySelectorAll('.list').forEach((q,i)=>{q.scrollTop=sc[i]||0});if(buyCol>=0&&buyCol!=buyRender.c)$('buy').querySelectorAll('.list')[buyCol].scrollIntoView({block:'nearest',inline:'nearest'});buyRender.c=buyCol}
+   owned=w?own.has(id):id=='vest'?armor>=100:id=='helm'?armor>=100&&helmet:id=='kit'?hasKit:cnt>0,full=gr?cnt>=max:owned,ok=!full&&money>=price&&(free||bt>0),cls='it'+(owned?' own':'')+(ok?' ok':'')+(w&&me.w==id?' cur':''),dots=mt.filter(p=>mateHas(p,id)).map(p=>`<i style="background:${pcOf(p)}"></i>`).join('');
+  return`<div class="${cls}"><span class="k">${k+1}</span><span class="n">${nm}</span>${w?`<em class="sg" data-i="${id}"></em>`:`<em class="eq">${eqSign(id)}</em>`}${max>1&&cnt?`<span class="c">${cnt}/${max}</span>`:''}${dots?`<span class="dots">${dots}</span>`:''}<span class="p">$${price}</span></div>`}).join('')+'</div></div>').join('')+`</div><div class="tip"></div><div class="ft"><span>[1-6] CATEGORY, THEN THE ITEM</span><span>[B] BACK</span></div>`;
+ const t=time(),n=$('buy').querySelector('.bt');n.dataset.t=t;n.innerHTML=t;$('buy').querySelectorAll('.list').forEach((q,i)=>{q.scrollTop=sc[i]||0});if(buyHov!=null)buyTip(buyHov);if(buyCol>=0&&buyCol!=buyRender.c)$('buy').querySelectorAll('.list')[buyCol].scrollIntoView({block:'nearest',inline:'nearest'});buyRender.c=buyCol;buySigns.n=-1;buySigns()}
+{const im=document.createElement('img');im.id='buybody';im.alt='';const bg=document.createElement('div');bg.id='buybg';document.body.insertBefore(bg,$('menu'));document.body.insertBefore(im,$('menu'));
+ $('buy').addEventListener('mouseover',e=>{const it=e.target.closest&&e.target.closest('.it');let id=null;if(it){const L=it.parentNode,c=[...$('buy').querySelectorAll('.list')].indexOf(L),q=shopF(SHOP[c][1])[[...L.children].indexOf(it)];id=q?q[0]:null}if(id!==buyHov){buyHov=id;buyTip(id)}})}
 // ---------- build icons now ----------
 for(let i=0;i<W.length;i++)ICON[i]=tint(renderGun(i,null));
 for(const k of['vest','helm','kit','fl','he','mo'])EQI[k]=eqIcon(k);

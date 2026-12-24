@@ -9,10 +9,10 @@ const hostHere=()=>!onRoom()||hsRoomHost;
 const pings=[],PLIFE=7000,pgl=document.createElement('div');pgl.id='pings';document.body.insertBefore(pgl,$('menu'));
 const PK={l:'<svg viewBox="0 0 24 24"><path d="M12 22 5 11a8.200 8.200 0 1 1 14 0zM12 4.300a3.300 3.300 0 1 0 0 6.600 3.300 3.300 0 0 0 0-6.600z"/></svg>',e:'<svg viewBox="0 0 24 24"><path d="M12 1 23 12 12 23 1 12zM10.600 6l.5 8h1.800l.5-8zM12 15.500a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3z" fill-rule="evenodd"/></svg>',b:'<svg viewBox="0 0 24 24"><path d="M4 8h16v11H4zM6 10v7h6v-7zM14 10v2h4v-2zM14 14v3h4v-3zM8 5h2v3H8zM11 4h2v4h-2zM14 5h2v3h-2z" fill-rule="evenodd"/></svg>'};
 function addPing(p){const i=pings.findIndex(q=>q.by==p.by);if(i>=0){pings[i].el.remove();pings.splice(i,1)}
- p.t=performance.now();const el=p.el=document.createElement('div');el.className='pg '+p.k+' '+(p.tm=='CT'?'ct':'t');el.innerHTML='<i></i><b></b><s></s>';el.firstChild.innerHTML=p.k=='g'?`<img alt="" src="${ICON[p.g]||ICON[6]}">`:PK[p.k]||PK.l;el.children[1].textContent=p.name||'';pgl.append(el);pings.push(p);if(pings.length>8)pings.shift().el.remove();
- if(ac){snd(p.k=='e'?1180:880,.09,.16,'triangle');setTimeout(()=>ac&&snd(p.k=='e'?1180:1320,.13,.14,'triangle'),85)}}
+ p.t=performance.now();const el=p.el=document.createElement('div');el.className='pg '+p.k+' '+(p.tm=='CT'?'ct':'t');el.innerHTML='<i></i><b></b><s></s>';el.firstChild.innerHTML=p.k=='g'?`<img alt="" src="${hudIcon(p.g)||hudIcon(6)}">`:PK[p.k]||PK.l;el.children[1].textContent=p.name||'';pgl.append(el);pings.push(p);if(pings.length>8)pings.shift().el.remove();
+ if(ac){hsFx(p.k=='e'?'warn':'ping',1,{wet:.08})}}
 // what you point at: an enemy, the bomb, a gun on the floor, or a spot
-function aimAt(){const ey=me.y+1.6-me.crouch*.65,p=Math.cos(me.pit),d=[-Math.sin(me.yaw)*p,Math.sin(me.pit),-Math.cos(me.yaw)*p],eye=[me.x,ey,me.z],foes=Object.entries(others).filter(([,e])=>!e.dead&&(dm||e.team!=me.team));
+function aimAt(){const ey=me.y+1.6-me.crouch*.45,p=Math.cos(me.pit),d=[-Math.sin(me.yaw)*p,Math.sin(me.pit),-Math.cos(me.yaw)*p],eye=[me.x,ey,me.z],foes=Object.entries(others).filter(([,e])=>!e.dead&&(dm||e.team!=me.team));
  const h=hitscan(me,eye,d,0,foes,120);if(h.hit&&!(smokes.length&&smoked(...eye,...h.end)))return{k:'e',x:h.hit.e.x,y:(h.hit.e.y||0)+1.2,z:h.hit.e.z,e:h.hit.e};
  const to=(x,y,z)=>{const v=[x-eye[0],y-eye[1],z-eye[2]],l=Math.hypot(...v)||1;return l<h.dist+1.2&&(v[0]*d[0]+v[1]*d[1]+v[2]*d[2])/l>Math.cos(Math.atan(.6/l)+.02)};
  if(match&&!dm&&(bomb.on||!bomb.carrier)&&to(bomb.x,floorAt(bomb.x,bomb.z,1e9)+.1,bomb.z))return{k:'b',x:bomb.x,y:floorAt(bomb.x,bomb.z,1e9)+.4,z:bomb.z};
@@ -27,7 +27,6 @@ window.hsPingNet=m=>{const e=others[m.id];if(!e||!started||e.team!=me.team||!['l
 camHooks.push((V,dt,now)=>{for(let i=pings.length-1;i>=0;i--){const p=pings[i],age=now-p.t;if(age>PLIFE||!started||p.by!=me&&p.by.team!=me.team){p.el.remove();pings.splice(i,1);continue}
  let[x,y,f]=hsProj(V.cam,p.x,p.y+.35,p.z);let off=f<.1||x<.04||x>.96||y<.07||y>.9;if(off){if(f<.1){x=1-x;y=1.200}let dx=x-.5,dy=y-.5;const k=Math.max(Math.abs(dx)/.45,Math.abs(dy)/.4,1e-3);x=.5+dx/k;y=.5+dy/k}
  const d=Math.hypot(p.x-V.cam.x,p.y-V.cam.y,p.z-V.cam.z),s=p.el.style;s.transform=`translate(${(x*innerWidth).toFixed(1)}px,${(y*innerHeight).toFixed(1)}px) translate(-50%,-100%) scale(${(age<220?1.500-.5*age/220:1)*(off?.8:1)})`;s.opacity=Math.min(1,(PLIFE-age)/700)*(Math.hypot(x-.5,(y-.5)*.6)<.05?.45:1);const n=Math.round(d)+' m';if(p.d!==n){p.d=n;p.el.lastChild.textContent=n}}});
-frame=(f=>now=>{f(now);if(!pings.length||!started)return;const R=$('radar').getContext('2d');if(!R)return;R.save();R.translate(75,75);R.rotate(me.yaw);R.scale(2.2,2.2);R.translate(-me.x,-me.z);for(const p of pings){const a=((now-p.t)%900)/900;R.strokeStyle=p.k=='e'?`rgba(255,70,60,${1-a})`:`rgba(255,255,255,${1-a})`;R.lineWidth=.8;R.beginPath();R.arc(p.x,p.z,1+a*5,0,7);R.stroke();R.fillStyle=p.k=='e'?'#ff4a3c':'#fff';R.beginPath();R.arc(p.x,p.z,1.1,0,7);R.fill()}R.restore()})(frame);
 newRound=(f=>()=>{for(const p of pings)p.el.remove();pings.length=0;for(const e of Object.values(others))e.ord=null;f()})(newRound);
 
 // ---------- radio ----------

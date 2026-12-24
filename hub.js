@@ -26,12 +26,12 @@ const S=(v,n,d)=>typeof v==='string'&&v.trim()?v.trim().slice(0,n):d,T=v=>v==='T
    case'room:create':{this.leave(p);let c=typeof m.code==='string'&&/^[A-Z0-9]{3,8}$/.test(m.code)&&!this.rooms.has(m.code)?m.code:this.code();
     p.name=S(m.pname,20,'Player');p.team=T(m.team);p.look=p.team;p.rk=Number.isInteger(m.rk)&&m.rk>=-1&&m.rk<18?m.rk:-1;p.quote=S(m.quote,60,'').replace(/[<>]/g,'');p.clip=CL(m.clip);
     const r={id:c,v:V(m.v),name:S(m.name,24,'Hop Strike room'),mode:m.mode==='dm'?'dm':'bomb',phys:m.phys==='arc'?'arc':'cs2',len:+m.len===13?13:+m.len===3?3:8,tod:+m.tod===1?1:+m.tod===2?2:0,map:Math.max(0,Math.min(40,m.map|0)),botsReq:Math.max(0,Math.min(10,m.bots|0)),hostId:p.id,started:false,players:new Map([[p.id,p]])};
-    this.rooms.set(c,r);p.room=r;return this.tell(p,{t:'joined',room:this.view(r),host:true})}
+    this.rooms.set(c,r);p.room=r;return this.tell(p,{t:'joined',me:p.id,room:this.view(r),host:true})}
    case'room:join':{const r=this.rooms.get(String(m.id||'').toUpperCase());if(!r)return this.tell(p,{t:'room-error',message:'Room not found'});
     if(V(m.v)!==r.v)return this.tell(p,{t:'room-error',message:'That room is on a different game version. Refresh the page (both players) and try again'});
     if(r.players.size>=10&&!r.players.has(p.id))return this.tell(p,{t:'room-error',message:'Room is full'});
     if(p.room&&p.room!==r)this.leave(p);p.name=S(m.pname,20,'Player');p.team=T(m.team);p.look=p.team;p.rk=Number.isInteger(m.rk)&&m.rk>=-1&&m.rk<18?m.rk:-1;p.quote=S(m.quote,60,'').replace(/[<>]/g,'');p.clip=CL(m.clip);r.players.set(p.id,p);p.room=r;
-    this.tell(p,{t:'joined',room:this.view(r),host:r.hostId===p.id});return this.cast(r,{t:'roomstate',room:this.view(r)},p.id)}
+    this.tell(p,{t:'joined',me:p.id,room:this.view(r),host:r.hostId===p.id});return this.cast(r,{t:'roomstate',room:this.view(r)},p.id)}
    case'room:leave':return this.leave(p);
    case'room:me':{const r=p.room;p.skin=Math.max(0,Math.min(20,m.skin|0));p.gun=Math.max(0,Math.min(40,m.gun|0));p.sk=Number.isInteger(m.sk)?m.sk:typeof m.sk==='string'?m.sk.slice(0,24):0;let cc=false;if('clip' in m){const c=CL(m.clip);cc=c!==(p.clip||'');p.clip=c}return r&&(!r.started||cc)?this.cast(r,{t:'roomstate',room:this.view(r)}):undefined}
    case'room:team':{const r=p.room;if(!r)return;p.team=T(m.team);p.look=p.team;return this.cast(r,{t:'roomstate',room:this.view(r)})}

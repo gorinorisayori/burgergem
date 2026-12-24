@@ -27,12 +27,12 @@ class PollSock{constructor(base){this.base=base;this.readyState=0;this.alive=tru
  flush(){this.t=null;if(!this.out.length||!this.alive)return;const b=JSON.stringify(this.out);this.out=[];fetch(this.base+'/poll/send?cid='+this.cid,{method:'POST',body:b,headers:{'Content-Type':'text/plain'}}).catch(()=>{})}
  async loop(){while(this.alive){try{const r=await fetch(this.base+'/poll/recv?cid='+this.cid);if(r.status===410)break;const a=await r.json();for(const m of a)this.onmessage&&this.onmessage({data:JSON.stringify(m)})}catch(e){await new Promise(r=>setTimeout(r,800))}}this.alive=false;this.readyState=3;this.onclose&&this.onclose()}
  close(){this.alive=false;this.readyState=3}}
-let connecting=false;
-function connectWs(url,cb){if(connecting)return;connecting=true;status('Connecting to the game server…');let settled=false,wsk=null;
- const wire=(sk,compat)=>{sk.onopen=()=>{if(settled)return;settled=true;connecting=false;ws=sk;status(compat?'Connected (compatibility mode)':'Connected to the game server');cb&&cb()};
-  sk.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}onNet(m)};
+let connecting=false,afterC=[];
+function connectWs(url,cb){if(connecting){/* already on its way: do this too once it is there */cb&&afterC.push(cb);return}connecting=true;afterC=[];status('Connecting to the game server…');let settled=false,wsk=null,fell=false;
+ const wire=(sk,compat)=>{sk.onopen=()=>{if(settled){if(ws!==sk)try{sk.close()}catch(e){}return}settled=true;connecting=false;ws=sk;status(compat?'Connected (compatibility mode)':'Connected to the game server');cb&&cb();for(const f of afterC.splice(0))f()};
+  sk.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}if(ws===sk)onNet(m)};// an old line that is still closing must not hand out its own player number
   sk.onclose=()=>{if(ws===sk){netLost('Disconnected from the game server')}else if(!settled){if(!compat)fallback();else{settled=true;connecting=false;status('Could not reach the game server. Check the address and that it is awake.')}}};sk.onerror=()=>{}};
- const fallback=()=>{if(settled)return;try{wsk&&wsk.close()}catch(e){}status('Trying compatibility mode…');const base=url.replace(/^ws/i,'http').replace(/\/(api\/)?ws$/,'');wire(new PollSock(base),true)};
+ const fallback=()=>{if(settled||fell)return;fell=true;try{wsk&&wsk.close()}catch(e){}status('Trying compatibility mode…');const base=url.replace(/^ws/i,'http').replace(/\/(api\/)?ws$/,'');wire(new PollSock(base),true)};
  try{wsk=new WebSocket(url);wire(wsk,false)}catch(e){return fallback()}
  setTimeout(()=>{if(!settled&&wsk&&wsk.readyState!==1)fallback()},5000)}
 async function hostP2P(msg){status('Opening your room…');try{await loadPeerJS()}catch(e){status(e.message);return false}
@@ -78,7 +78,7 @@ window.hsNetConnect=()=>connectMode(()=>send({t:'rooms'}));
 function onNet(m){if(!m||!m.t)return;switch(m.t){
  case'id':myId=m.id;return;
  case'rooms':showRooms(m.rooms||[]);return;
- case'joined':joined(m);return;
+ case'joined':if(m.me!=null)myId=m.me;joined(m);return;
  case'roomstate':if(m.room)m.room.swap=m.swap;roomState(m.room);return;
  case'roomstart':startOnline(m.room);return;
  case'roomend':hsRoom=m.room;hsRoomStarted=false;return;
@@ -101,10 +101,10 @@ function onNet(m){if(!m||!m.t)return;switch(m.t){
  case'nade':if(started)remoteNade(m);return;
  case'drop':case'take':case'sk?':case'sk!':if(window.hsSkNet)hsSkNet(m);return}}
 function applyState(m){if(!started)return;let e=others[m.id];if(!e){e=others[m.id]={id:m.id,bot:false,human:true,x:m.x,y:m.y,z:m.z,yaw:m.yaw}}
- if(m.pf)e.pf=m.pf; e.name=String(m.name||'Player').replace(/[<>&"]/g,'').slice(0,26);e.team=m.team==='T'||m.team==='CT'?m.team:'X'+m.id;e.look=m.look;e.skin=m.skin;e.gun=m.w;(e.sks||(e.sks={}))[m.w]=m.sk;(e.ats||(e.ats={}))[m.w]=m.at&7;e.hp=m.hp;e.k=m.k;e.d=m.d;e.crouch=m.crouch;e.act=m.act;e.ac=m.ac;e.hasKit=m.kit;e.pit=m.pit;
+ if(m.pf)e.pf=m.pf; e.name=String(m.name||'Player').replace(/[<>&"]/g,'').slice(0,26);e.team=m.team==='T'||m.team==='CT'?m.team:'X'+m.id;e.look=m.look;e.skin=m.skin;e.gun=m.w;(e.sks||(e.sks={}))[m.w]=m.sk;(e.ats||(e.ats={}))[m.w]=m.at&7;e.hp=m.hp;e.k=m.k;e.d=m.d;e.crouch=m.crouch;window.hsCarried&&hsCarried(e,m);e.act=m.act;e.ac=m.ac;e.hasKit=m.kit;e.pit=m.pit;
  e.tx=m.x;e.ty=m.y;e.tz=m.z;e.tyaw=m.yaw;const was=e.dead;e.dead=m.dead?1e9:0;if(was&&!e.dead){e.x=m.x;e.y=m.y;e.z=m.z}}
 function applyBots(arr){const keep=new Set();for(const v of arr){keep.add(v.key);let b=others[v.key];if(!b){b=others[v.key]={bot:true,roomBot:true,id:v.key,x:v.x,y:v.y,z:v.z,yaw:v.yaw}}
- b.name=v.name;b.team=v.team;b.look=v.look;b.hp=v.hp;b.k=v.k;b.d=v.d;b.gun=v.gun;b.skin=v.skin;b.crouch=v.crouch;b.ar=v.ar;b.helm=v.helm;b.pit=v.pit;b.df=v.df;const was=b.dead;b.dead=v.dead;b.tx=v.x;b.ty=v.y;b.tz=v.z;b.tyaw=v.yaw;if(was&&!b.dead){b.x=v.x;b.y=v.y;b.z=v.z}}
+ b.name=v.name;b.team=v.team;b.look=v.look;b.hp=v.hp;b.k=v.k;b.d=v.d;b.gun=v.gun;b.skin=v.skin;b.crouch=v.crouch;b.ar=v.ar;b.helm=v.helm;b.pit=v.pit;b.df=v.df;b.kn=!!v.kn;const was=b.dead;b.dead=v.dead;b.tx=v.x;b.ty=v.y;b.tz=v.z;b.tyaw=v.yaw;if(was&&!b.dead){b.x=v.x;b.y=v.y;b.z=v.z}}
  for(const k of Object.keys(others))if(others[k].bot&&!keep.has(k))delete others[k]}
 function packBomb(){return{on:!!bomb.on,x:bomb.x||0,z:bomb.z||0,prog:bomb.prog||0,carrier:keyOf(bomb.carrier)}}
 function applyRS(m){const prev=phase;phase=m.phase;clock=m.clock;round=m.round;wins={T:m.wins.T,CT:m.wins.CT,done:!!m.wins.done};dmOver=m.dmOver||0;plan=m.plan==='B'?'B':'A';
@@ -114,12 +114,12 @@ function clientNR(m){window.__bh=performance.now();round=m.round;plan=m.plan;win
  for(const p of everyone())freshLife(p);if(m.round==1)hsNewMatch();bomb={on:false,carrier:fromKey(m.carrier),x:0,z:0,t:40,prog:0};if(me.dead)loadout();
  const q=m.pos['p'+myId];if(q)Object.assign(me,{x:q[0],z:q[1],y:Math.max(0,floorAt(q[0],q[1])),hp:100,dead:0,yaw:q[2],vx:0,vy:0,vz:0,pit:0,crouch:0});
  W.forEach((w,i)=>ammo[i]=w[3]);refill();reload=0;buying=false;for(const k in m.guns)if(others[k])others[k].gun=m.guns[k];
- announce('ROUND '+round+(bomb.carrier==me?'  -  YOU HAVE THE BOMB':'')+'\nPress B to buy',5)}
+ announce('ROUND '+round+(bomb.carrier==me?'  -  YOU HAVE THE BOMB':'')+(document.body.dataset.touch=='1'?'\nTap BUY for guns':'\nPress B to buy'),5)}
 function clientEnd(m){if(phase=='over')return;window.hsOver&&hsOver(m.why);phase='over';fastFwd=false;clock=m.wins.done?7:5;wins={T:m.wins.T,CT:m.wins.CT,done:!!m.wins.done};
  window.hsMvpNet=m.mv===undefined?undefined:[fromKey(m.mv),m.mn|0,m.mw];hsRoundPay(m.w,m.why);
  announce((m.w=='T'?'TERRORISTS':'COUNTER-TERRORISTS')+' WIN\n'+m.why,5);window.hsSting&&hsSting(m.w==me.team);
  if(wins.done)announce((m.w==me.team?'YOU WON THE MATCH':'MATCH LOST')+'  '+wins.T+' - '+wins.CT,7);
- if(/exploded/.test(m.why)&&bomb.on){boomSnd([bomb.x,0,bomb.z],2);if(!me.dead&&Math.hypot(me.x-bomb.x,me.z-bomb.z)<16){hurt=1;die('The bomb')}}}
+ if(/exploded/.test(m.why)&&bomb.on){boomSnd([bomb.x,0,bomb.z],2);hsC4Boom();if(!me.dead&&Math.hypot(me.x-bomb.x,me.z-bomb.z)<16){hurt=1;die('The bomb')}}}
 window.clientStep=dt=>{clock=Math.max(0,clock-dt);if(banner>0&&(banner-=dt)<=0)$('banner').textContent='';
  if(match&&dm&&me.dead>1e8){me.rt=(me.rt===undefined?2.5:me.rt)-dt;if(me.rt<=0){me.rt=undefined;dmSpawn(me)}}
  if(acting()){me.vx=me.vz=0;act+=dt}else act=0;
@@ -133,8 +133,8 @@ function remoteNade(m){if(!NADES[m.type]||![m.x,m.y,m.z,m.vx,m.vy,m.vz].every(Nu
 // ---------- per-frame ----------
 window.hsNetTick=dt=>{if(!online())return;
  const a=1-Math.exp(-dt*16);for(const k in others){const e=others[k];if(e.tx===undefined||(hsRoomHost&&e.bot))continue;if(Math.hypot(e.tx-e.x,e.tz-e.z)>8){e.x=e.tx;e.y=e.ty;e.z=e.tz;e.yaw=e.tyaw}else{e.x+=(e.tx-e.x)*a;e.y+=(e.ty-e.y)*a;e.z+=(e.tz-e.z)*a;const d=(((e.tyaw-e.yaw+Math.PI)%(2*Math.PI))+2*Math.PI)%(2*Math.PI)-Math.PI;e.yaw+=d*a}}
- stT+=dt;if(stT>=.04){stT=0;send({t:'s',name,team:me.team,look:me.look||'CT',yaw:me.yaw,pit:me.pit,x:me.x,y:me.y,z:me.z,hp:Math.max(0,me.hp),dead:!!me.dead,k:me.k,d:me.d,w:me.w,sk:window.hsSkKey?hsSkKey():0,at:window.hsAtt?hsAtt(me.w):0,skin:me.skin||0,crouch:me.crouch,act:!!keys.KeyE,ac:window.hsC4P&&hsC4P.armed?1:0,kit:hasKit,pf:((window.hsPfN=(window.hsPfN||0)+1)%125===1&&window.hsMyPfp)?(window.hsMyPfp()||undefined):undefined})}
- if(hsRoomHost&&match){botT+=dt;if(botT>=.08){botT=0;const arr=[];for(const k in others){const b=others[k];if(b.bot)arr.push({key:k,name:b.name,team:b.team,look:b.look,x:b.x,y:b.y,z:b.z,yaw:b.yaw,hp:b.hp,k:b.k,d:b.d,dead:b.dead,gun:b.gun,skin:b.skin||0,crouch:b.crouch,ar:b.ar||0,helm:!!b.helm,pit:b.pit||0,df:bomb.on&&b.prog>0?1:0})}send({t:'bots',bots:arr})}
+ stT+=dt;if(stT>=.04){stT=0;send({t:'s',name,team:me.team,look:me.look||'CT',yaw:me.yaw,pit:me.pit,x:me.x,y:me.y,z:me.z,hp:Math.max(0,me.hp),dead:!!me.dead,k:me.k,d:me.d,w:me.w,sk:window.hsSkKey?hsSkKey():0,at:window.hsAtt?hsAtt(me.w):0,skin:me.skin||0,crouch:me.crouch,...(window.hsCarry?hsCarry():{}),act:!!keys.KeyE,ac:window.hsC4P&&hsC4P.armed?1:0,kit:hasKit,pf:((window.hsPfN=(window.hsPfN||0)+1)%125===1&&window.hsMyPfp)?(window.hsMyPfp()||undefined):undefined})}
+ if(hsRoomHost&&match){botT+=dt;if(botT>=.08){botT=0;const arr=[];for(const k in others){const b=others[k];if(b.bot)arr.push({key:k,name:b.name,team:b.team,look:b.look,x:b.x,y:b.y,z:b.z,yaw:b.yaw,hp:b.hp,k:b.k,d:b.d,dead:b.dead,gun:b.gun,skin:b.skin||0,crouch:b.crouch,ar:b.ar||0,helm:!!b.helm,pit:b.pit||0,df:b.prog>0?bomb.on?1:2:0,...(b.kn?{kn:1}:{})})}send({t:'bots',bots:arr})}
   rsT+=dt;if(rsT>=.25){rsT=0;send({t:'rs',phase,clock,round,wins:{T:wins.T||0,CT:wins.CT||0,done:!!wins.done},dmOver,plan,bomb:packBomb()})}
   regT+=dt;if(regT>=4&&hostCode){regT=0;register()}}};
 // host-only hooks

@@ -8,13 +8,14 @@
 //  p prop   [t, x,y,z, turn, seen]         something in the hand: shells, a speedloader, a power cell
 //  h jolts  [t, strength, kind]            s sounds [t, name, loudness, pitch]
 // A word at the end of a line changes how it gets there: in = falls or slams, out = shoots off and settles, lin = steady.
+import {INSPECTS} from'./inspects.js';
 const Z=t=>[t,0,0,0,0,0,0];
 const range=(n,f)=>Array.from({length:n},(_,i)=>f(i)).flat();
 // one shell after another from the belt into the tube
 const shells=(n,a,b,two)=>{const d=(b-a)/n,l=[],p=[],h=[],s=[];for(let i=0;i<n;i++){const t=a+i*d;l.push([t+d*.02,[-.05,-.3,-.02],'pinch'],[t+d*.5,[-.012,-.055,-.15],'pinch'],[t+d*.8,[-.004,-.02,-.19],'pinch']);p.push([t+d*.02,-.02,-.29,-.03,0,1],[t+d*.5,0,-.04,-.16,0,1],[t+d*.8,0,.012,-.24,0,1],[t+d*.81,0,.012,-.24,0,0]);h.push([t+d*.8,two?1:.55,'up']);s.push([t+d*.78,'shell',.24,1+i*.03])}return{l,p,h,s}};
 const sg=shells(5,.13,.8);
 // the timelines of guns whose models were rebuilt in real metres: bring the old numbers over (k), the handle's way on its own (kc)
-const real=(q,k,kc=k)=>{const at=(a,i,j,k)=>{for(let n=i;n<j;n++)if(typeof a[n]=='number')a[n]*=k};for(const n of['mp','op','kn'])if(q[n])q[n]=q[n].map(v=>v*k);for(const m of['re','dr','cy']){const t=q[m];if(!t)continue;for(const r of t.m||[])at(r,1,4,k);for(const r of t.p||[])at(r,1,4,k);for(const r of t.c||[])at(r,1,2,kc);for(const h of['l','r'])for(const r of t[h]||[])if(Array.isArray(r[1]))r[1]=r[1].map(v=>v*k)}};
+const real=(q,k,kc=k)=>{const at=(a,i,j,k)=>{for(let n=i;n<j;n++)if(typeof a[n]=='number')a[n]*=k};for(const n of['mp','op','kn'])if(q[n])q[n]=q[n].map(v=>v*k);for(const m of['re','dr','cy','in']){const t=q[m];if(!t)continue;for(const r of t.m||[])at(r,1,4,k);for(const r of t.p||[])at(r,1,4,k);for(const r of t.c||[])at(r,1,2,kc);for(const h of['l','r'])for(const r of t[h]||[])if(Array.isArray(r[1]))r[1]=r[1].map(v=>v*k)}};
 export const SEQ={
  // rock the magazine out by its front lug, hook the new one, roll the gun over and reach across for the handle
  'AK-47':{mp:[.012,-.185],re:{
@@ -191,6 +192,7 @@ export const SEQ={
  'Rocket Launcher':{dr:{b:[Z(0),[.4,-.02,.03,.03,.1,.2,.16],[.52,-.02,.025,.0,.08,.2,.16],Z(1)],l:[[0,'f'],[.2,'f'],[.42,[-.06,.03,-.5],'slap'],[.5,[-.03,.02,-.46],'slap','in'],[.62,[-.05,.02,-.48],'slap'],[.9,'f']],h:[[.5,.9,'bk']],s:[[.5,'slap',.2,.8]]}},
  // thumb the switch: a test spark
  'Zeus x27':{dr:{glow:[[.45,0],[.5,1],[.55,.2],[.6,1],[.7,0]],b:[Z(0),[.4,-.05,.07,-.01,.32,.3,.2],[.66,-.05,.07,-.01,.32,.3,.22],Z(1)],j:[[.46,0],[.5,.8],[.68,0]],s:[[.47,'zap',.16,1.2],[.57,'zap',.14,1.4]]}}};
+for(const n in INSPECTS)if(SEQ[n]){const q=INSPECTS[n];SEQ[n].in=q;if(q.pv)SEQ[n].pv=q.pv}
 real(SEQ.Glock,.66,1);real(SEQ.M4,.86);real(SEQ['MAC-10'],.6);
 const sm=t=>t*t*(3-2*t),E={in:t=>t*t,out:t=>1-(1-t)*(1-t),lin:t=>t};
 // value of a number track at time t

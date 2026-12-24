@@ -11,5 +11,5 @@
   // the original modules still contain their old drawing calls; this stand-in swallows them
   const nop=()=>1;window.HS_GL=new Proxy({},{get:(t,k)=>k in t?t[k]:nop,set:(t,k,x)=>{t[k]=x;return true}});
   await Promise.all(__ORDER__.map(n=>script('hs/js/'+n+'.js')));bar.style.width='94%';await new Promise(r=>setTimeout(r));
-  loadMap(typeof mapNo==='number'?mapNo:0);await HS3.warm();window.HS_READY=1;bar.style.width='100%';{const l=document.getElementById('hsload');l.classList.add('out');setTimeout(()=>l.remove(),320)}requestAnimationFrame(frame)}
+  loadMap(typeof mapNo==='number'?mapNo:0);await HS3.warm();window.HS_READY=1;bar.style.width='100%';{const l=document.getElementById('hsload');l.classList.add('out');setTimeout(()=>l.remove(),320)}requestAnimationFrame(frame);setTimeout(()=>{window.hsScopeWarm&&hsScopeWarm()},900);setTimeout(()=>HS3.ahead(()=>Object.entries(eqMap).filter(([w,k])=>k>0&&SKINS[k]&&ownedSk.includes(k)&&W[w]).map(([w,k])=>[W[w][0],SKINS[k],V4.bounds(+w)])).catch(e=>console.error(e)),1200)}
  catch(e){console.error(e);fail(/WebGL/i.test(e.message)?'Your browser could not start 3D graphics (WebGL). Turn on hardware acceleration in the browser settings and reload.':'Loading failed: '+e.message+'. Reload the page to try again.')}})();

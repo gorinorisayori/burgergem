@@ -122,6 +122,11 @@ function fire(e,tg,d,moving,wallMult=1){
  const head=Math.random()<.12*e.skill,n=(awp?100:(e.gun<4?16:e.gun<6?13:19)*(head?3:1))*wallMult;
  if(tg==me){hurtFrom=e;damage(n,e.gun|0,head);if(me.hp<=0){e.k++;die(e.name+(head?' (headshot)':''))}}
  else if(onlinePlay&&hsRoomJoined&&!tg.bot)window.hsBotHitHuman(e,tg,n,head);else{tg.hitFrom=[e.x,e.z];tg.hp-=n;if(tg.hp<=0){tg.dead=1e9;tg.d++;e.k++;killNotice(e.name,tg.name,e.gun||6,head)}}}
+// how people aim, not how a computer does. skill runs from .6 (a weak Normal bot) to 2.7 (the best on Realistic)
+const lineAt=(L,x)=>{let i=0;while(i<L.length-2&&x>L[i+1][0])i++;const[a,b]=L[i],[c,d]=L[i+1];return b+(d-b)*Math.max(0,Math.min(1,(x-a)/(c-a)))};
+const quick=e=>{const s=e.skill||1;return s<1.3?s:1.3+(s-1.3)*.35},/* how far off the shots at you are */aimOff=e=>lineAt([[.6,3.1],[.95,2],[1.28,1.5],[1.6,1.25],[2,1.08],[2.7,.92]],e.skill||1);
+// the eye follows where somebody was going: turn round quickly and the shots go where you would have been
+function track(e,tg,dt){const vx=tg==me?me.vx:tg.bot?tg.bvx||0:dt>0?(tg.x-(tg.lx??tg.x))/dt:0,vz=tg==me?me.vz:tg.bot?tg.bvz||0:dt>0?(tg.z-(tg.lz??tg.z))/dt:0,k=1-Math.exp(-dt*4.4),L=lineAt([[.9,.05],[1.5,.13]],e.skill||1);if(e.trk!==tg){e.trk=tg;e.avx=vx*.35;e.avz=vz*.35}e.avx+=(vx-e.avx)*k;e.avz+=(vz-e.avz)*k;e.lgx=(e.avx-vx)*L;e.lgz=(e.avz-vz)*L}
 function think(e,dt){
  const hurtNow=e.hp<e.old;e.old=e.hp;
  if((e.scan-=dt)<0||hurtNow){e.scan=.1;let best=75;e.vis=null;
@@ -135,17 +140,17 @@ function think(e,dt){
  e.t-=dt;
  const tg=e.vis&&!e.vis.dead?e.vis:null;
  if(tg){
-  if(tg!=e.target){e.target=tg;e.seen=0;e.react=(.2+Math.random()*.25)/Math.max(.5,e.skill);
+  if(tg!=e.target){e.target=tg;e.seen=0;e.trk=null;e.react=(.2+Math.random()*.25)/Math.max(.5,quick(e));
    if(!intel[e.team]||intel[e.team].t<=0){const site=Math.hypot(tg.x-SITES.A[0],tg.z-SITES.A[1])<Math.hypot(tg.x-SITES.B[0],tg.z-SITES.B[1])?'A':'B';
     if(e.team==me.team)say(e.name+': contact near '+site);intel[e.team]={site,t:6,x:tg.x,z:tg.z}}}
-  e.seen+=dt;e.mem={x:tg.x,z:tg.z,ref:tg};e.memT=4;e.prog=0;
-  const d=Math.hypot(tg.x-e.x,tg.z-e.z),rc=e.react||0,off=turn(e,tg.x,tg.z,dt,e.seen<rc?0:5*e.skill*Math.min(1,.35+(e.seen-rc)*2.5));
+  e.seen+=dt;track(e,tg,dt);e.mem={x:tg.x,z:tg.z,ref:tg};e.memT=4;e.prog=0;
+  const d=Math.hypot(tg.x-e.x,tg.z-e.z),rc=e.react||0,off=turn(e,tg.x,tg.z,dt,e.seen<rc?0:5*quick(e)*Math.min(1,.35+(e.seen-rc)*2.5));
   if(e.rel>0||e.hp<40){if(!e.cover||(e.coverT-=dt)<0){e.cover=coverFrom(e,tg);e.coverT=1.5}
    if(e.cover){travel(e,e.cover,5,dt,[tg.x,tg.z]);if(e.rel<=0&&off<.3&&e.t<=0&&e.seen>rc+.25)fire(e,tg,d,true);return}}
   if((e.flip-=dt)<0){e.flip=.25+Math.random()*.45;e.side=Math.random()<.5?-1:1;e.still=Math.random()<.5}
   const moving=!e.still&&e.gun!=10&&!(e.t<.14&&e.seen>.3&&d>10);
   if(moving){const fx=(tg.x-e.x)/d,fz=(tg.z-e.z)/d,go=d>22?.7:d<6?-.7:0;if(!walk(e,-fz*e.side+fx*go,fx*e.side+fz*go,3.8,dt))e.side*=-1}
-  if(e.rel<=0&&e.seen>rc+.22/e.skill&&off<.2&&e.t<=0)fire(e,tg,d,moving);
+  if(e.rel<=0&&e.seen>rc+.22/quick(e)&&off<.2&&e.t<=0)fire(e,tg,d,moving);
   return}
  e.target=null;e.seen=0;e.cover=null;
  if(e.clip<12&&e.rel<=0)e.rel=2.2;
@@ -162,7 +167,7 @@ function think(e,dt){
    const tr=traceShot([e.x,feet(e)+1.4,e.z],dir,d+2,pen);
    const band=tr.bands.find(b=>d>=b.t0&&d<=b.t1);
    if(band&&band.mult<.99&&off<.25){
-    const hitTarget=m.ref&&!m.ref.dead&&Math.hypot(m.ref.x-m.x,m.ref.z-m.z)<2.5?m.ref:{x:m.x,y:floorAt(m.x,m.z),z:m.z,hp:100};
+    const hitTarget={x:m.x,y:Math.max(0,floorAt(m.x,m.z,e.y)),z:m.z,hp:100};
     fire(e,hitTarget,d,false,band.mult);
     return;
    }

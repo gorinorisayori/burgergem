@@ -222,7 +222,7 @@ const ammo=W.map(w=>w[3]),keys={},others={},tracers=[];const ONE_TAP_GUNS=new Se
 let ws=null,myId=0,cool=0,reload=0,mouse=false,scope=false,adsLerp=0,inspectT=0,inspectWeapon=-1,feed=[],name='Player'+(Math.random()*99|0);
 const say=t=>{feed.push([t,performance.now()+5000])};
 function killNotice(killer,victim,weapon=me.w,head=false){const box=$('kf');if(!box)return;if(/ \(headshot\)$/.test(killer)){killer=killer.replace(/ \(headshot\)$/,'');head=true}const row=document.createElement('div'),who=n=>Object.values(others).find(p=>p.name===n),ka=who(killer),vi=who(victim),side=p=>((p||me).look||(p||me).team)=='CT'?'ct':'t';row.className='kfr'+(head?' hs':'')+(!ka?' mine':!vi?' lost':'');
- const el=(t,c,x)=>{const e=document.createElement(t);e.className=c;if(x)e.textContent=x;return e},gun=el('img','');gun.src=ICON[weapon]||ICON[6];row.append(el('span','killer '+side(ka),killer),gun);if(head)row.append(el('span','skull','☠'));row.append(el('span','victim '+side(vi),victim));
+ const el=(t,c,x)=>{const e=document.createElement(t);e.className=c;if(x)e.textContent=x;return e},gun=el('img','');gun.src=window.hudIcon?hudIcon(weapon)||hudIcon(6):ICON[weapon]||ICON[6];row.append(el('span','killer '+side(ka),killer),gun);if(head)row.append(el('span','skull','☠'));row.append(el('span','victim '+side(vi),victim));
  // newest kill goes underneath the older ones
  box.append(row);while(box.children.length>6)box.firstElementChild.remove();setTimeout(()=>row.remove(),6000)}
 const PRICE=[0,200,200,700,1500,2350,2700,3100,1200,1700,4750];
@@ -308,7 +308,7 @@ function move(dt){
  const blockedAbove=hits(me.x,me.y,me.z,1.8);
  const targetCrouch=(wantCrouch||blockedAbove)?1:0;
  me.crouch+=(targetCrouch-me.crouch)*Math.min(1,dt*14);
- const colH=1.8-me.crouch*.65;
+ const colH=1.8-me.crouch*.45;
 
  const f=(keys.KeyW?1:0)-(keys.KeyS?1:0),r=(keys.KeyD?1:0)-(keys.KeyA?1:0),sin=Math.sin(me.yaw),cos=Math.cos(me.yaw);
  let wx=-sin*f+cos*r,wz=-cos*f-sin*r;const l=Math.hypot(wx,wz)||1;wx/=l;wz/=l;
@@ -331,7 +331,7 @@ function move(dt){
 
 function shoot(){const w=W[me.w];if(cool>0||reload>0||inspectT>0||me.dead)return;if(ammo[me.w]<=0){startReload();return}
  ammo[me.w]--;cool=w[2];kick=1;if(me.w){flash=.05;shotSound(me.w,.6)}else snd(4000,.08,.2);if(!w[6])mouse=false;
- const eyeH=1.6-me.crouch*.65;
+ const eyeH=1.6-me.crouch*.45;
  const eye=[me.x,me.y+eyeH,me.z],dmg={};headHit=false;
  const crouchAcc=1-me.crouch*.45;
  const adsAcc=scope?(SCOPED(me.w)?.15:.42):1;
@@ -398,7 +398,7 @@ addEventListener('keydown',e=>{keys[e.code]=true;if(e.code=='Space'&&!/^(INPUT|T
  if(e.code=='KeyB'&&!e.repeat&&!me.dead)buying=!buying;else if(e.code=='Escape'&&buying)buying=false;
  if(buying){buyKey(e.code);return}
  if(e.code=='KeyE'&&!e.repeat&&!me.dead&&!(match&&canAct(me)&&me.ground)&&me.w>0)scope=!scope;
- if(e.code=='KeyF'&&match&&me.dead&&phase=='live'){fastFwd=!fastFwd;snd(fastFwd?880:440,.08,.2,'square')}else if(e.code=='KeyF'&&!e.repeat&&!me.dead&&!buying){inspectT=INSPECT();inspectWeapon=me.w;scope=false;sndSweep(850,540,.12,.12,'triangle')}
+ if(e.code=='KeyF'&&match&&me.dead&&phase=='live'){fastFwd=!fastFwd;snd(fastFwd?880:440,.08,.2,'square')}else if(e.code=='KeyF'&&!e.repeat&&!me.dead&&!buying){inspectT=INSPECT();inspectWeapon=me.w;scope=false;window.inspectSnd&&inspectSnd()}
  if(e.code=='Digit4'){throwNade('he');return}if(e.code=='Digit5'){throwNade('fl');return}if(e.code=='Digit6'){throwNade('mo');return}if(i>=0)pickSlot(i);if(e.code=='KeyG')window.hsDrop&&hsDrop();if(e.code=='KeyT')throwNade('mo');if(e.code=='KeyR')startReload()});
 addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('mousedown',e=>{if(buying||!active()||e.target!=cv&&e.target.id!='x')return;if(e.button==0){mouse=true;shoot()}if(e.button==2&&me.w>0)scope=!scope});
@@ -445,15 +445,9 @@ function frame(now){if(window.HS_DEV_BUILD){money=Infinity;wallet=Infinity}const
  X.style.setProperty('--g',hsCross().toFixed(1)+'px');
  $('hurt').style.opacity=hurt;$('scope').style.display=sniperScope&&!me.dead?'block':'none';
  feedback(dt);
- $('money').textContent=window.HS_DEV_BUILD?'$∞':'$'+money;
  $('buy').style.display=buying?'block':'none';document.body.dataset.buying=buying?'1':'0';
  if(window.v12){if(buying)buyRender();else buyCol=-1}
- // radar: rotates with you
- const R=$('radar').getContext('2d');if(R){R.clearRect(0,0,150,150);R.save();R.translate(75,75);R.rotate(me.yaw);R.scale(2.2,2.2);R.translate(-me.x,-me.z);
-  R.fillStyle='#9a8';for(const b of B)R.fillRect(b[0]-b[2]/2,b[1]-b[3]/2,b[2],b[3]);
-  if(match&&!dm){R.fillStyle='#fc4';R.font='bold 6px monospace';for(const k in SITES)R.fillText(k,SITES[k][0]-2,SITES[k][1]+2);if(bomb.on)R.fillRect(bomb.x-1,bomb.z-1,2,2)}
-  for(const e of Object.values(others)){const ally=match&&e.team==me.team;if(!e.dead&&(ally||(match?e.spotted>0:Math.hypot(e.x-me.x,e.z-me.z)<22))){R.fillStyle=ally?'#6bf':'#f44';R.fillRect(e.x-.8,e.z-.8,1.6,1.6)}}
-  R.restore();R.fillStyle='#4f4';R.fillRect(72,72,6,6)}
+ if(started)radarFrame(now);
  if(match)matchHud();else $('score').textContent=[{...me,name:name+' (you)'},...Object.values(others)].sort((a,b)=>b.k-a.k).map(p=>`${p.name}  ${p.k} / ${p.d}`).join('\n');
- feed=feed.filter(f=>f[1]>now).slice(-5);$('feed').textContent=feed.map(f=>f[0]).join('\n');
+ feed=feed.filter(f=>f[1]>now).slice(-5);if(window.hsFeed&&started)hsFeed(feed);else $('feed').textContent=feed.map(f=>f[0]).join('\n');
  requestAnimationFrame(frame)}

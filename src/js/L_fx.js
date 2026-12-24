@@ -53,11 +53,10 @@ let headHit=false,hurtFrom=null,shake=0,streak=0,popT=0,markT=0,dirT=0,hudKey=''
 const nums=[];
 const hurtBase=hurtEnemy;
 hurtEnemy=(id,n)=>{const e=others[id],was=e.dead;hurtBase(id,n);if(was)return;
- const killed=e.bot&&e.dead,el=document.createElement('div');el.textContent=Math.round(n);el.style.color=headHit?'#ffd23a':'#fff';$('nums').appendChild(el);
- nums.push({el,p:[e.x+Math.random()*.4-.2,e.y+1.9,e.z],t:.8});
- markT=killed?.35:.16;$('mark').style.color=killed?'#f33':headHit?'#fd3':'#fff';
+ const killed=e.bot&&e.dead;if(hitMarks){const el=document.createElement('div');el.textContent=Math.round(n);el.style.color=headHit?'#ffd23a':'#fff';$('nums').appendChild(el);nums.push({el,p:[e.x+Math.random()*.4-.2,e.y+1.9,e.z],t:.8});
+ markT=killed?.35:.16;$('mark').style.color=killed?'#f33':headHit?'#fd3':'#fff'}
  hitSnd(headHit);
- if(killed){streak++;popT=1.6;$('pop').textContent=(headHit?'☠ HEADSHOT\n':'')+(['','ELIMINATED','DOUBLE KILL','TRIPLE KILL','QUAD KILL'][streak]||'ACE')+'  +$'+(dm?0:byW?300:wx(me.w)[9]);
+ if(killed){streak++;popT=hitMarks?1.6:0;$('pop').textContent=(headHit?'☠ HEADSHOT\n':'')+(['','ELIMINATED','DOUBLE KILL','TRIPLE KILL','QUAD KILL'][streak]||'ACE')+'  +$'+(dm?0:byW?300:wx(me.w)[9]);
   window.hsFx&&hsFx('kill',1,{wet:.02,at:.03})}};
 const damageBase=damage;
 damage=n=>{damageBase(n);shake=Math.min(1,shake+n/40);if(hurtFrom)dirT=1};
@@ -68,7 +67,7 @@ function feedback(dt){
  $('mark').style.opacity=markT>0?1:0;
  $('dir').style.opacity=dirT;if(hurtFrom)$('dir').style.transform=`rotate(${me.yaw-Math.atan2(me.x-hurtFrom.x,me.z-hurtFrom.z)}rad)`;
  cv.style.translate=shake?`${(Math.random()-.5)*shake*14}px ${(Math.random()-.5)*shake*14}px`:'';cv.style.scale=shake?1.03:1;
- const eyeH=1.6-me.crouch*.65;
+ const eyeH=1.6-me.crouch*.45;
  for(let i=nums.length-1;i>=0;i--){const n=nums[i];n.t-=dt;n.p[1]+=dt;
   const x=n.p[0]-me.x,y=n.p[1]-me.y-eyeH,z=n.p[2]-me.z,c=Math.cos(me.yaw),s=Math.sin(me.yaw),vx=c*x-s*z,vz=s*x+c*z,cp=Math.cos(me.pit),sp=Math.sin(me.pit),vy=cp*y+sp*vz,d=-(cp*vz-sp*y),f=1/Math.tan(inScope()?.17:(.7-adsLerp*.24));
   if(n.t<0){n.el.remove();nums.splice(i,1);continue}

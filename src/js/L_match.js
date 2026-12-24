@@ -18,7 +18,7 @@ function newRound(){botSkins();window.__bh=performance.now();round++;phase='free
  Object.assign(me,{vx:0,vy:0,vz:0,pit:0,crouch:0});W.forEach((w,i)=>ammo[i]=w[3]);reload=0;
  for(const p of Object.values(others))p.gun=round<2?1:round<3?4:[6,7,6,7,10][Math.random()*5|0];
  if(me.team=='T')bomb.carrier=me;else{const t=alive('T');bomb.carrier=t[Math.random()*t.length|0]}
- announce('ROUND '+round+(bomb.carrier==me?'  -  YOU HAVE THE BOMB':'')+'\nPress B to buy',5)}
+ announce('ROUND '+round+(bomb.carrier==me?'  -  YOU HAVE THE BOMB':'')+(document.body.dataset.touch=='1'?'\nTap BUY for guns':'\nPress B to buy'),5)}
 function endRound(w,why){if(phase=='over')return;phase='over';fastFwd=false;clock=5;wins[w]++;hsRoundPay(w,why);
  announce((w=='T'?'TERRORISTS':'COUNTER-TERRORISTS')+' WIN\n'+why,5);window.hsSting&&hsSting(w==me.team);
  if(wins[w]>=winsNeed){announce((w==me.team?'YOU WON THE MATCH':'MATCH LOST')+'  '+wins.T+' - '+wins.CT,7);clock=7;phase='over';wins.done=true}}
@@ -26,7 +26,7 @@ const nearSite=p=>Object.keys(SITES).find(k=>Math.hypot(p.x-SITES[k][0],p.z-SITE
 const nearBomb=p=>Math.hypot(p.x-bomb.x,p.z-bomb.z)<2.2;
 const canAct=p=>phase=='live'&&!p.dead&&(p.team=='T'?!bomb.on&&bomb.carrier==p&&!!nearSite(p):bomb.on&&nearBomb(p));
 function acting(){return match&&keys.KeyE&&canAct(me)&&me.ground}
-function plant(p){bomb.on=true;bomb.x=p.x;bomb.z=p.z;bomb.carrier=null;bomb.prog=0;act=0;clock=40;if(p==me)addMoney(300);announce('BOMB PLANTED AT '+(nearSite(p)||plan));snd(900,.25,.14,'square');
+function plant(p){bomb.on=true;bomb.x=p.x;bomb.z=p.z;bomb.carrier=null;bomb.prog=0;act=0;clock=40;if(p==me){addMoney(300);paid(300,'for planting the bomb')}announce('BOMB PLANTED AT '+(nearSite(p)||plan));snd(900,.25,.14,'square');
  for(const b of Object.values(others))b.path=[]}
 function die(by,kw=me.w,kh=false){if(!match){loadout();buying=false;me.hp=0;me.d++;me.dead=2;me.crouch=0;return killNotice(by,name,kw,kh)}
  buying=false;me.hp=0;me.d++;me.dead=1e9;me.crouch=0;scope=false;killNotice(by,name,kw,kh)}
@@ -38,10 +38,10 @@ function matchStep(dt){
  if(phase=='over'){if(clock<=0){if(wins.done)finishMatch();else newRound()}return}
  if(!bomb.on){const c=bomb.carrier;if(c&&c.dead){bomb.x=c.x;bomb.z=c.z;bomb.carrier=null;say('Bomb dropped')}
   if(!bomb.carrier){const p=alive('T').find(nearBomb);if(p){bomb.carrier=p;say((p==me?'You':p.name)+' picked up the bomb')}}}
- if(acting()){me.vx=me.vz=0;act+=dt;if(act>=(me.team=='T'?PLANT:DEFUSE())){if(me.team=='T')plant(me);else{addMoney(300);endRound('CT','Bomb defused')}}}else act=0;for(const p of Object.values(others))if(!p.bot){if(p.act&&canAct(p)){p.actTimer=(p.actTimer||0)+dt;if(p.actTimer>=(p.team=='T'?(p.ac?.7:1e9):p.hasKit?5:10)){p.actTimer=0;if(p.team=='T')plant(p);else endRound('CT',p.name+' defused')}}else p.actTimer=0}
+ if(acting()){me.vx=me.vz=0;act+=dt;if(act>=(me.team=='T'?PLANT:DEFUSE())){if(me.team=='T')plant(me);else{addMoney(300);paid(300,'for defusing the bomb');endRound('CT','Bomb defused')}}}else act=0;for(const p of Object.values(others))if(!p.bot){if(p.act&&canAct(p)){p.actTimer=(p.actTimer||0)+dt;if(p.actTimer>=(p.team=='T'?(p.ac?.7:1e9):p.hasKit?5:10)){p.actTimer=0;if(p.team=='T')plant(p);else endRound('CT',p.name+' defused')}}else p.actTimer=0}
  if(phase=='over')return;
  if(bomb.on){if((bomb.beep=(bomb.beep||0)-dt)<0){bomb.beep=Math.max(.12,clock/35);hsBeep()}
-  if(clock<=0){boomSnd([bomb.x,0,bomb.z],2);hurt=1;if(!me.dead&&Math.hypot(me.x-bomb.x,me.z-bomb.z)<16)die('The bomb');return endRound('T','The bomb exploded')}
+  if(clock<=0){boomSnd([bomb.x,0,bomb.z],2);hsC4Boom();hurt=1;if(!me.dead&&Math.hypot(me.x-bomb.x,me.z-bomb.z)<16)die('The bomb');return endRound('T','The bomb exploded')}
   if(!alive('CT').length)return endRound('T','All CTs eliminated')}
  else{if(!alive('T').length)return endRound('CT','All terrorists eliminated');if(!alive('CT').length)return endRound('T','All CTs eliminated');if(clock<=0)return endRound('CT','Time ran out')}}
 function objective(e,i){
@@ -99,7 +99,7 @@ function matchHud(){const t=Math.max(0,Math.ceil(clock));
  $('top').textContent=`T ${wins.T}  (${alive('T').length} alive)    ${bomb.on&&phase=='live'?'💣 ':''}${t/60|0}:${String(t%60).padStart(2,'0')}    (${alive('CT').length} alive)  ${wins.CT} CT`;
  const need=me.team=='T'?PLANT:DEFUSE();
  $('prog').style.color=me.dead&&fastFwd?'#ffd27a':'#fff';
- $('prog').textContent=act>0?(me.team=='T'?'PLANTING ':'DEFUSING ')+'█'.repeat(act/need*20|0).padEnd(20,'░'):canAct(me)?(me.team=='T'?'Press E to plant':'Hold E to defuse'):me.dead?`Spectating until next round  ·  [F] Fast-Forward: ${fastFwd?'ON (4x)':'OFF'}`:bomb.carrier==me&&performance.now()-(window.__bh||0)<5000?'You have the bomb: take it to A or B':'';
+ hsAct(act>0?act/need:0,need-act);$('prog').textContent=act>0?'':canAct(me)?(me.team=='T'?'Press E to plant':'Hold E to defuse'):me.dead?`Spectating until next round  ·  [F] Fast-Forward: ${fastFwd?'ON (4x)':'OFF'}`:bomb.carrier==me&&performance.now()-(window.__bh||0)<5000?'You have the bomb: take it to A or B':'';
  $('score').textContent=['T','CT'].map(team=>team+(team==me.team?' (your team)':'')+'\n'+everyone().filter(p=>p.team==team).map(p=>`${p.dead?'✝ ':''}${p==me?'You':p.name}  ${p.k}/${p.d}`).join('\n')).join('\n')}
 const COURT=B.slice(4),SMALL=JSON.parse(JSON.stringify(SPOT));
 const outer=h=>[[0,-h-1,h*2+4,2,6],[0,h+1,h*2+4,2,6],[-h-1,0,2,h*2,6],[h+1,0,2,h*2,6]];

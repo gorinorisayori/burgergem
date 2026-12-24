@@ -3,7 +3,7 @@
 import * as T from'three';import DATA from'./grips.json';import HD from'./handles.json';import {FREE as RAW,HANDS} from'./poses.mjs';import {SEQ} from'./reloads.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),mx=new T.Matrix4(),mixA=(a,b,k)=>a&&b?a.map((v,i)=>v+(b[i]-v)*k):null;
 // which way the palm faces (n) and the fingers point (f)
-export function basis(n,f){const y=n.clone().negate(),z=f.clone().addScaledVector(n,-f.dot(n)).normalize().negate(),x=V().crossVectors(y,z);return new T.Quaternion().setFromRotationMatrix(mx.makeBasis(x,y,z))}
+export function basis(n,f){n=n.clone().normalize();const y=n.clone().negate(),z=f.clone().addScaledVector(n,-f.dot(n)).normalize().negate(),x=V().crossVectors(y,z);return new T.Quaternion().setFromRotationMatrix(mx.makeBasis(x,y,z))}
 const G=(n,f,c,th,i=c)=>({q:basis(V(...n).normalize(),V(...f)),F:[i,c,c,c],th});
 const FREE=Object.fromEntries(Object.entries(RAW).map(([k,[n,f,c,th,i]])=>[k,G(n,f,c,th,i)]));
 // a pose for a hand of this size, with the wrist given from the point the palm touches
