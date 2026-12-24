@@ -126,7 +126,7 @@ function think(e,dt){
  const hurtNow=e.hp<e.old;e.old=e.hp;
  if((e.scan-=dt)<0||hurtNow){e.scan=.1;let best=75;e.vis=null;
   for(const p of everyone()){if(p==e||p.dead||p.team==e.team)continue;const dx=p.x-e.x,dz=p.z-e.z,d=Math.hypot(dx,dz);
-   const infront=-Math.sin(e.yaw)*dx-Math.cos(e.yaw)*dz>d*.1,heard=d<(p==me&&Math.hypot(me.vx,me.vz)>5&&me.crouch<.5?14:6)||p==me&&kick>.5&&d<(window.hsAtt&&hsAtt(me.w)&2?14:35);
+   const infront=-Math.sin(e.yaw)*dx-Math.cos(e.yaw)*dz>d*.1,heard=d<(p==me&&Math.hypot(me.vx,me.vz)>5&&me.crouch<.5?14:6)||p==me&&kick>.5&&d<(W[me.w][0]=='USP'||window.hsAtt&&hsAtt(me.w)&2?14:35);
    if(d<best&&(infront||p==e.target)&&sees(e,p)){best=d;e.vis=p}
    else if(heard&&(!e.mem||e.mem.heard)){const fresh=!e.mem;e.mem={x:p.x,z:p.z,ref:p,heard:1,wait:fresh?.25+Math.random()*.35:e.mem.wait};if(fresh)e.memT=3.6}}
   if(hurtNow&&!e.vis){const a=everyone().filter(p=>!p.dead&&p.team!=e.team).sort((a,b)=>Math.hypot(a.x-e.x,a.z-e.z)-Math.hypot(b.x-e.x,b.z-e.z))[0];if(a){e.mem={x:a.x,z:a.z,ref:a,heard:1,wait:.15+Math.random()*.2};e.memT=3.6}}}

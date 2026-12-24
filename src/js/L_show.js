@@ -1,6 +1,6 @@
 // ============ the teams step forward, after CS2: your side at the start of each half, and the winners with what they did best when the match is over ============
 let shw=null,shOff=false,shKey='';try{shOff=localStorage.getItem(KEY('hs_show'))=='0'}catch(e){}
-const shFig=[0,1,2,3,4].map(i=>({name:'show'+i,shf:1,x:0,y:0,z:0,yaw:0,pit:0,crouch:0,team:'T',look:'T',skin:0,gun:1,show:{pit:.62,yaw:.62,out:.2,up:-.2,at:[0,-.34,.36]}}));
+const shFig=[0,1,2,3,4].map(i=>({name:'show'+i,shf:1,x:0,y:0,z:0,yaw:0,pit:0,crouch:0,team:'T',look:'T',skin:0,gun:1,show:{pit:.62,yaw:.62,out:.2,up:-.2,at:[0,-.34,.36],n:i}}));
 const shBox=document.createElement('div');shBox.id='shw';shBox.innerHTML='<h2></h2><small></small>'+shFig.map(()=>'<section><b></b><span></span></section>').join('')+'<em></em>';document.body.insertBefore(shBox,$('menu'));
 // my own soldier carries my own skins
 V4.skinOf=(f=>(e,i)=>{if(!e||!e.shf)return f(e,i);if(e.of==me){const k=eqMap[i],s=SKINS[k];return k>0&&ownedSk.includes(k)&&(!s.weapon||s.weapon==W[i][0])?s:null}return e.of?f(e.of,i):null})(V4.skinOf);

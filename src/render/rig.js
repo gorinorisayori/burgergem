@@ -39,6 +39,13 @@ export class Proto{constructor(gltf,height){this.scene=gltf.scene;this.scene.upd
   const lid=new T.CircleGeometry(1,18);lid.rotateX(-Math.PI/2);lid.scale(rx*.97,1,Math.max(.06,(z1-z0)/2*.97));lid.translate(0,0,(z0+z1)/2-this.pb.Spine1.z);return this.low={geo,lid,inv:this.qb.Spine1.clone().invert(),n:keep.length/3}}}
 const FN=['Index','Middle','Ring','Pinky'],q1=Q(),q2=Q(),v1=V(),v2=V(),v3=V(),UP=V(0,1,0),FW=V(0,0,1);
 const NOM={lf:0,lr:0,dip:0,sd:0,hy:0,fl:0,fr:0,ul:0,ur:0,hp:0,hr:0,look:0,vy:0,gp:0,gy:0};
+// how a pistol is shown off, like the CS2 team intro. x to the soldier's left, y up, z to the front, metres from the shoulder:
+// w right wrist, pit/yaw/roll of the gun, l left wrist (lr: from the right shoulder), ld/lb where its fingers and its back point, pr/pl where the elbows go, lc how far the left hand is closed
+export const ONE=[
+ // gun up beside the head, the other arm hangs down
+ {pit:1.3,yaw:.35,roll:0,w:[-.1,.02,.26],pr:[-.5,-1,-.1],l:[.13,-.485,.07],ld:[.05,-1,.18],lb:[1,.05,.15],pl:[.6,-.2,-1],lc:.6},
+ // arms crossed, the gun resting towards the other shoulder
+ {pit:.46,yaw:1.3,roll:0,w:[.2,-.085,.25],pr:[-.35,-1,.35],lr:1,l:[.1,-.295,.2],ld:[-1,.1,-.05],lb:[.05,-.1,1],pl:[.8,-1,.25],lc:.75}];
 export class Rig{
  constructor(proto,{tint=null,tintK=0,arms=false}={}){this.P=proto;this.L={r:0,g:0,b:0,a:1,sun:1};const s=this.scene=clone(proto.scene);this.b={};s.traverse(o=>{if(o.isSkinnedMesh)this.mesh=o;const m=/^mixamorig:?([A-Za-z0-9]+?)(?:_\d+)?$/.exec(o.name);if(m)this.b[m[1]]=o});
   this.mesh.material=dynMat(proto.mesh.material,{tint:tint||[1,1,1],tintK,face:proto.face});if(arms)this.mesh.geometry=proto.armGeo;this.mesh.frustumCulled=false;this.mesh.castShadow=this.mesh.receiveShadow=!arms;lit(this.mesh,this.L);
@@ -78,11 +85,14 @@ export class Rig{
   // the weapon hangs off the right shoulder and follows the aim, hands go to it
   const g=s.gun,gp=s.show?s.show.pit:s.pitch+m.gp,gy=s.show?s.show.yaw:m.gy,cp=Math.cos(gp),sp=Math.sin(gp),sy=Math.sin(gy),cy_=Math.cos(gy),fw=V(sy*cp,sp,cy_*cp),up=V(-sy*sp,cp,-cy_*sp),rt=V(-cy_,0,sy);this.fk('RightArm');this.fk('LeftArm');
   const sh=this.p.RightArm.clone().lerp(this.p.LeftArm,s.two?.22:.46);const G=this.gun=sh.addScaledVector(fw,g.out-s.kick*.05).addScaledVector(up,g.up-am*.015+Math.sin(ph*2)*am*.014).addScaledVector(rt,Math.sin(ph)*am*.012);
-  if(s.show){G.copy(this.p.RightArm).add(V(...s.show.at));if((g.pis||g.two)&&g.grip&&g.grip.L)G.add(g.two?V(.08,.07,.09):V(.17,.07,.05))}/* pistols in front of the chest, so both hands get there */const at=(x,y,z)=>G.clone().addScaledVector(rt,x).addScaledVector(up,y).addScaledVector(fw,-z);this.gq=frame(fw,up,Q());
+  if(s.show&&!s.show.one){G.copy(this.p.RightArm).add(V(...s.show.at));if((g.pis||g.two)&&g.grip&&g.grip.L)G.add(g.two?V(.08,.07,.09):V(.17,.07,.05))}/* pistols in front of the chest, so both hands get there */const at=(x,y,z)=>G.clone().addScaledVector(rt,x).addScaledVector(up,y).addScaledVector(fw,-z);this.gq=frame(fw,up,Q());
   this.poleR=s.show?V(-1,-.75,.1):V(-.75,-1,-.25);this.poleL=s.show?V(1,-.9,.25):V(.55,-1,-.1);
-  const gr=g.grip;if(gr&&gr.R){this.hold(s,g,gr,G,gp,gy);return}this.fing.Left=this.fing.Right=null;let l=at(...g.l);if(s.reload>0){const w=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)},q=s.reload,m=w(.04,.18,q)*(1-w(.82,.96,q)),d=w(.2,.32,q)*(1-w(.48,.62,q)),c=w(.64,.72,q)*(1-w(.78,.86,q));l=l.lerp(at(-.02,g.pis?-.12:-.1,g.pis?.07:-.1),m).lerp(at(-.1,-.42,.08),d).lerp(at(-.03,.07,g.pis?-.02:-.08),c)}
+  const gr=g.grip;if(gr&&gr.R&&s.show&&s.show.one){this.oneHand(s.show,gr.R,G);return}if(gr&&gr.R){this.hold(s,g,gr,G,gp,gy);return}this.fing.Left=this.fing.Right=null;let l=at(...g.l);if(s.reload>0){const w=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)},q=s.reload,m=w(.04,.18,q)*(1-w(.82,.96,q)),d=w(.2,.32,q)*(1-w(.48,.62,q)),c=w(.64,.72,q)*(1-w(.78,.86,q));l=l.lerp(at(-.02,g.pis?-.12:-.1,g.pis?.07:-.1),m).lerp(at(-.1,-.42,.08),d).lerp(at(-.03,.07,g.pis?-.02:-.08),c)}
   this.hands(at(.005,-.055,.1),fw.clone().addScaledVector(up,-.3),rt.clone(),l,fw.clone().addScaledVector(rt,g.pis?.35:.5).addScaledVector(up,g.pis?-.2:.1),rt.clone().multiplyScalar(g.pis?-.9:-.75).addScaledVector(up,g.pis?.1:-.65));
   this.curlA.Right=1.05;this.curlA.Left=g.pis?1.0:.85;this.write()}
+ // a pistol shown off: the right wrist goes where the pose wants it and the gun follows, the left arm is free
+ oneHand(sh,R,G){const o=sh.one,k=(this.P.arm[0]+this.P.arm[1])/.53,cp=Math.cos(sh.pit),sp=Math.sin(sh.pit),sy=Math.sin(sh.yaw),cy=Math.cos(sh.yaw),fw=V(sy*cp,sp,cy*cp),u0=V(-sy*sp,cp,-cy*sp),r0=V(-cy,0,sy),ro=sh.roll||0,rt=r0.clone().multiplyScalar(Math.cos(ro)).addScaledVector(u0,Math.sin(ro)),up=u0.multiplyScalar(Math.cos(ro)).addScaledVector(r0,-Math.sin(ro)),D=v=>V().addScaledVector(rt,v.x).addScaledVector(up,v.y).addScaledVector(fw,-v.z),
+   w=this.p.RightArm.clone().add(V(...o.w).multiplyScalar(k)),l=(o.lr?this.p.RightArm:this.p.LeftArm).clone().add(V(...o.l).multiplyScalar(k));G.copy(w).sub(D(R.o));this.poleR=V(...o.pr);this.poleL=V(...o.pl);this.grab('Right',R);this.fing.Left=null;this.curlA.Left=o.lc;this.hands(w,D(V(0,0,-1).applyQuaternion(R.q)),D(V(0,1,0).applyQuaternion(R.q)),l,V(...o.ld).normalize(),V(...o.lb).normalize());this.write()}
  // both hands on the gun, each where tools/grips.mjs put it
  hold(s,g,gr,G,gp,gy){const w=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)},q=s.reload>0?s.reload:0,rh=w(0,.15,q)*(1-w(.82,1,q)),pt=gp+rh*.22,ro=-rh*.45,cp=Math.cos(pt),sp=Math.sin(pt),sy=Math.sin(gy),cy=Math.cos(gy),fw=V(sy*cp,sp,cy*cp),u0=V(-sy*sp,cp,-cy*sp),r0=V(-cy,0,sy),rt=r0.clone().multiplyScalar(Math.cos(ro)).addScaledVector(u0,Math.sin(ro)),up=u0.multiplyScalar(Math.cos(ro)).addScaledVector(r0,-Math.sin(ro));
   const D=v=>V().addScaledVector(rt,v.x).addScaledVector(up,v.y).addScaledVector(fw,-v.z),at=v=>D(v).add(G),dir=k=>D(V(0,0,-1).applyQuaternion(k.q)),back=k=>D(V(0,1,0).applyQuaternion(k.q)),R=gr.R,L=gr.L;
