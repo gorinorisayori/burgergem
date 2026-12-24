@@ -1,4 +1,5 @@
 // Plays every gun's reload, raise and bolt cycle and measures how deep any part of a hand or forearm goes into the gun.
+// ATT=1 puts every attachment on the guns first.
 // node tools/build.mjs dist && cp server.js hub.js feedback.js dist/ && node tools/checkhands.mjs [guns] [looks: t,ct,...] [show every bad moment: 1]
 import {Worker,isMainThread,parentPort,workerData} from'worker_threads';import {field} from'./solid.mjs';
 if(!isMainThread){const{name,parts,sets}=workerData,F={};for(const k in parts)F[k]=field(parts[k],{cell:.003,pad:.03,close:.004});

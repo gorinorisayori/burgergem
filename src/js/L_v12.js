@@ -75,7 +75,7 @@ function makeRag(e){const yaw=e.yaw||0,c=Math.cos(yaw),s=Math.sin(yaw),P={};
   P[k]={x,y,z,ox:x-dx*sp-vx-dx*sw*w/60+(Math.random()-.5)*.006,oy:y-up,oz:z-dz*sp-vz-dz*sw*w/60+(Math.random()-.5)*.006}}
  const L=RG_LINK.map(([a,b])=>[a,b,Math.hypot(P[a].x-P[b].x,P[a].y-P[b].y,P[a].z-P[b].z)]);
  e.rag={P,L,sleep:0,look:e.look||e.team};
- const h=P.haR;drops.push({gun:e.gun??6,skin:window.hsSkinOf?hsSkinOf(e,e.gun??6):null,x:h.x,y:h.y,z:h.z,vx:dx*2.2+(Math.random()-.5)*1.5,vy:2.6,vz:dz*2.2+(Math.random()-.5)*1.5,yaw,spin:(Math.random()-.5)*9,roll:0,rollV:7,sleep:0,age:0});
+ const h=P.haR;drops.push({gun:e.gun??6,skin:window.hsSkinOf?hsSkinOf(e,e.gun??6):null,at:e.ats?e.ats[e.gun??6]|0:0,x:h.x,y:h.y,z:h.z,vx:dx*2.2+(Math.random()-.5)*1.5,vy:2.6,vz:dz*2.2+(Math.random()-.5)*1.5,yaw,spin:(Math.random()-.5)*9,roll:0,rollV:7,sleep:0,age:0});
  if(drops.length>30)drops.shift();if(window.hsAt)hsAt('body',1.1,e.x,e.z,6,{at:.22,rate:.92+Math.random()*.16})}
 function collidePt(p){const G=floorAt(p.x,p.z,p.y),R=.1;if(FL&&G>p.y+.5&&G<90){p.x=p.ox;p.z=p.oz}else if(p.y<G+R){p.y=G+R;p.ox+=(p.x-p.ox)*.35;p.oz+=(p.z-p.oz)*.35;p.oy=p.y}
  for(const b of B){if(Math.abs(p.x-b[0])>b[2]/2+R||Math.abs(p.z-b[1])>b[3]/2+R||p.y>b[4]+R)continue;
@@ -108,7 +108,7 @@ function drawBodies(dt){stepMedkits(dt);
   if(e.rag)e.rag=null;
   if(match&&!dm&&e.team!=me.team&&(phase=='freeze'||performance.now()<spotGrace)&&Math.hypot(e.x-me.x,e.z-me.z)>16)continue;
   box(e.x+.15,.012,e.z+.1,.9,.012,.8,theme.shadow,0,BALL);soldier(Object.assign(e,{y:e.bot&&!FL?0:e.y||0}))}
- if(started&&me.dead&&!me._d){me._d=1;const c=Math.cos(me.pit);drops.push({gun:me.w,skin:curSkin(),x:me.x,y:me.y+1.3,z:me.z,vx:-Math.sin(me.yaw)*2.5+me.vx*.5,vy:2,vz:-Math.cos(me.yaw)*2.5+me.vz*.5,yaw:me.yaw,spin:5,roll:0,rollV:7,sleep:0,age:0})}else if(!me.dead)me._d=0;
+ if(started&&me.dead&&!me._d){me._d=1;const c=Math.cos(me.pit);drops.push({gun:me.w,skin:curSkin(),at:window.hsAtt?hsAtt(me.w):0,x:me.x,y:me.y+1.3,z:me.z,vx:-Math.sin(me.yaw)*2.5+me.vx*.5,vy:2,vz:-Math.cos(me.yaw)*2.5+me.vz*.5,yaw:me.yaw,spin:5,roll:0,rollV:7,sleep:0,age:0})}else if(!me.dead)me._d=0;
  for(let i=drops.length-1;i>=0;i--){const d=drops[i];stepDrop(d,dt);if((d.age+=dt)>40){drops.splice(i,1);continue}ROLL=d.roll;drawGun(d.gun,[d.x,d.y,d.z],d.yaw,[0,0,0],1);ROLL=0}
  for(const m of medkits){const pulse=1+Math.sin(performance.now()/180+m.x)*.08;box(m.x,.32,m.z,.5*pulse,.42*pulse,.5*pulse,[.08,.42,.18],0,ROUND,.15);box(m.x,.32,m.z,.12,.35,.12,[.85,1,.87],0,CUBE);box(m.x,.32,m.z,.35,.12,.12,[.85,1,.87],0,CUBE)}drawFires(dt)}
 function drawFires(dt){const now=performance.now();for(const f of fires){const fade=f.t<1.5?f.t/1.5:1;

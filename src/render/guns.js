@@ -1,4 +1,4 @@
-import * as T from'three';import {dynMat,lit} from'./mats.js';import {reduce} from'./lod.js';import {paint,AW,AH} from'./art.js';import {knives} from'./knives.js';
+import * as T from'three';import {dynMat,lit} from'./mats.js';import {reduce} from'./lod.js';import {paint,AW,AH} from'./art.js';import {knives} from'./knives.js';import {parts as attParts} from'./attach.js';
 // per weapon: file, first-person position (x,y,z), left-hand point, muzzle z/y, sight height, pistol?, third-person stock distance
 const D=(f,vm,l,mz,sy,o={})=>({f,vm,l,mz,sy,...o});
 export const GUN={
@@ -107,11 +107,15 @@ function stickerTex(name,list,b){const key=sKey(list),o=stC[name];if(o&&o.key==k
 const bB={};function bladeB(f,m){if(bB[f])return bB[f];const r=[9,-9,9,-9];for(const[g]of Object.values(m).flat())if(!g.userData.plain){const P=g.attributes.position;for(const i of g.index.array){r[0]=Math.min(r[0],P.getZ(i));r[1]=Math.max(r[1],P.getZ(i));r[2]=Math.min(r[2],P.getY(i));r[3]=Math.max(r[3],P.getY(i))}}return bB[f]=r}
 let ids=new WeakMap(),idn=1;const idOf=o=>{if(!o)return 0;if(!ids.has(o))ids.set(o,idn++);return ids.get(o)};
 // name, skin definition (or null), stickers (or null), texture bounds [z0,z1,y0,y1]
-export function makeGun(name,sk,stk,b,{vm=false,far=false}={}){const kb=sk&&sk.kb&&name=='Knife',own=sk&&sk.model&&sk.weapon==name&&GUN[sk.model]&&lib[GUN[sk.model].f]?GUN[sk.model]:null,def=own||GUN[kb?sk.kn||'Karambit':name]||GUN['AK-47'],m=lib[def.f],g=new T.Group();if(own)sk=null;if(sk&&sk.kb&&!sk.pal&&!sk.anim)sk=null;if(def.knife)b=bladeB(def.f,m);g.userData={def,parts:{},L:{r:0,g:0,b:0,a:1,sun:1}};
+export function makeGun(name,sk,stk,b,{vm=false,far=false,at=0}={}){const kb=sk&&sk.kb&&name=='Knife',own=sk&&sk.model&&sk.weapon==name&&GUN[sk.model]&&lib[GUN[sk.model].f]?GUN[sk.model]:null,def=own||GUN[kb?sk.kn||'Karambit':name]||GUN['AK-47'],m=lib[def.f],g=new T.Group();if(own)sk=null;if(sk&&sk.kb&&!sk.pal&&!sk.anim)sk=null;if(def.knife)b=bladeB(def.f,m);g.userData={def,parts:{},L:{r:0,g:0,b:0,a:1,sun:1}};
  for(const p in m){const q=new T.Group();g.add(q);g.userData.parts[p]=q;for(const e of m[p]){const mat=e[1];if(far&&!e[2]){const all=Object.values(m).flat().reduce((s,q)=>s+q[0].index.count/3,0);e[2]=e[0].index.count<150?e[0]/* a handful of triangles cannot get any simpler */:reduce(e[0],1700*e[0].index.count/3/all)}const geo=far?e[2]:e[0];const sk1=sk;{const sk=e[0].userData.plain?null:sk1;const key=[def.f,idOf(mat),def.tint?name:'',idOf(sk&&(sk.img||sk)),stk&&stk.length?'S:'+name:'',sKey(stk)].join('|');let mt=matC.get(key);
    if(!mt){let o={};if(def.tint&&!(sk&&def.tu))o={tint:def.tint,tintK:def.tk,face:[9,10]};if(sk||stk&&stk.length){const s=sk?masked(sides(sk),sk,def.f,b):{L:plain(),R:plain(),hue:0};o.skin={L:s.L,R:s.R,S:stk&&stk.length?stickerTex(name,stk,b):blank(),b,k:sk?.93:0,hue:s.hue,gloss:sk?.gloss??.5}}mt=dynMat(mat,o);matC.set(key,mt)}
-   const me=new T.Mesh(geo,mt);lit(me,g.userData.L);me.frustumCulled=!vm;me.castShadow=!vm;q.add(me)}}}return g}
+   const me=new T.Mesh(geo,mt);lit(me,g.userData.L);me.frustumCulled=!vm;me.castShadow=!vm;q.add(me)}}}
+ const X=at?attParts(name,def,m,at):null;if(X){const q=new T.Group(),n=g.userData.def={...def,mz:X.mz};g.add(q);g.userData.att=q;for(const[geo,mat,k]of X.list){const key='att|'+k;let mt=matC.get(key);if(!mt)matC.set(key,mt=dynMat(mat,{}));const me=new T.Mesh(geo,mt);lit(me,g.userData.L);me.frustumCulled=!vm;me.castShadow=!vm&&k!='glass';if(k=='glass')me.renderOrder=2;q.add(me)}
+  if(X.eye){const[x,y,z]=X.eye,s=def.s||1;n.ads=[-x,-y,-.3-z,0,0];n.front=X.eye;n.dot='#ff2d1c';n.dk=X.dk;n.dz=.72/s}}
+ return g}
 // a menu picture does not need its textures again: give the memory back
 const kept=sk=>sk.cL||sk.img;export const iconStart=sk=>({m:new Set(matC.keys()),had:!sk||tc.has(sk.img||sk)});
-export function iconDone(o,sk){for(const[k,m]of matC)if(!o.m.has(k)&&!k.includes('|S:')&&!(sk&&kept(sk))){m.dispose();matC.delete(k)}if(sk&&!o.had&&!kept(sk)&&!(sk.v==2&&sk.mode=='img')){const r=tc.get(sk);if(r){for(const q of[r,...Object.values(r.by||{})]){q.L.dispose();q.R.dispose()}tc.delete(sk)}}}
-export const skinKey=(name,sk,stk)=>name+'|'+idOf(sk&&(sk.img||sk))+'|'+sKey(stk);
+export function iconDone(o,sk){for(const[k,m]of matC)if(!o.m.has(k)&&!k.startsWith('att|')&&!k.includes('|S:')&&!(sk&&kept(sk))){m.dispose();matC.delete(k)}if(sk&&!o.had&&!kept(sk)&&!(sk.v==2&&sk.mode=='img')){const r=tc.get(sk);if(r){for(const q of[r,...Object.values(r.by||{})]){q.L.dispose();q.R.dispose()}tc.delete(sk)}}}
+export const attGeo=(n,mask)=>{const d=GUN[n],X=attParts(n,d,lib[d.f],mask);return X?X.list.map(l=>l[0]):[]};
+export const skinKey=(name,sk,stk,at=0)=>name+'|'+(at|0)+'|'+idOf(sk&&(sk.img||sk))+'|'+sKey(stk);

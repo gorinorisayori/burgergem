@@ -91,7 +91,7 @@ function onNet(m){if(!m||!m.t)return;switch(m.t){
  case'nr':if(isClient())clientNR(m);return;
  case'end':if(isClient())clientEnd(m);return;
  case'over':if(isClient()&&started)finishMatch();return;
- case'shot':{if(!started)return;tracers.push([m.a,m.b,.05]);const d=Math.hypot(m.a[0]-me.x,m.a[2]-me.z);try{if(m.w!=null&&window.shotSound)shotSound(m.w,Math.min(1,.6/(1+d/8)),m.a[0],m.a[2]);else snd(1200,.12,.5/(1+d/8))}catch(e){}return}
+ case'shot':{if(!started)return;tracers.push([m.a,m.b,.05]);const d=Math.hypot(m.a[0]-me.x,m.a[2]-me.z);try{if(m.w!=null&&window.shotSound)shotSound(m.w,Math.min(1,.6/(1+d/8)),m.a[0],m.a[2],!!m.q);else snd(1200,.12,.5/(1+d/8))}catch(e){}return}
  case'hit':if(m.to==myId)takeHit(m);return;
  case'botHit':if(hsRoomHost)hostBotHit(m);return;
  case'kill':if(String(m.by)===String(myId)){me.k++;reward()}else if(hsRoomHost&&others[m.by]&&others[m.by].bot)others[m.by].k++;kfx={f:m.f|0,as:fromKey(m.as),fa:m.fa};try{killNotice(m.name,m.victim,m.w==null?6:m.w,!!m.head)}finally{kfx=null}return;
@@ -101,7 +101,7 @@ function onNet(m){if(!m||!m.t)return;switch(m.t){
  case'nade':if(started)remoteNade(m);return;
  case'drop':case'take':case'sk?':case'sk!':if(window.hsSkNet)hsSkNet(m);return}}
 function applyState(m){if(!started)return;let e=others[m.id];if(!e){e=others[m.id]={id:m.id,bot:false,human:true,x:m.x,y:m.y,z:m.z,yaw:m.yaw}}
- if(m.pf)e.pf=m.pf; e.name=String(m.name||'Player').replace(/[<>&"]/g,'').slice(0,26);e.team=m.team==='T'||m.team==='CT'?m.team:'X'+m.id;e.look=m.look;e.skin=m.skin;e.gun=m.w;(e.sks||(e.sks={}))[m.w]=m.sk;e.hp=m.hp;e.k=m.k;e.d=m.d;e.crouch=m.crouch;e.act=m.act;e.ac=m.ac;e.hasKit=m.kit;e.pit=m.pit;
+ if(m.pf)e.pf=m.pf; e.name=String(m.name||'Player').replace(/[<>&"]/g,'').slice(0,26);e.team=m.team==='T'||m.team==='CT'?m.team:'X'+m.id;e.look=m.look;e.skin=m.skin;e.gun=m.w;(e.sks||(e.sks={}))[m.w]=m.sk;(e.ats||(e.ats={}))[m.w]=m.at&7;e.hp=m.hp;e.k=m.k;e.d=m.d;e.crouch=m.crouch;e.act=m.act;e.ac=m.ac;e.hasKit=m.kit;e.pit=m.pit;
  e.tx=m.x;e.ty=m.y;e.tz=m.z;e.tyaw=m.yaw;const was=e.dead;e.dead=m.dead?1e9:0;if(was&&!e.dead){e.x=m.x;e.y=m.y;e.z=m.z}}
 function applyBots(arr){const keep=new Set();for(const v of arr){keep.add(v.key);let b=others[v.key];if(!b){b=others[v.key]={bot:true,roomBot:true,id:v.key,x:v.x,y:v.y,z:v.z,yaw:v.yaw}}
  b.name=v.name;b.team=v.team;b.look=v.look;b.hp=v.hp;b.k=v.k;b.d=v.d;b.gun=v.gun;b.skin=v.skin;b.crouch=v.crouch;b.ar=v.ar;b.helm=v.helm;b.pit=v.pit;b.df=v.df;const was=b.dead;b.dead=v.dead;b.tx=v.x;b.ty=v.y;b.tz=v.z;b.tyaw=v.yaw;if(was&&!b.dead){b.x=v.x;b.y=v.y;b.z=v.z}}
@@ -133,7 +133,7 @@ function remoteNade(m){if(!NADES[m.type]||![m.x,m.y,m.z,m.vx,m.vy,m.vz].every(Nu
 // ---------- per-frame ----------
 window.hsNetTick=dt=>{if(!online())return;
  const a=1-Math.exp(-dt*16);for(const k in others){const e=others[k];if(e.tx===undefined||(hsRoomHost&&e.bot))continue;if(Math.hypot(e.tx-e.x,e.tz-e.z)>8){e.x=e.tx;e.y=e.ty;e.z=e.tz;e.yaw=e.tyaw}else{e.x+=(e.tx-e.x)*a;e.y+=(e.ty-e.y)*a;e.z+=(e.tz-e.z)*a;const d=(((e.tyaw-e.yaw+Math.PI)%(2*Math.PI))+2*Math.PI)%(2*Math.PI)-Math.PI;e.yaw+=d*a}}
- stT+=dt;if(stT>=.04){stT=0;send({t:'s',name,team:me.team,look:me.look||'CT',yaw:me.yaw,pit:me.pit,x:me.x,y:me.y,z:me.z,hp:Math.max(0,me.hp),dead:!!me.dead,k:me.k,d:me.d,w:me.w,sk:window.hsSkKey?hsSkKey():0,skin:me.skin||0,crouch:me.crouch,act:!!keys.KeyE,ac:window.hsC4P&&hsC4P.armed?1:0,kit:hasKit,pf:((window.hsPfN=(window.hsPfN||0)+1)%125===1&&window.hsMyPfp)?(window.hsMyPfp()||undefined):undefined})}
+ stT+=dt;if(stT>=.04){stT=0;send({t:'s',name,team:me.team,look:me.look||'CT',yaw:me.yaw,pit:me.pit,x:me.x,y:me.y,z:me.z,hp:Math.max(0,me.hp),dead:!!me.dead,k:me.k,d:me.d,w:me.w,sk:window.hsSkKey?hsSkKey():0,at:window.hsAtt?hsAtt(me.w):0,skin:me.skin||0,crouch:me.crouch,act:!!keys.KeyE,ac:window.hsC4P&&hsC4P.armed?1:0,kit:hasKit,pf:((window.hsPfN=(window.hsPfN||0)+1)%125===1&&window.hsMyPfp)?(window.hsMyPfp()||undefined):undefined})}
  if(hsRoomHost&&match){botT+=dt;if(botT>=.08){botT=0;const arr=[];for(const k in others){const b=others[k];if(b.bot)arr.push({key:k,name:b.name,team:b.team,look:b.look,x:b.x,y:b.y,z:b.z,yaw:b.yaw,hp:b.hp,k:b.k,d:b.d,dead:b.dead,gun:b.gun,skin:b.skin||0,crouch:b.crouch,ar:b.ar||0,helm:!!b.helm,pit:b.pit||0,df:bomb.on&&b.prog>0?1:0})}send({t:'bots',bots:arr})}
   rsT+=dt;if(rsT>=.25){rsT=0;send({t:'rs',phase,clock,round,wins:{T:wins.T||0,CT:wins.CT||0,done:!!wins.done},dmOver,plan,bomb:packBomb()})}
   regT+=dt;if(regT>=4&&hostCode){regT=0;register()}}};

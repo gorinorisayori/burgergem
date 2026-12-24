@@ -1,7 +1,7 @@
 // node tools/build.mjs [outdir]   Builds index.html, dev.html and hs/ (default: ./dist, use "." to publish into the project root)
 import fs from'fs';import path from'path';import crypto from'crypto';import {build,transform} from'esbuild';import {loadScreen} from'./loadscreen.mjs';
 const OUT=process.argv[2]||'dist',S='src/',H=OUT+'/hs/';fs.rmSync(H,{recursive:true,force:true});for(const d of['js','img','glb','tex'])fs.mkdirSync(H+d,{recursive:true});
-const ORDER=['s1','match','fx','more','menu','dm','v12','maps','maps2','hud2','pf','mapimg','settings','srv','shop2','synth','sound','team','v4','cases','hub','net','feedback','lobby','rooms','rounds','drops','modes','feel','nades','board','rules','comm','blood','move','range','show','body','ears','touch'];
+const ORDER=['s1','match','fx','more','menu','dm','v12','maps','maps2','hud2','pf','mapimg','settings','srv','shop2','synth','sound','team','v4','cases','hub','net','feedback','lobby','rooms','rounds','drops','attach','modes','feel','nades','board','rules','comm','blood','move','range','show','body','ears','touch'];
 await build({entryPoints:[S+'render/engine.js'],bundle:true,minify:!process.env.DEBUGNAMES,format:'iife',globalName:'HS3',outfile:H+'engine.js',target:'es2021',logLevel:'error'});
 const hash=crypto.createHash('sha1').update(fs.readFileSync(H+'engine.js'));
 for(const n of ORDER){const src=n=='hub'?fs.readFileSync('hub.js','utf8'):fs.readFileSync(`${S}js/L_${n}.js`,'utf8');const{code}=await transform(src,{minifyWhitespace:true,target:'es2021',loader:'js'});fs.writeFileSync(`${H}js/${n}.js`,code);hash.update(code)}
