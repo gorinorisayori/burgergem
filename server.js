@@ -37,12 +37,14 @@ const server=http.createServer((req,res)=>{const sp=(req.url||'/').split('?'),q=
  if(!PUBLIC.test(u)||u.includes('..')){res.writeHead(404);return res.end('not found')}
  const f=path.join(ROOT,u);
  fs.stat(f,(e,st)=>{if(e||!st.isFile()){res.writeHead(404);return res.end('not found')}
-  const tag='"'+st.size.toString(36)+'-'+Math.floor(st.mtimeMs).toString(36)+'"',h={'Content-Type':TYPES[path.extname(f)]||'application/octet-stream','ETag':tag,'Vary':'Accept-Encoding','Cache-Control':q.v?'public, max-age=31536000, immutable':'no-cache'};
+  const tag='"'+st.size.toString(36)+'-'+Math.floor(st.mtimeMs).toString(36)+'"',h={'Content-Type':TYPES[path.extname(f)]||'application/octet-stream','ETag':tag,'Vary':'Accept-Encoding','Cache-Control':q.v&&q.v===buildNow()?'public, max-age=31536000, immutable':'no-cache'};
   if(req.headers['if-none-match']===tag){res.writeHead(304,h);return res.end()}
   fs.readFile(f,(e2,d)=>{if(e2){res.writeHead(404);return res.end('not found')}
    if(!ZIP.test(f)||!/\bgzip\b/.test(req.headers['accept-encoding']||'')){res.writeHead(200,h);return res.end(d)}
    h['Content-Encoding']='gzip';const hit=zipped.get(f);if(hit&&hit.tag===tag){res.writeHead(200,h);return res.end(hit.z)}
    zlib.gzip(d,(e3,z)=>{if(e3){delete h['Content-Encoding'];res.writeHead(200,h);return res.end(d)}zipped.set(f,{tag,z});res.writeHead(200,h);res.end(z)})})})});
+// only files of the version this server really has may be kept for good: during an update an old server can be asked for the new one's files
+let bN='',bT=0;function buildNow(){if(Date.now()-bT>2000){bT=Date.now();try{bN=(/HS_BUILD='([^']+)'/.exec(fs.readFileSync(path.join(ROOT,'index.html'),'utf8'))||[])[1]||''}catch(e){bN=''}}return bN}
 function frame(op,data){const b=Buffer.from(data),n=b.length;let h;if(n<126)h=Buffer.from([0x80|op,n]);else if(n<65536){h=Buffer.alloc(4);h[0]=0x80|op;h[1]=126;h.writeUInt16BE(n,2)}else{h=Buffer.alloc(10);h[0]=0x80|op;h[1]=127;h.writeBigUInt64BE(BigInt(n),2)}return Buffer.concat([h,b])}
 server.on('upgrade',(req,sock)=>{const u=(req.url||'').split('?')[0];if(u!=='/ws'&&u!=='/api/ws'||!req.headers['sec-websocket-key']){sock.destroy();return}
  const acc=crypto.createHash('sha1').update(req.headers['sec-websocket-key']+'258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
