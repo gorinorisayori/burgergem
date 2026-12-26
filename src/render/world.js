@@ -1,12 +1,12 @@
 // Turns a map (boxes, roofs, arches) into a handful of merged, textured meshes with baked ambient light.
-import * as T from'three';import {LOOK,lookOf,floorLook,on,MEAN,GAIN} from'./looks.js';import {Facade,useScale} from'./facade.js';import {Gallery} from'./gallery.js';export {LOOK,lookOf};
+import * as T from'three';import {LOOK,lookOf,floorLook,on,MEAN,GAIN} from'./looks.js';import {Facade,useScale} from'./facade.js';import {Gallery} from'./gallery.js';import {saloon} from'./car.js';export {LOOK,lookOf};
 // how many metres one repeat of each picture covers
-export const SCALE={sand:5,gravel:1.9,paving:3.2,cobble:3,asphalt:5,plaster:5.5,stucco:6.3,brick:2.7,block:4.3,concrete:5,metal:4,steel:3,shutter:2,wood:1.7,tiles:3,leaf:2.2,ftile:2.4,carpet:2,ceil:1.2,plain:1,
+export const SCALE={sand:5,gravel:1.9,paving:3.2,cobble:3,asphalt:5,plaster:5.5,stucco:6.3,brick:2.7,block:4.3,concrete:5,metal:4,steel:3,shutter:2,wood:1.7,tiles:3,leaf:2.2,ftile:2.4,carpet:2,ceil:1.2,plain:1,paint:1,
  adobe:4.6,flags:3.6,ashlar:4.6,cemtile:1.8,panel:4.4,tread:.9,flemish:2.4,loop:2,rubble:3.2,fan:3.2,glyph:3.6,mosaic:2.6,soot:2.6,herring:2.1,mossy:5.2,glade:4.4,tadelakt:4.8,zellige:1.7,masonry:4,ochre:4.2,slab:4.2,alley:2.9};useScale(SCALE);
-const ROUGH={sand:.97,gravel:.95,paving:.86,cobble:.8,asphalt:.9,plaster:.93,stucco:.92,brick:.9,block:.9,concrete:.85,metal:.6,steel:.5,shutter:.55,wood:.8,tiles:.78,leaf:.95,ftile:.42,carpet:1,ceil:.95,plain:.7,adobe:.96,flags:.86,ashlar:.9,cemtile:.5,panel:.55,tread:.45,flemish:.9,loop:1,rubble:.9,fan:.8,glyph:.9,mosaic:.5,soot:.6,herring:.82,mossy:.92,glade:.88,tadelakt:.5,zellige:.3,masonry:.93,ochre:.95,slab:.8,alley:.72};
+const ROUGH={sand:.97,gravel:.95,paving:.86,cobble:.8,asphalt:.9,plaster:.93,stucco:.92,brick:.9,block:.9,concrete:.85,metal:.6,steel:.5,shutter:.55,wood:.8,tiles:.78,leaf:.95,ftile:.42,carpet:1,ceil:.95,plain:.7,paint:.32,adobe:.96,flags:.86,ashlar:.9,cemtile:.5,panel:.55,tread:.45,flemish:.9,loop:1,rubble:.9,fan:.8,glyph:.9,mosaic:.5,soot:.6,herring:.82,mossy:.92,glade:.88,tadelakt:.5,zellige:.3,masonry:.93,ochre:.95,slab:.8,alley:.72};
 const dim=(c,k)=>c.map(v=>v*k),lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 const V3=T.Vector3;
-const NOFINE=/^(glow|glass|decal|water|art.*)$/;
+const NOFINE=/^(glow|glass|decal|shade|water|art.*)$/;
 class Geo{constructor(){this.p=[];this.n=[];this.u=[];this.c=[];this.i=[];/* stretches that work out their light in a special way: [from, to, how] */this.ins=null}
  get count(){return this.p.length/3}}
 export class WorldBuilder{
@@ -378,28 +378,8 @@ export class WorldBuilder{
  // wooden door leaf with raised panels
  pdoor({x,z,w,d,h}){const ax=w>d,len=ax?w:d,c=[.42,.4,.3],put=(k,y,a,hh,t,cc)=>ax?this.box('wood',x+k,y,z,a,hh,t,cc,{bottom:true,local:true}):this.box('wood',x,y,z+k,t,hh,a,cc,{bottom:true,local:true});put(0,h/2,len,h,.12,c);const n=Math.max(2,Math.round(len/.55));for(let i=0;i<n;i++)for(let j=0;j<5;j++)put(-len/2+(i+.5)*len/n,.45+j*(h-.6)/5,len/n*.68,(h-.6)/5*.66,.2,dim(c,1.18));for(const y of[.1,h-.08])put(0,y,len,.16,.22,dim(c,.7))}
  pcar(o){if(o.w<=o.d)return this.car(o);/* parked sideways: build it lengthways, then turn it */const n={};for(const k in this.g)n[k]=this.g[k].p.length;this.car({...o,w:o.d,d:o.w});for(const k in this.g){const{p,n:q}=this.g[k];for(let i=n[k]||0;i<p.length;i+=3){const X=p[i]-o.x,Z=p[i+2]-o.z,a=q[i];p[i]=o.x+Z;p[i+2]=o.z-X;q[i]=q[i+2];q[i+2]=-a}}}
- // an old saloon: bent roof line, wheel arches, chrome, lamps, mirrors, seams, real tyres with rims
- car({x,z,w,d,h,x7}){const c=[1,3,5].map(i=>Math.pow(parseInt(x7.slice(i,i+2),16)/255,1)),dk=dim(c,.72),k=[.07,.09,.11],ch=[.78,.79,.8],bl=[.06,.06,.065],W=w/2;
-  // the body is a row of slices from bumper to bumper: [along, belt height, half width at the belt, half width below]
-  const S=[[-.5,.66,.84,.86],[-.485,.78,.9,.93],[-.44,.84,.95,.98],[-.3,.9,.97,1],[-.17,.94,.97,1],[.25,.95,.97,1],[.38,.93,.96,1],[.47,.88,.93,.97],[.5,.7,.86,.9]],sil=.24;
-  for(let i=0;i<S.length-1;i++){const[a,ha,ta,ba]=S[i],[b,hb,tb,bb]=S[i+1],za=z+a*d,zb=z+b*d;for(const s of[-1,1]){const lo=(x1,y1,z1,x2,y2,z2,x3,y3,z3,x4,y4,z4,n,cc)=>this.face('plain',[[x1,y1,z1],[x2,y2,z2],[x3,y3,z3],[x4,y4,z4]],n,cc);
-     lo(x+s*W*ba,sil,za,x+s*W*bb,sil,zb,x+s*W*bb,.58,zb,x+s*W*ba,.58,za,[s,0,0],dk);lo(x+s*W*ba,.58,za,x+s*W*bb,.58,zb,x+s*W*tb,hb,zb,x+s*W*ta,ha,za,[s,.18,0],c)}
-    this.face('plain',[[x-W*ta,ha,za],[x+W*ta,ha,za],[x+W*tb,hb,zb],[x-W*tb,hb,zb]],[0,1,0],c)}
-  for(const[i,s]of[[0,-1],[S.length-1,1]]){const[a,ht,t,b]=S[i];this.face('plain',[[x-W*b,sil,z+a*d],[x+W*b,sil,z+a*d],[x+W*t,ht,z+a*d],[x-W*t,ht,z+a*d]],[0,0,s],c)}this.box('plain',x,.3,z,w*.9,.1,d*.94,bl,{bottom:true});
-  // cabin: glass leans in, painted pillars and roof
-  const r0=h-.02,b0=.93,g=[[-.2,-.09],[.31,.2]],ty=W*.76,by=W*.94,P=(u,t,s)=>[x+s*(by+(ty-by)*t),b0+(r0-.06-b0)*t,z+(u[0]+(u[1]-u[0])*t)*d];
-  this.face('glass',[P(g[0],0,-1),P(g[0],0,1),P(g[0],1,1),P(g[0],1,-1)],[0,.5,-1],k);this.face('glass',[P(g[1],0,-1),P(g[1],0,1),P(g[1],1,1),P(g[1],1,-1)],[0,.5,1],k);
-  for(const s of[-1,1]){this.face('glass',[P(g[0],0,s),P(g[1],0,s),P(g[1],1,s),P(g[0],1,s)],[s,.3,0],k);const bar=(u0,u1,wd)=>{const o=t=>{const p=[x+s*(by+(ty-by)*t+.012),b0+(r0-.06-b0)*t,0],q=z+(u0+(u1-u0)*t)*d;return[p[0],p[1],q]},A=o(0),B=o(1);this.face('plain',[[A[0],A[1],A[2]-wd],[A[0],A[1],A[2]+wd],[B[0],B[1],B[2]+wd],[B[0],B[1],B[2]-wd]],[s,.3,0],c)};bar(-.19,-.082,.045);bar(.055,.055,.04);bar(.3,.19,.055);
-   this.box('steel',x+s*W*.965,.945,z+d*.05,.03,.022,d*.52,ch)}
-  this.box('plain',x,r0-.035,z+d*.055,ty*2+.05,.05,d*.31,c,{bottom:true});this.box('plain',x,r0-.005,z+d*.055,ty*1.8,.03,d*.27,dim(c,1.05));
-  for(const e of[-1,1]){const wz=z+e*d*.31;for(const s of[-1,1]){const wx=x+s*(W-.062);this.add('plain',new T.TorusGeometry(.245,.085,8,20),this.at(wx,.32,wz,0,Math.PI/2),bl,1);this.cyl('steel',wx+s*.045,.32,wz,.185,.06,[.5,.51,.52],{rz:Math.PI/2,seg:18});this.cyl('steel',wx+s*.07,.32,wz,.075,.05,ch,{rz:Math.PI/2,seg:12});for(let q=0;q<5;q++){const a=q*1.2566;this.box('plain',wx+s*.078,.32+Math.cos(a)*.115,wz+Math.sin(a)*.115,.006,.05,.05,[.16,.16,.17],{bottom:true})}
-     this.add('plain',new T.CylinderGeometry(.385,.385,.05,20,1,false,0,Math.PI),this.at(x+s*(W-.018),.34,wz,0,0,s>0?Math.PI/2:-Math.PI/2),bl,1);
-     // lamps
-     this.box(e<0?'steel':'plain',x+s*W*.68,.67,z+e*(d*.5+.004),.36,.17,.03,e<0?ch:[.2,.05,.05],{bottom:true});if(e<0)this.cyl('glass',x+s*W*.7,.67,z-d*.5-.02,.072,.03,[.9,.9,.84],{rx:Math.PI/2,seg:14});else for(const q of[-.09,.02])this.box('plain',x+s*W*.68+q,.67,z+d*.5+.018,.09,.12,.02,q<0?[.7,.09,.06]:[.75,.36,.08],{bottom:true})}
-   this.box('steel',x,.46,z+e*(d*.5+.03),w*.97,.12,.1,ch,{bottom:true});this.box('plain',x,.46,z+e*(d*.5+.084),w*.9,.035,.012,bl,{bottom:true});this.box('plain',x,.47,z+e*(d*.5+.092),.44,.1,.012,[.85,.84,.76],{bottom:true})}
-  for(let i=0;i<5;i++)this.box('steel',x,.6+i*.034,z-d*.5-.006,w*.44,.014,.02,[.5,.5,.5],{bottom:true});
-  for(const s of[-1,1]){for(const u of[-.13,.055,.225])this.box('plain',x+s*(W+.001),.68,z+u*d,.006,.5,.012,dim(c,.3));for(const u of[.02,.2])this.box('steel',x+s*(W-.004),.8,z+u*d,.03,.026,.12,ch,{bottom:true});this.box('plain',x+s*(W+.06),1.0,z-d*.135,.13,.1,.06,dk,{bottom:true});this.box('steel',x+s*(W+.002),.56,z+.05*d,.012,.03,d*.5,ch)}
-  for(const s of[-1,1])this.add('plain',new T.BoxGeometry(.012,.012,.44),this.at(x+s*.22,.985,z-d*.185,.42,.5*s),bl,1)}
+ // an old saloon: see car.js
+ car(o){saloon(this,o)}
  // four corners with a shared normal; turned so that the outside shows
  face(m,p,n,c){const g=this.G(m),b=g.count,l=Math.hypot(...n)||1,u=p[1].map((v,i)=>v-p[0][i]),v=p[2].map((q,i)=>q-p[0][i]),k=(u[1]*v[2]-u[2]*v[1])*n[0]+(u[2]*v[0]-u[0]*v[2])*n[1]+(u[0]*v[1]-u[1]*v[0])*n[2];for(const q of p){g.p.push(q[0],q[1]+this.oy,q[2]);g.n.push(n[0]/l,n[1]/l,n[2]/l);g.u.push(q[0]+q[2],q[1]);g.c.push(...c)}k>0?g.i.push(b,b+1,b+2,b,b+2,b+3):g.i.push(b,b+2,b+1,b,b+3,b+2)}
  sign(k,x,y,z,ax,s){const X=ax=='z',F=this.side(x,z,0,0,X,s);if(k=='goose'){this.decal('sprA',F,0,y+1.55,2.1,1.6);return}

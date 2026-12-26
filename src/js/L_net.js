@@ -91,7 +91,7 @@ function onNet(m){if(!m||!m.t)return;switch(m.t){
  case'nr':if(isClient())clientNR(m);return;
  case'end':if(isClient())clientEnd(m);return;
  case'over':if(isClient()&&started)finishMatch();return;
- case'shot':{if(!started)return;tracers.push([m.a,m.b,.05]);const d=Math.hypot(m.a[0]-me.x,m.a[2]-me.z);try{if(m.w!=null&&window.shotSound)shotSound(m.w,Math.min(1,.6/(1+d/8)),m.a[0],m.a[2],!!m.q);else snd(1200,.12,.5/(1+d/8))}catch(e){}return}
+ case'shot':{if(!started)return;tracers.push([m.a,m.b,.05,,,,!!m.q||hush(m.w)]);const d=Math.hypot(m.a[0]-me.x,m.a[2]-me.z);try{if(m.w!=null&&window.shotSound)shotSound(m.w,Math.min(1,.6/(1+d/8)),m.a[0],m.a[2],!!m.q);else snd(1200,.12,.5/(1+d/8))}catch(e){}return}
  case'hit':if(m.to==myId)takeHit(m);return;
  case'botHit':if(hsRoomHost)hostBotHit(m);return;
  case'kill':if(String(m.by)===String(myId)){me.k++;reward()}else if(hsRoomHost&&others[m.by]&&others[m.by].bot)others[m.by].k++;kfx={f:m.f|0,as:fromKey(m.as),fa:m.fa};try{killNotice(m.name,m.victim,m.w==null?6:m.w,!!m.head)}finally{kfx=null}return;

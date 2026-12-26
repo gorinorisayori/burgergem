@@ -1,7 +1,7 @@
 // One look per map: colours, light and how the houses are built. Colours are written the way they look on a wall in plain daylight (#rrggbb).
 const lin=h=>[1,3,5].map(i=>{const v=parseInt(h.slice(i,i+2),16)/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});
 // the pictures are not pure white themselves, so paint colours are lifted by how bright each picture is
-export const MEAN={plaster:[.67,.66,.63],stucco:[.7,.69,.66],plain:[1,1,1],sand:[.59,.55,.47],paving:[.52,.49,.43],cobble:[.41,.39,.37],asphalt:[.169,.164,.155],brick:[.48,.43,.38],block:[.5,.47,.41],concrete:[.545,.549,.528],metal:[.44,.43,.43],steel:[.67,.67,.67],wood:[.51,.456,.374],tiles:[.385,.338,.3],ftile:[.596,.574,.534],carpet:[.51,.5,.485],shutter:[.506,.496,.476],gravel:[.279,.269,.244],ceil:[.74,.74,.71],
+export const MEAN={plaster:[.67,.66,.63],stucco:[.7,.69,.66],plain:[1,1,1],paint:[1,1,1],sand:[.59,.55,.47],paving:[.52,.49,.43],cobble:[.41,.39,.37],asphalt:[.169,.164,.155],brick:[.48,.43,.38],block:[.5,.47,.41],concrete:[.545,.549,.528],metal:[.44,.43,.43],steel:[.67,.67,.67],wood:[.51,.456,.374],tiles:[.385,.338,.3],ftile:[.596,.574,.534],carpet:[.51,.5,.485],shutter:[.506,.496,.476],gravel:[.279,.269,.244],ceil:[.74,.74,.71],
  // walls and floors that only one map has, painted by tools/own.mjs
  adobe:[.579,.521,.409],flags:[.558,.523,.449],ashlar:[.638,.604,.524],cemtile:[.482,.392,.302],panel:[.591,.59,.589],tread:[.361,.355,.363],flemish:[.575,.506,.45],loop:[.545,.536,.536],rubble:[.436,.387,.319],fan:[.347,.323,.29],glyph:[.477,.439,.36],mosaic:[.283,.266,.197],soot:[.288,.232,.205],herring:[.359,.288,.257],mossy:[.328,.33,.25],glade:[.373,.359,.276],tadelakt:[.636,.602,.547],zellige:[.431,.41,.33],
  // the desert towns, painted by tools/desert.mjs

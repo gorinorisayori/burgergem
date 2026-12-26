@@ -7,6 +7,8 @@ export async function startServer(dir){const port=await freePort(),p=spawn(proce
  let err='',exited=null;p.stderr.on('data',d=>err+=d);p.on('exit',c=>exited=c);
  await new Promise((ok,no)=>{p.stdout.on('data',ok);p.on('exit',()=>no(new Error('server died: '+err)))});
  return{port,url:`http://127.0.0.1:${port}/`,get dead(){return exited!==null},get err(){return err},stop(){p.kill()}}}
+// everything runs but nothing is painted
+const NODRAW=`{const t=setInterval(()=>{const q=window.HS_READY&&HS3.three&&HS3.three();if(q&&q.R){q.R.render=()=>{};clearInterval(t)}},40)}`;
 class Page{
  constructor(ws){this.ws=ws;this.n=0;this.wait=new Map();this.log=[];
   ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id){const w=this.wait.get(m.id);if(!w)return;/* too late, nobody is waiting any more */this.wait.delete(m.id);m.error?w[1](new Error(m.error.message)):w[0](m.result);return}
@@ -27,5 +29,5 @@ export async function startChrome({offline=true}={}){if(!CHROME)throw new Error(
  const[port,bp]=fs.readFileSync(f,'utf8').trim().split('\n');const open=u=>new Promise((a,b)=>{const w=new WebSocket(u);w.onopen=()=>a(w);w.onerror=()=>b(new Error('devtools socket'))});
  const br=new Page(await open(`ws://127.0.0.1:${port}${bp}`));
  return{async page({isolated=false}={}){const ctx=isolated?(await br.cmd('Target.createBrowserContext')).browserContextId:undefined;const{targetId}=await br.cmd('Target.createTarget',{url:'about:blank',browserContextId:ctx,newWindow:true});
-   const q=new Page(await open(`ws://127.0.0.1:${port}/devtools/page/${targetId}`));for(const m of['Runtime.enable','Log.enable','Page.enable'])await q.cmd(m);await q.cmd('Emulation.setFocusEmulationEnabled',{enabled:true});await q.size(1366,768);return q},
+   const q=new Page(await open(`ws://127.0.0.1:${port}/devtools/page/${targetId}`));for(const m of['Runtime.enable','Log.enable','Page.enable'])await q.cmd(m);await q.cmd('Emulation.setFocusEmulationEnabled',{enabled:true});await q.size(1366,768);if(process.env.DRAW=='0')await q.cmd('Page.addScriptToEvaluateOnNewDocument',{source:NODRAW});return q},
   async stop(){const gone=new Promise(r=>p.once('exit',r));try{await Promise.race([br.cmd('Browser.close'),sleep(3000)])}catch(e){}if(p.exitCode===null)p.kill();await Promise.race([gone,sleep(5000)]);try{fs.rmSync(dir,{recursive:true,force:true,maxRetries:5})}catch(e){}}}}

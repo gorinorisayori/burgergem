@@ -23,4 +23,4 @@ With a Render disk, set the environment variable FEEDBACK_FILE to a path on it, 
 
 CHANGING THE GAME
 Game code is in src. Then:  npm install   node tools/build.mjs .   (writes index.html, dev.html, owner page and hs)
-Test:  node tools/build.mjs dist   copy server.js hub.js feedback.js into dist   node test/run.mjs
+Test:  node tools/build.mjs dist   copy server.js hub.js feedback.js into dist   node test/run.mjs   (slow computer: DRAW=0 for everything that is about rules and timing)
