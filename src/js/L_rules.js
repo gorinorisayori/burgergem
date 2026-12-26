@@ -39,7 +39,7 @@ spb.addEventListener('pointerdown',e=>{const u=e.target.closest('u[data-k]');if(
 const canTake=e=>!!e&&e.bot&&!e.dead&&match&&!dm&&phase=='live'&&!onRoom()&&me.dead>0;
 function takeOver(e){if(!canTake(e))return;kc=null;kcHint.style.display='none';const g=e.gun||1,sec=slotOf(g)==0?(me.team=='CT'?2:1):g;own=new Set([0,sec,g]);res[g]=wx(g)[8];ammo[g]=Math.max(1,Math.min(W[g][3],e.clip>0?e.clip:W[g][3]));if(sec!=g){res[sec]=wx(sec)[8];ammo[sec]=W[sec][3]}
  armor=e.ar|0;helmet=!!e.helm;hasKit=me.team=='CT';const u=e.util||{};nades=u.he|0;flashes=u.fl|0;molos=u.mo|0;smk=u.sm|0;dec=0;
- Object.assign(me,{x:e.x,y:e.y||0,z:e.z,yaw:e.yaw,pit:e.pit||0,vx:0,vy:0,vz:0,crouch:e.crouch||0,hp:Math.max(1,e.hp),dead:0,hb:e.hb,_d:0,tk:e});me.w=g;drawT=1;rackT=9;reload=0;scope=false;mouse=false;punch.x=punch.y=0;recI=0;
+ Object.assign(me,{x:e.x,y:e.y||0,z:e.z,yaw:e.yaw,pit:e.pit||0,vx:0,vy:0,vz:0,crouch:e.crouch||0,hp:Math.max(1,e.hp),dead:0,hb:e.hb,_d:0,tk:e});me.w=g;drawT=1;rackT=9;reload=0;scope=false;mouse=false;punch.x=punch.y=jolt.x=jolt.y=0;recI=0;
  e.dead=1e9;e.took=true;e.rag=null;e.target=null;if(bomb.carrier==e)bomb.carrier=me;fastFwd=false;announce('You are now playing as '+e.name,2.5);snd(980,.12,.25,'triangle')}
 newRound=(f=>()=>{if(me.tk){me.tk=null;me.dead=1e9}for(const e of Object.values(others))e.took=false;f()})(newRound);
 die=(f=>(...a)=>{const t=me.tk,was=me.dead;f(...a);if(t&&!was&&me.dead){me.d--;t.d++}})(die);
