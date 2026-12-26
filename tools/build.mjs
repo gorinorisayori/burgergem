@@ -1,7 +1,7 @@
 // node tools/build.mjs [outdir]   Builds index.html, dev.html and hs/ (default: ./dist, use "." to publish into the project root)
 import fs from'fs';import path from'path';import crypto from'crypto';import {build,transform} from'esbuild';import {loadScreen} from'./loadscreen.mjs';
 const OUT=process.argv[2]||'dist',S='src/',H=OUT+'/hs/';/* KEEP=1 builds over what is there and removes nothing */if(!process.env.KEEP)fs.rmSync(H,{recursive:true,force:true});for(const d of['js','img','glb','tex'])fs.mkdirSync(H+d,{recursive:true});
-const ORDER=['s1','match','fx','more','menu','dm','v12','maps','maps2','hud2','pf','mapimg','settings','srv','shop2','synth','sound','team','v4','cases','hub','net','feedback','lobby','rooms','rounds','drops','attach','modes','feel','nades','board','rules','comm','blood','move','range','show','body','carry','ears','uisnd','radar','scope','mood','touch','view'];
+const ORDER=['s1','match','fx','more','menu','dm','v12','maps','maps2','hud2','pf','mapimg','settings','srv','shop2','synth','sound','team','v4','cases','hub','net','feedback','lobby','rooms','rounds','drops','attach','modes','feel','nades','board','rules','comm','blood','move','range','show','body','carry','ears','uisnd','radar','scope','mood','touch','view','gfx'];
 await build({entryPoints:[S+'render/engine.js'],bundle:true,minify:!process.env.DEBUGNAMES,format:'iife',globalName:'HS3',outfile:H+'engine.js',target:'es2021',logLevel:'error'});
 // the engine says which one it is, and the page says which one it wants: see boot.js
 const ENG=crypto.createHash('sha1').update(fs.readFileSync(H+'engine.js')).digest('hex').slice(0,10);fs.appendFileSync(H+'engine.js',`;window.HS_ENG_IS='${ENG}';`);

@@ -42,6 +42,6 @@ export const LOOK=[
 const FLOOR={road:['asphalt','#7d7d7e'],pave:['paving','#c9b59a'],tile:['ftile','#c0b7a6'],wood:['wood','#8d6e4c'],floor:['concrete','#b3aca0'],carpet:['carpet','#6d6250'],metal:['steel','#8d9598'],gravel:['gravel','#8a857d'],water:['paving','#5f9a97'],grass:['sand','#7d8a50']};
 export const floorLook=(L,k)=>{const f=(L.st&&L.st.floors&&L.st.floors[k])||FLOOR[k];return f?[f[0],on(f[0],f[1])]:[L.ground,L.gc]};
 // the same map at another hour. t: 0 day, 1 sunset, 2 night
-export function lookOf(no,theme,t=0){const L={si:3.5,env:.62,cc:[1,1,1],nt:0,lk:1,wet:0,tod:t,wall:'plaster',roof:'concrete',...(LOOK[no]||LOOK[0]),...(theme.look||{})};if(L.ind&&!L.far)L.wet=1;if(L.far||!t)return L;const[x,,z]=L.sun,k=Math.hypot(x,z)||1;
+export function lookOf(no,theme,t=0){const L={si:3.5,env:.62,cc:[1,1,1],nt:0,lk:1,wet:0,tod:t,wall:'plaster',roof:'concrete',...(LOOK[no]||LOOK[0]),...(theme.look||{})};if(L.ind&&!L.far)L.wet=1;/* by day: a strong sun and real shade (halls stay as bright as they were) */if(!t){L.si*=1.08;if(!L.ind)L.env*=.88}if(L.far||!t)return L;const[x,,z]=L.sun,k=Math.hypot(x,z)||1;
  if(t==1)return{...L,sun:[x/k,.36,z/k],sc:[1,.64,.38],si:3.4,sky:[[.2,.31,.55],[1.05,.62,.36]],haze:[1,.66,.44],cloud:Math.min(.8,L.cloud+.15),cc:[1.12,.7,.54],env:.86,lk:1.7};
  return{...L,sun:[-x/k*.7,.8,z/k*.6],sc:[.5,.66,1],si:1.15,sky:[[.012,.022,.065],[.045,.075,.15]],haze:[.04,.062,.12],cloud:Math.max(.15,L.cloud-.15),cc:[.075,.095,.15],nt:1,env:3.1,lk:3.1}}

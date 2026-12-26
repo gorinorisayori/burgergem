@@ -4,7 +4,7 @@
 @font-face{font-family:HSSans;font-weight:700 900;font-display:block;src:url(font/hs-700.woff2) format('woff2')}
 
 body{margin:0;overflow:hidden;background:#000;font:16px HSSans,monospace;color:#fff}
-#c{background:linear-gradient(#2f6cc0,#6fa4dc 30%,#b4d3ef 52%,#f1e2c4 63%);width:100vw;height:100vh;display:block}
+#c{background:#cfd8e0;width:100vw;height:100vh;display:block}
 
 div{position:fixed;text-shadow:1px 1px 2px #000;white-space:pre;pointer-events:none}
 #menu{pointer-events:auto;background:radial-gradient(#2a3444ee,#07090dfa)!important}
@@ -118,7 +118,7 @@ body[data-lobby="1"] .g2,body[data-lobby="1"] #kf{display:none!important}
 /* crosshair and gun view settings */
 #x i{display:none!important}#x:after{display:none!important}
 #xhBox,#vmBox{display:grid;grid-template-columns:minmax(0,1fr) min(44%,460px);column-gap:22px;align-items:start}#xhBox>.row,#vmBox>.row{grid-column:1}#menu #xhBox .row label,#menu #vmBox .row label{width:clamp(84px,15vw,190px)!important;min-width:0!important;flex:none}#xhBox .row,#vmBox .row{justify-content:flex-start}#menu .pvw{grid-column:2;grid-row:1/span 40;position:sticky;top:4px;width:100%;aspect-ratio:16/9;border-radius:4px;overflow:hidden;background:linear-gradient(#a9cbe8 0 45%,#c9b597 45%);margin:4px 0 12px;pointer-events:none;box-shadow:0 0 0 1px #fff3}@media(max-width:700px){#xhBox,#vmBox{display:block}#menu .pvw{top:0;z-index:3;width:min(100%,300px)}}#menu .pvw>canvas{position:absolute;inset:0;width:100%;height:100%}#menu .pvw>i{position:absolute;left:50%;top:50%}
-#menu .sset output,#xhBox output,#vmBox output{min-width:44px;font:700 14px HSSans,system-ui;opacity:.9}#xhBox input[type=range],#vmBox input[type=range]{width:min(260px,44vw)}
+#menu .sset output,#xhBox output,#vmBox output,#gfxBox output,#ligBox output{min-width:44px;font:700 14px HSSans,system-ui;opacity:.9}#xhBox input[type=range],#vmBox input[type=range]{width:min(260px,44vw)}
 #menu .swt{width:26px;height:26px;min-width:0;padding:0;margin:0 6px 0 0;border:2px solid #fff5;border-radius:3px;vertical-align:middle}#menu .swt.on{border-color:#fff;box-shadow:0 0 0 2px #ecb548}#menu #xcode{width:min(330px,60vw)!important}
 /* the bomb goes off close to you: white, then orange, then gone */
 #boomfx{position:fixed;inset:0;pointer-events:none;z-index:6;opacity:0;background:radial-gradient(circle at 50% 55%,#fff8e6 0,#ffd08a 45%,#c8641e 100%)}

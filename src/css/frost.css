@@ -89,3 +89,8 @@ body[data-buying="1"]{cursor:default}
 @media(max-height:560px){.won{padding:2px 40px 4px}.won small{font-size:15px}.won img{max-height:38vh;object-fit:contain}.won b{font-size:24px}.won span{font-size:14px}#csBox h2{font-size:22px}#csBox .bt{margin-top:2px}#csBox .bt button{padding:10px 26px}}
 
 @media(max-height:520px),(max-width:820px){#maps button span{font-size:15px}#maps button[data-m="8"] span{font-size:19px}}
+
+/* graphics settings: the menu steps aside, so you see what you change. "Hold to look" takes all of it away */
+#menu[data-live]:before{background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#p-settings .main{scrollbar-width:thin;scrollbar-color:#ffffff40 transparent}#menu[data-live] #p-settings .main{max-width:min(690px,100%)!important;margin-left:0!important;background:rgba(20,24,28,.86)!important}#gfxBox .row,#ligBox .row{flex-wrap:wrap}#gfxBox .hint,#ligBox .hint{margin:-2px 0 10px}#gfxBox .chip,#ligBox .chip{padding:7px 12px}
+#menu[data-peek]:before{background:none!important}#menu[data-peek]>*{opacity:0!important;transition:none!important}.peek{touch-action:none;user-select:none;-webkit-user-select:none}

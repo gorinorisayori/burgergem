@@ -7,7 +7,7 @@
   // an engine from before the last update (opened while it was going out): fetch everything again, past the browser's own copies, and start over once
   if(window.HS_ENG_IS!==window.HS_ENG){let n=0;try{n=+sessionStorage.getItem('hs_heal'+v)||0}catch(e){n=9}if(n<3){msg.textContent='Updating the game…';sessionStorage.setItem('hs_heal'+v,n+1);if(n)await new Promise(r=>setTimeout(r,4000*n));await Promise.all(['hs/engine.js','hs/boot.js','hs/app.css',...__ORDER__.map(k=>'hs/js/'+k+'.js')].map(u=>fetch(u+v,{cache:'reload'}).then(r=>r.arrayBuffer()).catch(()=>{})));location.reload();return}console.error('the engine is not the one this page was made for')}
   await HS3.load('hs/',p=>{bar.style.width=(p*85|0)+'%'});
-  let q=null;try{q=localStorage.getItem((window.HS_DEV_BUILD?'dv_':'')+'hs_gfx')||localStorage.getItem('hs_gfx')}catch(e){}q=q||HS3.suggest();HS3.init(document.getElementById('c'),{quality:q});
+  let q=null,o=null;try{const a=(localStorage.getItem('hs_gauto')||'').split(' ');q=localStorage.getItem('hs_gfx')||a[0]==window.HS_BUILD&&a[1];o=JSON.parse(localStorage.getItem('hs_gset')||'null')}catch(e){}HS3.init(document.getElementById('c'),{quality:q||HS3.suggest(),set:o});
   // the original modules still contain their old drawing calls; this stand-in swallows them
   const nop=()=>1;window.HS_GL=new Proxy({},{get:(t,k)=>k in t?t[k]:nop,set:(t,k,x)=>{t[k]=x;return true}});
   await Promise.all(__ORDER__.map(n=>script('hs/js/'+n+'.js')));bar.style.width='94%';await new Promise(r=>setTimeout(r));
