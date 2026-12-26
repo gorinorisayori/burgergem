@@ -1,11 +1,11 @@
 // Turns a map (boxes, roofs, arches) into a handful of merged, textured meshes with baked ambient light.
-import * as T from'three';import {LOOK,lookOf,floorLook,on} from'./looks.js';import {Facade,useScale} from'./facade.js';export {LOOK,lookOf};
+import * as T from'three';import {LOOK,lookOf,floorLook,on} from'./looks.js';import {Facade,useScale} from'./facade.js';import {Gallery} from'./gallery.js';export {LOOK,lookOf};
 // how many metres one repeat of each picture covers
 export const SCALE={sand:5,gravel:1.9,paving:3.2,cobble:3,asphalt:5,plaster:5.5,stucco:6.3,brick:2.7,block:4.3,concrete:5,metal:4,steel:3,shutter:2,wood:1.7,tiles:3,leaf:2.2,ftile:2.4,carpet:2,ceil:1.2,plain:1};useScale(SCALE);
 const ROUGH={sand:.97,gravel:.95,paving:.86,cobble:.8,asphalt:.9,plaster:.93,stucco:.92,brick:.9,block:.9,concrete:.85,metal:.6,steel:.5,shutter:.55,wood:.8,tiles:.78,leaf:.95,ftile:.42,carpet:1,ceil:.95,plain:.7};
 const dim=(c,k)=>c.map(v=>v*k),lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 const V3=T.Vector3;
-const NOFINE=/^(glow|glass|decal|water)$/;
+const NOFINE=/^(glow|glass|decal|water|art.*)$/;
 class Geo{constructor(){this.p=[];this.n=[];this.u=[];this.c=[];this.i=[];/* stretches that work out their light in a special way: [from, to, how] */this.ins=null}
  get count(){return this.p.length/3}}
 export class WorldBuilder{
@@ -59,7 +59,7 @@ export class WorldBuilder{
  dress(b,i){const{kind}=b;if(kind){if(this.F&&/crate|ptarp|pbox|psack|pbarrel|pjar|pvat|pblue/.test(kind)){let lo=b.base;for(const a of[-1,1])for(const e of[-1,1]){const y=this.floor(b.x+a*(b.w/2-.08),b.z+e*(b.d/2-.08));if(y&&y>b.base-1.3)lo=Math.min(lo,y)}const H=b.base-lo;if(H>.04){this.oy=0;for(const a of[-.38,0,.38])this.box('wood',b.x+a*b.w,lo+H/2-.03,b.z,.18,H+.06,b.d*.97,[.4,.3,.2],{local:true});this.box('plain',b.x,lo+H/2-.03,b.z,b.w*.8,H,b.d*.88,[.06,.05,.04])}}this.oy=b.base;this[kind](b.base?{...b,h:b.h-b.base}:b);this.oy=0;return}if(this.F&&i>=4)this.house(b,i)}
  // lamp on a wall: bracket, enamel shade, bulb
  lamp(p,power,ax,s){const f=(m,g,o,y,c)=>this.add(m,g,this.at(p[0]+(ax?0:s*o),p[1]+y,p[2]+(ax?s*o:0)),c,1),q=[.13,.14,.14];this.part({one:[p[0]+(ax?0:s*.3),p[1]+this.oy,p[2]+(ax?s*.3:0),ax?0:s,0,ax?s:0],k:1},()=>{f('steel',new T.CylinderGeometry(.045,.045,.03,10).applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(ax?Math.PI/2:0,0,ax?0:Math.PI/2))),-.18,.16,q);const a=[p[0]+(ax?0:-s*.18),p[1]+.16,p[2]+(ax?-s*.18:0)],b=[p[0]+(ax?0:s*.06),p[1]+.27,p[2]+(ax?s*.06:0)],c=[b[0],b[1]-.08,b[2]];this.rod('steel',a,b,.012,q,5);this.rod('steel',b,c,.012,q,5);f('steel',new T.ConeGeometry(.17,.11,14,1,true),.06,.14,[.22,.33,.31]);const g=new T.ConeGeometry(.165,.1,14,1,true),ix=g.index.array;for(let i=0;i<ix.length;i+=3){const t=ix[i];ix[i]=ix[i+1];ix[i+1]=t}f('steel',g,.06,.135,[.85,.82,.74])});f('glow',new T.SphereGeometry(.05,8,6),.06,.09,[1,.8,.52]);this.lamps.push({x:p[0]+(ax?0:s*.4),y:p[1]-.05+this.oy,z:p[2]+(ax?s*.4:0),p:power,c:[1,.72,.42]})}
- poster(p,ax,s){this.decal('post'+(this.rnd()*8|0),this.side(p[0],p[2],0,0,ax,s),0,p[1],.72,1.02,{rot:(this.rnd()-.5)*.06})}
+ poster(){this.rnd();this.rnd()/* the pictures are hung by gallery.js now; the dice still fall, so everything else stays where it was */}
  // shipping crate: board by board, with a frame, steel straps, corner plates and skids under it
  crate({x,z,w,d,h}){const L=this.L,cn=on('wood',this.rnd()<.5?'#a8906f':'#9c8261'),k=this.rnd()*.22+.86,c=dim(L.ind&&this.rnd()<.35?[.5,.62,.42]:cn,k),f=dim(c,.7),n=h>2.1?2:1,hh=h/n,st=[.3,.31,.33],small=h<.9||Math.min(w,d)<.8;
   for(let q=0;q<n;q++){const y0=q*hh,s=q?1-.04*q:1,W=w*s,D=d*s,sk=small?0:.11,H=hh-sk,yc=y0+sk+H/2,e=Math.min(.13,W*.12),I=.035;
@@ -140,7 +140,7 @@ export class WorldBuilder{
   for(const[k,x,z,y,...a]of this.theme.decor||[]){this.oy=y;this[k](x,z,...a)}this.oy=0;
   for(const[x,z]of this.theme.palmAt){this.oy=this.floor(x,z)||this.gy;this.palm(x,z,1)}this.oy=0;
   for(const s of this.theme.signs)this.sign(...s);
-  this.cables();this.oy=this.gy;this.skyline();this.oy=0;for(const f of this.late)f();this.late.length=0;this.ground();
+  this.cables();this.oy=this.gy;this.skyline();this.oy=0;for(const f of this.late)f();this.late.length=0;this.gallery();this.ground();
   if(this.theme.palms){const s=h-1.6;for(const[a,b]of[[-1,-.6],[-1,.45],[1,-.25],[1,.65],[-.45,-1],[.5,1]])this.palm(Math.abs(a)==1?a*s:a*h,Math.abs(b)==1?b*s:b*h)}
   // pebbles and tufts
   for(let i=0;i<h*(L.moss?22:7);i++){const x=(this.rnd()*2-1)*(h-1),z=(this.rnd()*2-1)*(h-1),f=this.floor(x,z);if(!f||this.solid(x,f+.1,z,.2)||this.roofed(x,z))continue;const s=.025+this.rnd()*this.rnd()*.09;this.add(L.back=='desert'?'sand':'concrete',new T.IcosahedronGeometry(s,0),this.at(x,f+s*.3,z,this.rnd()*3,this.rnd()*6,0,1.3,.7,1),dim(L.trim,.7+this.rnd()*.35),.3);
@@ -419,8 +419,8 @@ export class WorldBuilder{
     if(o&&o.one){let v=o.v;if(!v){const p=o.one;this.lampAt(...p,tmp);if(!this.L.nt)this.bounce(...p,tmp);const k=o.k||1;v=o.v=[tmp[0]*k,tmp[1]*k,tmp[2]*k,Math.max(.2,this.ambient(...p)*k)]}/* undersides a little darker, tops a little lighter */const s=e<-.5?.72:1;b[i*4]=v[0]*s;b[i*4+1]=v[1]*s;b[i*4+2]=v[2]*s;b[i*4+3]=v[3]*s;continue}
     let X=x,Y=y,Z=z,k=1;if(o){X+=o.o[0];Y+=o.o[1];Z+=o.o[2];k=o.k||1}
     this.lampAt(X,Y,Z,a,e,f,tmp);if(this.L.nt==0)this.bounce(X,Y,Z,a,e,f,tmp);b[i*4]=tmp[0]*k;b[i*4+1]=tmp[1]*k;b[i*4+2]=tmp[2]*k;b[i*4+3]=Math.max(.2,this.ambient(X,Y,Z,a,e,f)*k)}
-    const q=new T.BufferGeometry();q.setAttribute('position',new T.BufferAttribute(new Float32Array(g.p),3));q.setAttribute('normal',new T.BufferAttribute(new Int8Array(g.n.map(v=>v*127)),3,true));q.setAttribute('uv',new T.BufferAttribute(new Float32Array(g.u),2));q.setAttribute('color',new T.BufferAttribute(new Uint8Array(g.c.map(v=>Math.max(0,Math.min(1,v))*255)),3,true));q.setAttribute('bake',new T.BufferAttribute(b,4));q.setAttribute('wear',new T.BufferAttribute(wr,2,true));q.setIndex(n>65535?new T.BufferAttribute(new Uint32Array(g.i),1):new T.BufferAttribute(new Uint16Array(g.i),1));q.computeBoundingSphere();out[M]=q}return out}}
+    const q=new T.BufferGeometry();q.setAttribute('position',new T.BufferAttribute(new Float32Array(g.p),3));q.setAttribute('normal',new T.BufferAttribute(new Int8Array(g.n.map(v=>v*127)),3,true));q.setAttribute('uv',new T.BufferAttribute(new Float32Array(g.u),2));q.setAttribute('color',new T.BufferAttribute(new Uint8Array(g.c.map(v=>Math.max(0,Math.min(1,v))*255)),3,true));q.setAttribute('bake',new T.BufferAttribute(b,4));q.setAttribute('wear',new T.BufferAttribute(wr,2,true));if(g.w)q.setAttribute('wuv',new T.BufferAttribute(new Float32Array(g.w),2));q.setIndex(n>65535?new T.BufferAttribute(new Uint32Array(g.i),1):new T.BufferAttribute(new Uint16Array(g.i),1));q.computeBoundingSphere();out[M]=q}return out}}
 const BDIR=[];for(let i=0;i<9;i++){const y=.55-(i+.5)/9*1.5,r=Math.sqrt(Math.max(0,1-y*y)),a=i*2.39996;BDIR.push([Math.cos(a)*r,y,Math.sin(a)*r])}
 const DIRS=[];for(let i=0;i<22;i++){const y=1-(i+.5)/11,r=Math.sqrt(Math.max(0,1-y*y)),a=i*2.39996;DIRS.push([Math.cos(a)*r,y,Math.sin(a)*r])}
-Object.assign(WorldBuilder.prototype,Facade);
+Object.assign(WorldBuilder.prototype,Facade,Gallery,{scaleOf:m=>SCALE[m]||1});
 export const roughOf=m=>ROUGH[m]??.8;

@@ -2,7 +2,7 @@
 import {MEAN} from'./looks.js';
 const KIND={metal:'metal',steel:'metal',shutter:'metal',wood:'wood',wood2:'wood',sand:'sand',gravel:'sand',leaf:'leaf',carpet:'cloth',glass:'glass',ftile:'tile',tiles:'tile',plaster:'plaster',stucco:'plaster',ceil:'plaster'};
 export class Surf{
- constructor(geo,half){this.G=[];let n=0;for(const M in geo){const m=M.replace('~','');if(/^(glow|decal|water)$/.test(m))continue;const g=geo[M],A=g.attributes;this.G.push({m,P:A.position.array,C:A.color.array,B:A.bake.array,I:g.index.array,s:n});n+=g.index.count/3}
+ constructor(geo,half){this.G=[];let n=0;for(const M in geo){const m=M.replace('~','');if(/^(glow|decal|water|art.*)$/.test(m))continue;const g=geo[M],A=g.attributes;this.G.push({m,P:A.position.array,C:A.color.array,B:A.bake.array,I:g.index.array,s:n});n+=g.index.count/3}
   const O=this.O=half+16,S=this.S=Math.max(1.5,O*2/320),N=this.N=Math.ceil(O*2/S),cnt=this.at=new Uint32Array(N*N+1),ci=v=>Math.max(0,Math.min(N-1,Math.floor((v+O)/S))),each=f=>{for(const g of this.G){const{P,I}=g;for(let t=0,i=0;i<I.length;t++,i+=3){const a=I[i]*3,b=I[i+1]*3,c=I[i+2]*3,x0=ci(Math.min(P[a],P[b],P[c])),x1=ci(Math.max(P[a],P[b],P[c])),z0=ci(Math.min(P[a+2],P[b+2],P[c+2])),z1=ci(Math.max(P[a+2],P[b+2],P[c+2]));for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++)f(z*N+x,g.s+t)}}};
   each(c=>cnt[c+1]++);for(let i=0;i<N*N;i++)cnt[i+1]+=cnt[i];const L=this.L=new Uint32Array(cnt[N*N]),w=cnt.slice(0,N*N);each((c,t)=>L[w[c]++]=t);this.ci=ci}
  // the first thing on the way from o along d (length 1), not further than l: where, which way it faces, what it is made of, its colour and the light on it
