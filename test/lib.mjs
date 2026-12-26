@@ -9,9 +9,9 @@ export async function startServer(dir){const port=await freePort(),p=spawn(proce
  return{port,url:`http://127.0.0.1:${port}/`,get dead(){return exited!==null},get err(){return err},stop(){p.kill()}}}
 class Page{
  constructor(ws){this.ws=ws;this.n=0;this.wait=new Map();this.log=[];
-  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id){const w=this.wait.get(m.id);this.wait.delete(m.id);m.error?w[1](new Error(m.error.message)):w[0](m.result);return}
+  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id){const w=this.wait.get(m.id);if(!w)return;/* too late, nobody is waiting any more */this.wait.delete(m.id);m.error?w[1](new Error(m.error.message)):w[0](m.result);return}
    const p=m.params;if(m.method=='Runtime.exceptionThrown'){const d=p.exceptionDetails;this.log.push('EXCEPTION '+(d.exception?.description||d.text).slice(0,600))}
-   else if(m.method=='Runtime.consoleAPICalled'&&/error|warning|assert/.test(p.type))this.log.push(p.type.toUpperCase()+' '+p.args.map(a=>a.value??a.description).join(' ').slice(0,600));
+   else if(m.method=='Runtime.consoleAPICalled'&&/error|warning|assert/.test(p.type)&&!/KHR_parallel_shader_compile/.test(p.args[0]?.value)/* says something about this computer, not about the game */)this.log.push(p.type.toUpperCase()+' '+p.args.map(a=>a.value??a.description).join(' ').slice(0,600));
    else if(m.method=='Log.entryAdded'&&p.entry.level=='error')this.log.push('LOG '+p.entry.text.slice(0,300)+' '+(p.entry.url||''))}}
  cmd(method,params={}){const id=++this.n;return new Promise((a,b)=>{const t=setTimeout(()=>{this.wait.delete(id);b(new Error('page did not answer: '+method))},90000),f=q=>v=>{clearTimeout(t);q(v)};this.wait.set(id,[f(a),f(b)]);this.ws.send(JSON.stringify({id,method,params}))})}
  async js(expression){const r=await this.cmd('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true,userGesture:true});if(r.exceptionDetails)throw new Error('in page: '+(r.exceptionDetails.exception?.description||r.exceptionDetails.text)+'\n  '+expression.slice(0,300));return r.result.value}

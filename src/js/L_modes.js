@@ -310,7 +310,7 @@ window.hsLobbyView=(f=>(v,now)=>{f(v,now);const r=hsRoom;if(!r||!r.players||!hsR
 //  mesa:    long, wide ramps one after another, gently dropping (after surf_mesa, the classic beginner map)
 //  utopia:  long ramps that switch sides with a big drop and a sideways transfer between them (after surf_utopia)
 //  kitsune: stages of curving S-bend ramps (after surf_kitsune)
-let SF=null,SFS='mesa';const surfOn=()=>started&&SF&&isMode('surf');
+let SF=null,SFS='mesa';const surfOn=()=>started&&SF&&isMode('surf');hopCourse=()=>!!(kzOn()||surfOn());
 const SFST={mesa:{hw:9,H:10.5,col:[[.86,.56,.33],[.8,.5,.3]],col2:[.95,.75,.4]},utopia:{hw:7,H:10.5,col:[[.93,.94,.97],[.86,.88,.93]],col2:[.6,.8,1]},kitsune:{hw:7,H:10.5,col:[[.84,.2,.17],[.36,.23,.16]],col2:[.95,.85,.7]}};
 // every stage has its own ramp colours (two that alternate, and one for boosters, wide ramps and hop ramps)
 const SFPAL={mesa:[[[.86,.56,.33],[.8,.5,.3],[.95,.75,.4]],[[.72,.3,.2],[.62,.24,.17],[.9,.5,.3]],[[.93,.84,.68],[.86,.76,.6],[.98,.6,.35]],[[.9,.45,.22],[.8,.38,.2],[1,.8,.45]],[[.55,.22,.16],[.48,.2,.15],[.95,.65,.35]],[[.8,.64,.3],[.72,.56,.28],[.95,.4,.25]]],

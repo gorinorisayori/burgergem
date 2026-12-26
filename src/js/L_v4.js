@@ -19,26 +19,32 @@ const wx=i=>WX[W[i]&&W[i][0]]||WXD,res=W.map((w,i)=>wx(i)[8]);
 const refill=()=>W.forEach((w,i)=>{ammo[i]=w[3];res[i]=wx(i)[8]});refill();
 // PHYS: 'cs2' follows Counter-Strike's own movement rules (1 unit = 2.54 cm), 'arc' is the old fast bunny-hop style. Online rooms always use cs2 so nobody is faster.
 let PHYS='cs2',stam=0,spQ=0,spWas=false,tagT=0,throwT=9,throwK='he',rackOK=false;const csMove=()=>onlinePlay&&hsRoomJoined?!(hsRoom&&hsRoom.phys=='arc'):PHYS!='arc';
-const HOPMAX=15;let hopAcc=0,hopYaw=null,hopT=9,smk=0,lossN=0,punch={x:0,y:0},recI=0,firePen=0,lastShot=-9,shots=0,landT=0,swing=9,swingAlt=0,swingHeavy=0,drawT=0,rackT=9,bobP=0,cycT=9,walkKey=false,hudSpread=0,reloadEmpty=false,sideSwapped=false;
+// the bhop and surf courses are built for holding SPACE and for big air strafes, so there the old hop rules stay (L_modes.js fills this in)
+let hopCourse=()=>false;const csReal=()=>csMove()&&!hopCourse();
+const HOPMAX=15;let hopAcc=0,hopYaw=null,hopT=9,smk=0,lossN=0,punch={x:0,y:0},eyeP={x:0,y:0},recI=0,firePen=0,lastShot=-9,shots=0,landT=0,swing=9,swingAlt=0,swingHeavy=0,drawT=0,rackT=9,bobP=0,cycT=9,walkKey=false,hudSpread=0,reloadEmpty=false,sideSwapped=false;
 const smokes=[],rnd2=()=>Math.random()-.5;
 EQI.sm=(()=>{const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');x.fillStyle='#ecb548';x.strokeStyle='rgba(0,0,0,.45)';x.lineWidth=3;x.fillRect(100,30,52,76);x.strokeRect(100,30,52,76);x.fillRect(112,16,28,14);x.fillStyle='rgba(0,0,0,.35)';x.fillRect(100,58,52,16);return c.toDataURL()})();
 
 // ---------- movement ----------
-const maxSpeed=()=>{const w=wx(me.w)[10]/250*(me.w?1:1.18);if(csMove())return 7.3*w*(1-me.crouch*.66)*(walkKey?.52:1)*(scope?(SCOPED(me.w)?.5:.72):1)*(1-tagT*.45);return 7.4*w*(me.team==='T'?1.06:1)*(1-me.crouch*.62)*(walkKey?.54:1)*(scope?(SCOPED(me.w)?.55:.72):1)};
+// CS2 physics: 250 units a second with the knife is 6.35 m/s, every other gun is slower by its own number
+const runTop=()=>6.35*wx(me.w)[10]/250*(scope&&SCOPED(me.w)?.5:1);
+const maxSpeed=()=>{const real=csReal(),w=wx(me.w)[10]/250*(me.w||real?1:1.18);if(csMove())return(real?6.35:7.3)*w*(1-me.crouch*.66)*(walkKey?.52:1)*(scope?(SCOPED(me.w)?.5:.72):1)*(1-tagT*.45);return 7.4*w*(me.team==='T'?1.06:1)*(1-me.crouch*.62)*(walkKey?.54:1)*(scope?(SCOPED(me.w)?.55:.72):1)};
 move=function(dt){const wantC=!!(keys.ShiftLeft||keys.ShiftRight||keys.ControlLeft||keys.ControlRight),colH=()=>1.8-me.crouch*.45;walkKey=!!keys.KeyC&&!wantC;
  const c0=me.crouch;let c1=c0+Math.sign((wantC?1:0)-c0)*Math.min(Math.abs((wantC?1:0)-c0),dt*(csMove()?duckSp:8));
  // ducking in the air pulls the feet up, so crates need a crouch jump like in CS
  if(!me.ground){const dy=(c1-c0)*.45;if(c1>c0||!hits(me.x,me.y+dy,me.z,1.8-c1*.65))me.y=Math.max(standAt(me.x,me.z,me.y),me.y+dy);else c1=c0}
  if(c1<c0&&hits(me.x,me.y,me.z,1.8-c1*.65))c1=c0;me.crouch=c1;
  const f=(keys.KeyW?1:0)-(keys.KeyS?1:0),r=(keys.KeyD?1:0)-(keys.KeyA?1:0),s=Math.sin(me.yaw),c=Math.cos(me.yaw);let wx_=-s*f+c*r,wz=-c*f-s*r;const l=Math.hypot(wx_,wz)||1;wx_/=l;wz/=l;
- const CS=csMove();if(keys.Space&&!spWas)spQ=.09;else spQ=Math.max(0,spQ-dt);spWas=!!keys.Space;stam=Math.max(0,stam-60*dt);tagT=Math.max(0,tagT-dt*1.6);
+ const CS=csMove(),real=csReal();if(keys.Space&&!spWas)spQ=real?.03:.09;else spQ=Math.max(0,spQ-dt);spWas=!!keys.Space;stam=Math.max(0,stam-60*dt);tagT=Math.max(0,tagT-dt*1.6);
  // bhop like the old game: hold SPACE to chain jumps without losing speed, and in the air A or D plus the mouse builds speed (W adds nothing).
  // exactly the old game's air strafe (wish speed 1, air accelerate 100), run in fixed 1/60 s steps so every jump feels the same at any frame rate
  // Time is banked and a full 1/60 s air tick runs whenever enough has built up (like Source's fixed tick); the view turn of the frame is spread over its ticks
- const strafe=()=>{const T=1/60,y1=me.yaw,y0=hopYaw==null?y1:hopYaw,dy=Math.atan2(Math.sin(y1-y0),Math.cos(y1-y0)),a0=hopAcc;hopAcc=Math.min(hopAcc+(dt>0?dt:0),.25);let k=0;while(hopAcc>=T){hopAcc-=T;k++;const y=y0+dy*Math.min(1,(k*T-a0)/dt),ss=Math.sin(y),cc=Math.cos(y);let ax=-ss*f+cc*r,az=-cc*f-ss*r;const L=Math.hypot(ax,az)||1;accel(ax/L,az/L,1,100,T)}};
+ const strafe=()=>{const T=real?1/64:1/60,cap=real?.762:1,ac=real?12*maxSpeed():100,y1=me.yaw,y0=hopYaw==null?y1:hopYaw,dy=Math.atan2(Math.sin(y1-y0),Math.cos(y1-y0)),a0=hopAcc;hopAcc=Math.min(hopAcc+(dt>0?dt:0),.25);let k=0;while(hopAcc>=T){hopAcc-=T;k++;const y=y0+dy*Math.min(1,(k*T-a0)/dt),ss=Math.sin(y),cc=Math.cos(y);let ax=-ss*f+cc*r,az=-cc*f-ss*r;const L=Math.hypot(ax,az)||1;accel(ax/L,az/L,cap,ac,T)}};
  if(CS){
- if(me.ground&&(spQ>0||keys.Space)){spQ=0;me.vy=7.5;stam=0;me.ground=false;jumpSnd()}
- if(me.ground){const sp=Math.hypot(me.vx,me.vz),k=sp>.01?Math.max(0,sp-Math.max(sp,2.03)*5.2*dt)/sp:0;me.vx*=k;me.vz*=k;if(f||r){const m=maxSpeed()*Math.pow(1-stam/100,2);/* CS2: every gun speeds up as fast as the knife, only the top speed differs */accel(wx_,wz,m,5.5*Math.max(7.3,m)*(wantC?.4:walkKey?.55:1),dt)}}
+ // every jump is a press of its own (up to 30 ms early still counts). it leaves the ground at 1.1 times your running speed at most, and tired legs jump lower
+ if(real){if(me.ground&&spQ>0){const sp=Math.hypot(me.vx,me.vz),q=Math.min(1,runTop()*1.1/(sp||1));me.vx*=q;me.vz*=q;spQ=0;me.vy=7.5*(1-stam/100);stam=Math.min(80,stam+24);me.ground=false;jumpSnd()}}
+ else if(me.ground&&(spQ>0||keys.Space)){spQ=0;me.vy=7.5;stam=0;me.ground=false;jumpSnd()}
+ if(me.ground){const sp=Math.hypot(me.vx,me.vz),k=sp>.01?Math.max(0,sp-Math.max(sp,2.03)*5.2*dt)/sp:0;me.vx*=k;me.vz*=k;if(f||r){const m=maxSpeed()*Math.pow(1-stam/100,2);/* CS2: every gun speeds up as fast as the knife, only the top speed differs */accel(wx_,wz,m,5.5*Math.max(real?6.35:7.3,m)*(wantC?.4:walkKey?.55:1),dt)}}
  else if(f||r)strafe()}
  else{
  // arcade: same bhop as the old game (hold SPACE, A or D with the mouse); only the running speed differs from CS2
@@ -49,7 +55,7 @@ move=function(dt){const wantC=!!(keys.ShiftLeft||keys.ShiftRight||keys.ControlLe
  const sp=Math.hypot(me.vx,me.vz);if(sp>30){me.vx*=30/sp;me.vz*=30/sp}
  me.vy-=10*dt;const H=colH();
  if(!hits(me.x+me.vx*dt,me.y,me.z,H))me.x+=me.vx*dt;else me.vx=0;if(!hits(me.x,me.y,me.z+me.vz*dt,H))me.z+=me.vz*dt;else me.vz=0;
- let ny=me.y+me.vy*dt;const was=me.ground;me.vy-=10*dt;me.ground=false;const land=()=>{if(!was&&me.vy<-14.5&&window.hsFall)hsFall(-me.vy);if(!was&&CS)stam=Math.min(80,stam+Math.min(15,-me.vy*2));if(me.vy<-5&&!was){landT=Math.min(1,-me.vy/12);}me.vy=0;me.ground=true};
+ let ny=me.y+me.vy*dt;const was=me.ground;me.vy-=10*dt;me.ground=false;const land=()=>{if(!was&&me.vy<-14.5&&window.hsFall)hsFall(-me.vy);if(!was&&CS)stam=Math.min(80,stam+Math.min(real?80:15,-me.vy*2));if(!was&&real&&me.vy<-3)firePen=Math.max(firePen,offGround()*.5*Math.min(1.5,-me.vy/7.5));if(me.vy<-5&&!was){landT=Math.min(1,-me.vy/12);}me.vy=0;me.ground=true};
  const F=standAt(me.x,me.z,me.y);if(ny<=F||FL&&was&&me.vy<=0&&ny-F<.3){ny=F;land()}else if(hits(me.x,ny,me.z,H)){if(me.vy<0){let top=F;for(const b of B)if(Math.abs(me.x-b[0])<b[2]/2+.4&&Math.abs(me.z-b[1])<b[3]/2+.4&&b[4]<=me.y+.25)top=Math.max(top,b[4]);ny=top;land()}else{ny=me.y;me.vy=0}}
  me.y=ny};
 
@@ -79,14 +85,24 @@ const armourCut=(n,w,part,ar,helm)=>{if(!ar||part=='legs'||part=='head'&&!helm)r
 damage=(db=>(n,w,head,legs)=>{window.hsHeadIn=!!head;if(w&&csMove())tagT=Math.min(1,tagT+.5);db(n)})(damage);
 
 // ---------- shooting ----------
-const aimSpread=()=>{const x=wx(me.w),sp=Math.hypot(me.vx,me.vz)/(maxSpeed()||6);let s=x[11]+x[12]*(1-me.crouch*.28);const mv=Math.max(0,Math.min(1,(sp-.34)/.61));s+=x[13]*Math.pow(mv,.25)*(mv>0?Math.max(.35,mv):0)*(1-me.crouch*.3);const cs=csMove();const st=x[12]*(1-me.crouch*.28);s=x[11]*.75+st*.3+(s-x[11]-st)*(cs?.2:.17);if(!me.ground)s+=cs?.01+x[13]*.08:.008+x[13]*.05;else if(cs&&landT>.3)s+=(landT-.3)*x[13]*.35;s+=firePen*.2;if(SCOPED(me.w)){if(!scope)s+=.035}else if(scope)s*=.45;if(window.hsAtt){const a=hsAtt(me.w);if(a&1&&scope)s*=.75;if(a&4&&mv>0)s*=.85}return s};
+// in the air: worst on the way up and down, a bit calmer at the top. the Scout is the one gun that settles there
+const offGround=()=>.05+wx(me.w)[13]*1.2,airStray=()=>{const v=Math.min(1,Math.abs(me.vy)/7.5);return offGround()*(W[me.w][0]=='Scout'?.1+.9*v:.6+.4*v)};
+// how far off a bullet may go (radians). CS2 physics takes the table as it is: under a third of your running speed costs nothing, above it the shot is gone; C is the gentle way to move. aiming steadies the gun, not your legs
+const aimSpread=()=>{const x=wx(me.w),sc=SCOPED(me.w),a=window.hsAtt?hsAtt(me.w):0,st=x[12]*(1-me.crouch*.28),cs=csMove(),mv=Math.max(0,Math.min(1,(Math.hypot(me.vx,me.vz)/(cs?runTop():maxSpeed()||6)-.34)/.61));
+ if(cs)return(x[11]+st+firePen)*(scope?(sc?1:.45)*(a&1?.75:1):1)+x[13]*(walkKey?mv:Math.pow(mv,.25))*(a&4?.85:1)+(me.ground||!me.w?0:airStray())+(sc&&!scope?W[me.w][0]=='Scout'?.03:.06:0);
+ let s=x[11]*.75+st*.3+x[13]*Math.pow(mv,.25)*(mv>0?Math.max(.35,mv):0)*(1-me.crouch*.3)*.17+firePen*.2;if(!me.ground)s+=.008+x[13]*.05;if(sc){if(!scope)s+=.035}else if(scope)s*=.45;if(a&1&&scope)s*=.75;if(a&4&&mv>0)s*=.85;return s};
+// what is left when you stand still and wait: the lines of a scope are sharp then
+const restSpread=()=>csMove()?wx(me.w)[11]+wx(me.w)[12]:.0012;
 // the cone every bullet has even when nothing moves. pellets spread the same aimed or not
 const coneOf=w=>wx(w)[11]*.75*(scope&&!SCOPED(w)&&W[w][7]<2?.45:1);
 // the same climb-then-sway pattern every time, so it can be learned
-const KICK=1.35; // how hard guns kick, in both physics modes
+const KICK=1.35,HOLD=1.2; // how hard guns kick, in both physics modes; how fast the kick fades while you keep shooting (per second)
 // sideways push of every bullet (right is plus), in the manner of the real sprays: the AK climbs, swings left, then far right, then back
 const SPR={'AK-47':[0,.05,.1,.2,.15,-.1,-.3,-.7,-1.2,-1.3,-.9,-.3,.6,1.2,1.4,1.2,1,.8,.3,-.4,-1,-1.2,-.8,-.3,.4,.8,.7,.3,-.2,-.4],M4:[0,.05,-.05,-.15,-.3,-.5,-.8,-1,-.7,-.2,.4,.9,1.2,1.1,.8,.4,0,-.4,-.9,-1.1,-.8,-.3,.2,.6,.9,.7,.4,.1,-.3,-.5],'SG 556':[0,.1,.2,.35,.5,.7,.9,.8,.4,-.2,-.8,-1.2,-1.3,-.9,-.4,.2,.8,1.1,1,.6,0,-.5,-1,-1.1,-.6,0,.5,.9,.6,.2],Galil:[0,-.05,-.1,-.2,-.35,-.5,-.5,-.2,.3,.8,1,.9,.5,0,-.5,-.9,-1.1,-.9,-.4,.2,.7,1,.9,.5,0,-.5,-.8,-.7,-.3,.2,.6,.7,.4,0,-.3],G3A3:[0,-.1,-.2,-.4,-.6,-.4,.2,.8,1.1,1,.5,-.2,-.8,-1.2,-1,-.4,.3,.9,.8,.3],MP5:[0,.1,.05,-.2,-.5,-.8,-.7,-.2,.4,.9,1.1,.8,.3,-.3,-.9,-1.1,-.8,-.2,.4,.8,1,.7,.2,-.3,-.7,-.9,-.5,0,.4,.6],'MAC-10':[0,-.2,-.4,-.7,-.9,-.6,0,.6,1.1,1.3,1,.4,-.3,-.9,-1.3,-1.2,-.6,.1,.7,1.2,1.1,.6,0,-.6,-1,-.9,-.4,.2,.6,.5],P90:[0,.1,.2,.4,.6,.5,.1,-.4,-.8,-1,-.8,-.4,.1,.6,.9,1,.7,.3,-.2,-.6,-.9,-.9,-.5,0,.5,.8,.9,.6,.2,-.3],LMG:[0,.1,.3,.5,.4,0,-.5,-.9,-1.2,-1,-.4,.3,.9,1.3,1.2,.7,.1,-.5,-1,-1.2,-.9,-.3,.3,.8,1.1,.9,.4,-.2,-.7,-1]};
-const pattern=(w,i)=>{i=Math.max(0,Math.round(i)||0);const x=wx(w),a=W[w][6]?Math.min(1,.45+i*.14):1,up=i<10?1:i<16?.28:.06,Q=SPR[W[w][0]],sd=Q?Q[i<Q.length?i:Q.length-1-(i-Q.length)%12]*.95:i<3?.1:Math.sin((i-3)*(.36+w%5*.035)+(w%2?0:3.14))*(i<9?.8:1.35);return[x[16]*a*up*KICK,x[17]*sd*KICK]};
+const pattern=(w,i)=>{i=Math.max(0,Math.round(i)||0);const x=wx(w),a=W[w][6]?Math.min(1,.45+i*.14):1,up=i<10?1:i<16?.28:.06,Q=SPR[W[w][0]],sd=Q?Q[i<Q.length?i:Q.length-1-(i-Q.length)%12]*.95:i<3?.1:Math.sin((i-3)*(.36+w%5*.035)+(w%2?0:3.14))*(i<9?.8:1.35);
+ if(!csMove())return[x[16]*a*up*KICK,x[17]*sd*KICK];if(!W[w][6])return[x[16]*KICK,x[17]*sd*KICK];
+ // CS2 physics, full auto: hold the trigger and the spray climbs to its top in about ten bullets, stays up there and only swings left and right. each kick is what it takes to get from one bullet's height to the next one's
+ const n=5*Math.sqrt(.1/W[w][2]),hi=k=>x[16]*9.7*(1-Math.exp(-Math.pow(k/n,1.6)))*(1+.035*Math.sin(k*.9+w));return[hi(i+1)*Math.exp(HOLD*W[w][2])-hi(i),x[17]*sd*KICK*1.6]};
 function hitscan(shooter,eye,d,w,foes,range){const tr=traceShot(eye,d,range||170,PEN[w]||0);let best=tr.stopDist,hit=null;for(const[id,e]of foes){const h=hitBody(eye,d,e);if(h&&h.t<best){const band=tr.bands.find(b=>h.t>=b.t0&&h.t<=b.t1);if(band){best=h.t;hit={id,e,...h,wall:band.mult}}}}return{hit,end:eye.map((v,i)=>v+d[i]*best),bands:tr.bands,dist:best}}
 // fire modes: V goes round them, the choice stays with the gun
 const FM={},AUTOP=/^(USP|Tec-9)$/,MODES=i=>i==1?['semi','burst','auto']:W[i]&&(W[i][6]||AUTOP.test(W[i][0]))?['auto','burst','semi']:['semi'],fireMode=i=>FM[i]||MODES(i)[0];let brst=0,brstW=-1;
@@ -95,12 +111,12 @@ const nextMode=()=>{const i=me.w,m=MODES(i);if(!i||me.dead||reload>0)return;if(m
 shoot=(prev=>()=>{const w=W[me.w],x=wx(me.w),md=fireMode(me.w);if(w[0]=='Rocket Launcher')return prev();if(cool>0||me.dead)return;if(inspectT>0)inspectT=0;if(reload>0)return;if(match&&!dm&&phase=='freeze')return;if(ammo[me.w]<=0){if(mouse&&md!='auto')mouse=false;brst=0;if(res[me.w]>0)startReload();else{window.drySnd?drySnd():snd(1800,.03,.2,'square');cool=.25}return}
  if(me.w==0)return stab(false);
  ammo[me.w]--;if(md=='burst'){if(brst<=0||brstW!=me.w){brst=3;brstW=me.w}brst--}cool=Math.max(cool,-.03)+(md=='burst'?brst>0?Math.min(.06,w[2]):.38:md=='auto'&&me.w==1?.1:w[2]);kick=1;flash=.05;shots++;cycT=0;shotSound(me.w,.6,undefined,undefined,!!(window.hsAtt&&hsAtt(me.w)&2));if(md!='auto')mouse=false;
- const eye=[me.x,me.y+1.6-me.crouch*.45,me.z],foes=Object.entries(others).filter(([,e])=>!e.dead&&!(match&&e.team==me.team)),sp=aimSpread(),at=window.hsAtt?hsAtt(me.w):0,qt=!!(at&2),dmg={},a0=Math.random()*6.283,cone=coneOf(me.w),r0=Math.sqrt(Math.random())*Math.max(0,sp-cone);headHit=false;
+ const eye=[me.x,me.y+1.6-me.crouch*.45,me.z],foes=Object.entries(others).filter(([,e])=>!e.dead&&!(match&&e.team==me.team)),sp=aimSpread(),at=window.hsAtt?hsAtt(me.w):0,qt=!!(at&2),dmg={},a0=Math.random()*6.283,cone=coneOf(me.w),r0=(csMove()?Math.random():Math.sqrt(Math.random()))*Math.max(0,sp-cone);headHit=false;
  for(let p=0;p<w[7];p++){const a=Math.random()*6.283,r=Math.random()*cone,yaw=me.yaw+punch.y+Math.cos(a0)*r0+Math.cos(a)*r,pit=me.pit+punch.x+Math.sin(a0)*r0+Math.sin(a)*r,d=[-Math.sin(yaw)*Math.cos(pit),Math.sin(pit),-Math.cos(yaw)*Math.cos(pit)],h=hitscan(me,eye,d,me.w,foes);
   if(h.hit){const q=h.hit,n=w[1]*q.mult*q.wall*Math.pow(falloff(me.w,q.t,q.part),qt?1.3:1),o=dmg[q.id]||(dmg[q.id]={n:0,head:false,legs:true});o.n+=n;if(q.part=='head'){o.head=true;headHit=true}if(q.part!='legs')o.legs=false;o.f=(q.wall<1?FX.wb:0)|(smokes.length&&smoked(...eye,...h.end)?FX.sm:0)|(SCOPED(me.w)&&!scope?FX.ns:0)|(flashT>.6?FX.bl:0)|(me.ground?0:FX.air)}
   const mz=window.hsMuzzle?hsMuzzle():eye;tracers.push([mz,h.end,.05,h.hit?h.hit.part=='head'?h.hit.e.helm&&h.hit.e.ar>0?2:3:1:0,h.bands.filter(b=>b.exit&&b.t0<h.dist).map(b=>b.exit),me.w]);send({t:'shot',a:mz,b:h.end,w:me.w,...(qt?{q:1}:{})})}
  for(const id in dmg){const o=dmg[id],e=others[id];$('x').classList.add('hit');setTimeout(()=>$('x').classList.remove('hit'),90);headHit=o.head;window.hsLegs=o.legs;shotFx=o.f;hurtEnemy(id,e.bot?armourCut(o.n,me.w,o.head?'head':o.legs?'legs':'chest',e.ar>0,e.helm):o.n);shotFx=0}
- const[u,s]=pattern(me.w,recI++).map(q=>q*(at&4?.85:1)*(qt?.94:1));punch.x+=u*(scope?.75:1)*(1-me.crouch*.15);punch.y+=s*(scope?.75:1);firePen=Math.min(firePen+x[14],x[14]*4+.02);lastShot=performance.now()/1000})(shoot);
+ const[u,s]=pattern(me.w,recI++).map(q=>q*(at&4?.85:1)*(qt?.94:1));punch.x+=u*(scope?.75:1)*(1-me.crouch*.15);punch.y+=s*(scope?.75:1);{const q=Math.min(firePen+x[14],x[14]*4+.02);firePen=csMove()?Math.max(firePen,q):q}lastShot=performance.now()/1000})(shoot);
 // the knife sweeps a whole area like in CS2, nearest to the crosshair first, so somebody who crouches is not missed
 const SWEEP=[0,-.17,.15,-.34,-.52].flatMap(p=>[0,-.14,.14,-.28,.28].map(a=>[a,p])).sort((x,y)=>Math.hypot(...x)-Math.hypot(...y));
 function stab(heavy){let wall=0;const reach=heavy?1.5:2;swing=0;swingHeavy=heavy;swingAlt^=1;kick=.4;cool=heavy?1:.5;swingSnd();const eye=[me.x,me.y+1.6-me.crouch*.45,me.z],foes=Object.entries(others).filter(([,e])=>!e.dead&&!(match&&e.team==me.team));
@@ -175,13 +191,17 @@ function feedFx(now){const fx=HS3.effects();for(const t of tracers){const[a,b,li
   let mt=null;if(!fl&&l<168){const q=HS3.surf(b.map((v,i)=>v-d[i]*.7),d,1.5),n=wallN(b),k=q?q.k||n&&n[1]||'stone':n&&n[1];if(q||n){mt=k=='metal'?'metal':k=='wood'?'wood':'stone';fx.impact(q?q.p:b,q?q.n:n[0],k,q&&q.c);fx.hole(q||{p:b,n:n[0]},k,gw!=null&&/AWP|Lore/.test(W[gw][0])?1.35:1)}}
   for(const e of ex||[]){const q=HS3.surf(e.map((v,i)=>v+d[i]*.35),d.map(v=>-v),.7);fx.impact(q?q.p:e,q?q.n:d,q&&q.k||'stone',q&&q.c);if(q)fx.hole(q,q.k||'stone',1.15)}if(life>0&&window.hsBullet)hsBullet(a,b,gw??6,mt,fl)}
  tracers.length=0;if(puffs.length<8)for(const p of puffs)fx.spawn({p:p.p,v:p.v.map(v=>v*.5+(Math.random()-.5)*.3),g:-.1,dr:1.5,s:.16,gs:.85,c:[.6,.58,.55],a:.5,t:.9,T:.9});puffs.length=0}
-window.hsStep=dt=>{const t=performance.now()/1000,x=wx(me.w),since=t-lastShot;if(since>W[me.w][2]+.06){recI=Math.max(0,recI-dt*18);}const k=since<W[me.w][2]+.03?1.2:6.5;punch.x*=Math.exp(-dt*k);punch.y*=Math.exp(-dt*k);firePen*=Math.exp(-dt*2.4/x[15]*1.15);recI=recI<.01?0:since>W[me.w][2]+.06?recI:Math.round(recI);landT=Math.max(0,landT-dt*3.5);swing+=dt/(swingHeavy?.75:.42);drawT=Math.max(0,drawT-dt/.9);throwT+=dt;rackT+=dt;if(kick>.5||reload>0||rackT>=1.4)rackOK=false;cycT+=dt;if(started)pickDrops();for(const e of Object.values(others)){e.lx=e.x;e.lz=e.z;if(FL&&e.bot&&!e.dead)e.y=floorAt(e.x,e.z,e.y)}if(FL&&!me.dead&&me.y<floorAt(me.x,me.z)-1.2)me.y=floorAt(me.x,me.z)};
+window.hsStep=dt=>{const t=performance.now()/1000,x=wx(me.w),since=t-lastShot,cs=csMove(),cy=W[me.w][2],k=since<(cs?Math.min(cy,.25):cy)+.03?HOLD:6.5;punch.x*=Math.exp(-dt*k);punch.y*=Math.exp(-dt*k);
+ // CS2 physics: the gun is steady again after its own time (x[15]), later in a long spray and a bit sooner when you crouch, and by then the spray starts from its first bullet again
+ if(cs){firePen*=Math.exp(-dt*2.303/(x[15]*(1-me.crouch*.17)*(1+.6*Math.min(1,recI/12))));if(since>cy+.02)recI=Math.max(0,recI*Math.exp(-dt*2.303/x[15])-dt*4)}
+ else{if(since>cy+.06)recI=Math.max(0,recI-dt*18);firePen*=Math.exp(-dt*2.4/x[15]*1.15);recI=recI<.01?0:since>cy+.06?recI:Math.round(recI)}
+ landT=Math.max(0,landT-dt*3.5);swing+=dt/(swingHeavy?.75:.42);drawT=Math.max(0,drawT-dt/.9);throwT+=dt;rackT+=dt;if(kick>.5||reload>0||rackT>=1.4)rackOK=false;cycT+=dt;if(started)pickDrops();for(const e of Object.values(others)){e.lx=e.x;e.lz=e.z;if(FL&&e.bot&&!e.dead)e.y=floorAt(e.x,e.z,e.y)}if(FL&&!me.dead&&me.y<floorAt(me.x,me.z)-1.2)me.y=floorAt(me.x,me.z)};
 const camHooks=[];// (view, seconds, now, who you watch): may move the camera or change what is held, right before the picture is drawn
-// how much of the recoil the view shows. from the hip about half, like in CS2: the spray climbs above the crosshair. through a sight or a scope all of it, so the bullets go exactly where the sight points
-const seenK=sn=>.55+.45*(sn?1:me.w?adsLerp:0);
-window.hsRender=(dt,now,spec,sniper,fade)=>{feedFx(now);const eye=1.6-me.crouch*.45,C=V4.cam;V4.dt=dt*(fastFwd&&!onlinePlay?4:1);V4.now=now;
+// how much of the recoil the view shows. from the hip about half: the spray climbs above the crosshair. through a sight or a scope all of it, so the bullets go exactly where the sight points
+const seenK=sn=>{const h=csMove()?.45:.55;return h+(1-h)*(sn?1:me.w?adsLerp:0)};
+window.hsRender=(dt,now,spec,sniper,fade)=>{feedFx(now);const eye=1.6-me.crouch*.45,C=V4.cam;/* the kick pushes the eye up quickly but does not make it jump */{const q=csMove()?1-Math.exp(-dt/.022):1;eyeP.x+=(punch.x-eyeP.x)*q;eyeP.y+=(punch.y-eyeP.y)*q}V4.dt=dt*(fastFwd&&!onlinePlay?4:1);V4.now=now;
  if(spec){const s=Math.sin(spec.yaw),c=Math.cos(spec.yaw),o=[spec.x,(spec.y||0)+1.75,spec.z],d=[s*.97+c*.22,.16,c*.97-s*.22],q=Math.min(2.2,wallDist(o,d)-.25);Object.assign(C,{x:o[0]+d[0]*q,y:o[1]+d[1]*q,z:o[2]+d[2]*q,yaw:spec.yaw,pit:-.1,roll:0,fov:70})}
- else Object.assign(C,{x:me.x,y:me.y+(me.dead?.4:eye),z:me.z,yaw:me.yaw+punch.y*seenK(sniper),pit:me.pit+punch.x*seenK(sniper),roll:0,fov:sniper?19.5:82-adsLerp*26});
+ else Object.assign(C,{x:me.x,y:me.y+(me.dead?.4:eye),z:me.z,yaw:me.yaw+eyeP.y*seenK(sniper),pit:me.pit+eyeP.x*seenK(sniper),roll:0,fov:sniper?19.5:82-adsLerp*26});
  V4.chars=Object.values(others);V4.hide=e=>match&&!dm&&e.team!=me.team&&(phase=='freeze'||now<spotGrace)&&Math.hypot(e.x-me.x,e.z-me.z)>16;for(const e of V4.chars)if(e.y<-20)e.y=0;
  V4.sites=match&&!dm||!started;V4.bomb=match&&!dm&&(bomb.on||!bomb.carrier)?{x:bomb.x,y:Math.max(0,floorAt(bomb.x,bomb.z)),z:bomb.z,blink:now%(bomb.on?Math.max(160,clock*18):1000)<90}:null;
  const sp=Math.hypot(me.vx,me.vz);if(me.ground)bobP+=dt*Math.min(sp,8)*1.55;V4.bob=bobP;let dy=prevY-me.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));const a=Math.min(1,dt*11);sX+=(Math.max(-.035,Math.min(.035,-dy*.35))-sX)*a;sY+=(Math.max(-.03,Math.min(.03,(prevP-me.pit)*.3))-sY)*a;prevY=me.yaw;prevP=me.pit;
@@ -196,7 +216,7 @@ loadMap=(l0=>n=>{l0(n);HS3.setMap(mapNo,theme,B,HALF)})(loadMap);
  const q=v=>{V4.auto=null;HS3.setQuality(v);set('hs_gfx',v);document.querySelectorAll('#gq button').forEach(b=>b.classList.toggle('on',b.dataset.v==v))};document.querySelectorAll('#gq button').forEach(b=>b.onclick=()=>q(b.dataset.v));const sv=get('hs_gfx');HS3.setQuality(sv||HS3.info().quality);const mark=v=>document.querySelectorAll('#gq button').forEach(b=>b.classList.toggle('on',b.dataset.v==v));mark(HS3.info().quality);if(!sv)V4.auto=mark;
  const d=document.getElementById('diff').parentNode;d.insertAdjacentHTML('afterend','<div class="row"><label>LENGTH</label><span id="mlen"><button class="chip" data-v="3">Quick (5 rounds)</button><button class="chip" data-v="8">Short (first to 8)</button><button class="chip" data-v="13">MR12 (first to 13)</button></span></div>');const m=v=>{winsNeed=v;set('hs_len',v);document.querySelectorAll('#mlen button').forEach(b=>b.classList.toggle('on',+b.dataset.v==v))};document.querySelectorAll('#mlen button').forEach(b=>b.onclick=()=>m(+b.dataset.v));m(winsNeed);
  sec.insertAdjacentHTML('afterbegin',`<h3>MOVEMENT</h3><div class="row"><label>PHYSICS</label><span id="phys"><button class="chip" data-v="cs2">CS2</button><button class="chip" data-v="arc">Arcade</button></span></div><p class="hint" id="physh"></p>`);
- const ph=v=>{PHYS=v;set('hs_phys',v);stam=tagT=0;document.querySelectorAll('#phys button').forEach(b=>b.classList.toggle('on',b.dataset.v==v));document.getElementById('physh').textContent=v=='arc'?'Fast running, extra speed on every A and D bhop, forgiving aim while moving. In online rooms the host picks the physics.':'Counter-Strike speeds, stopping, air control and jumps. Hold SPACE and use A and D with the mouse to bhop. Stop before you shoot.'};document.querySelectorAll('#phys button').forEach(b=>b.onclick=()=>ph(b.dataset.v));ph(get('hs_phys')=='arc'?'arc':'cs2')}
+ const ph=v=>{PHYS=v;set('hs_phys',v);stam=tagT=0;document.querySelectorAll('#phys button').forEach(b=>b.classList.toggle('on',b.dataset.v==v));document.getElementById('physh').textContent=v=='arc'?'Fast running, extra speed on every A and D bhop, forgiving aim while moving. In online rooms the host picks the physics.':'Counter-Strike speeds, stopping, air control and recoil. Stop before you shoot: running and jumping shots go wide. Press SPACE for every jump, and landing slows you down. The bhop and surf courses still hop while you hold SPACE.'};document.querySelectorAll('#phys button').forEach(b=>b.onclick=()=>ph(b.dataset.v));ph(get('hs_phys')=='arc'?'arc':'cs2')}
 
 // never start a round looking straight into a wall: turn to the most open direction if the view is blocked
 {const open=a=>{let d=0;for(const r of[2,4,8,14,22,32]){PY=me.y;if(!clearSeg(me.x,me.z,me.x-Math.sin(a)*r,me.z-Math.cos(a)*r))break;d=r}return d},face=()=>{const y0=me.yaw||0;if(open(y0)>=14)return;let b=y0,s=open(y0);for(let i=1;i<16;i++){const a=y0+i*Math.PI/8,d=open(a);if(d>s){s=d;b=a}}me.yaw=b;me.pit=0};
