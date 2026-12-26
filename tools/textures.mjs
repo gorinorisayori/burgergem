@@ -1,7 +1,7 @@
 // Draws the world's tileable textures (colour + normal map) from maths, so there is nothing to download or license.
 // node tools/textures.mjs [contact sheet.png]   ONLY=plaster,sand draws just those. HD=1 draws the double sharp ones for Ultra. Every texture runs in its own thread.
 import fs from'fs';import os from'os';import sharp from'sharp';import {Worker,isMainThread,workerData} from'worker_threads';import {fileURLToPath} from'url';
-import {H,mod,sm,cl,mix,ss,vn,pn,fbm,pf,warp,cell,net,rough} from'./noise.mjs';import{OWN,OSMALL,OSTR,OCAV,OMASK}from'./own.mjs';
+import {H,mod,sm,cl,mix,ss,vn,pn,fbm,pf,warp,cell,net,rough} from'./noise.mjs';import{OWN,OSMALL,OSTR,OCAV,OMASK}from'./own.mjs';import{DESERT,DSTR,DCAV,DMASK}from'./desert.mjs';
 const OUT='src/assets/tex',ONLY=process.env.ONLY&&process.env.ONLY.split(',');
 const SMALL=new Set(['gravel','steel','tiles','leaf','metal','carpet','ceil','ftile','shutter',...OSMALL]);
 const G=(c,k)=>c.map(v=>v*k),M3=(a,b,t)=>[mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2],t)];
@@ -56,11 +56,11 @@ const T={
  ceil:(u,v)=>{const x=mod(u*2,1),y=mod(v*2,1),d=Math.min(x,1-x,y,1-y),gr=ss(.026,.02,d),sh=ss(.045,.024,d)*(1-gr),p=cell(u,v,64,111),q=cell(u,v,22,112),ho=p[2]>.35?ss(.2,.1,p[0]):0,wr=ss(.16,.05,Math.abs(pn(u,v,30,113)-.5)*3)*(q[2]>.55?ss(.5,.3,q[0]):0),n=pf(u,v,3,114,4),g=vn(u,v,256,115),st=ss(.72,.86,pf(u,v,3,116,4)),k=.89+.05*(n-.5)+.04*(g-.5)-ho*.2-wr*.12-sh*.2;const c=mix(k,.93,gr);return[c,c*(1-st*.04*(1-gr)),c*(.985-st*.14*(1-gr)),mix(.5-ho*.3-wr*.2+g*.05,.75,gr)]},
  // roller shutter: curved slats, scratches, rust where the paint has gone
  shutter:(u,v)=>{const N=20,y=mod(v*N,1),c=Math.sin(cl(y*1.12)*Math.PI),ga=ss(0,.09,Math.min(y,1-y)),n=pf(u,v,5,121,5),st=pf(u,v,24,122,3,.5,2),g=vn(u,v,256,123),sc=ss(.82,.86,pn(u,v,6,124,90)),q=n*.75+st*.28+.06*(pn(u,v,90,125)-.5),ru=ss(.66,.7,q),k=(.8+.1*(n-.5)-.1*(st-.5)+.05*(g-.5)+sc*.06)*mix(.6,1,ga)*mix(.86,1.04,c);return[...M3([k,k,k*.99],[.47*(.8+.4*n),.31*(.8+.4*n),.2*(.8+.4*n)],ru*.85),c*.7*ga+.1-ru*.03,1-ru*.9]}};
-Object.assign(T,OWN);// and the ones that only one map has, see own.mjs
-const STR={...OSTR,sand:4,gravel:5,paving:3.6,cobble:5.4,plaster:5,stucco:4.5,brick:7,block:7,concrete:4,metal:9,steel:2,wood:4.5,tiles:9,leaf:8,asphalt:5,ftile:5,carpet:2.5,ceil:5,shutter:6};
+Object.assign(T,OWN,DESERT);// and the ones that only some maps have, see own.mjs and desert.mjs
+const STR={...OSTR,...DSTR,sand:4,gravel:5,paving:3.6,cobble:5.4,plaster:5,stucco:4.5,brick:7,block:7,concrete:4,metal:9,steel:2,wood:4.5,tiles:9,leaf:8,asphalt:5,ftile:5,carpet:2.5,ceil:5,shutter:6};
 // how much hollows darken and edges lighten: [reach in pixels at 1024, strength]
-const CAV={...OCAV,sand:[7,.5],gravel:[10,.5],paving:[9,.45],cobble:[9,.55],plaster:[6,.75],stucco:[6,.6],brick:[7,.65],block:[10,.65],concrete:[7,.45],wood:[5,.5],tiles:[12,.4],asphalt:[5,.5],ftile:[6,.4],carpet:[3,.3],ceil:[4,.5],shutter:[6,.3]};
-const MASK=new Set(['plaster','stucco','metal','steel','shutter',...OMASK]);
+const CAV={...OCAV,...DCAV,sand:[7,.5],gravel:[10,.5],paving:[9,.45],cobble:[9,.55],plaster:[6,.75],stucco:[6,.6],brick:[7,.65],block:[10,.65],concrete:[7,.45],wood:[5,.5],tiles:[12,.4],asphalt:[5,.5],ftile:[6,.4],carpet:[3,.3],ceil:[4,.5],shutter:[6,.3]};
+const MASK=new Set(['plaster','stucco','metal','steel','shutter',...OMASK,...DMASK]);
 function blur(h,N,r){const o=new Float32Array(N*N),t=new Float32Array(N*N),w=2*r+1;for(let y=0;y<N;y++){let s=0;for(let i=-r;i<=r;i++)s+=h[y*N+mod(i,N)];for(let x=0;x<N;x++){t[y*N+x]=s/w;s+=h[y*N+mod(x+r+1,N)]-h[y*N+mod(x-r,N)]}}for(let x=0;x<N;x++){let s=0;for(let i=-r;i<=r;i++)s+=t[mod(i,N)*N+x];for(let y=0;y<N;y++){o[y*N+x]=s/w;s+=t[mod(y+r+1,N)*N+x]-t[mod(y-r,N)*N+x]}}return o}
 // hd: twice as sharp, for the Ultra quality, saved as 'brick2.webp' and 'brick2_n.webp'
 async function draw(name,hd=0){const f=T[name],N=(SMALL.has(name)?512:1024)*(hd?2:1),A=MASK.has(name),ch=A?4:3,c=Buffer.alloc(N*N*ch),h=new Float32Array(N*N),col=new Float32Array(N*N*3),n=Buffer.alloc(N*N*3);

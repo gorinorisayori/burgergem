@@ -1,13 +1,13 @@
-// ---------- feel: shells, barrel smoke, birds that hear you, blood under bodies, time of day, bots with weight ----------
+// ---------- feel: shells, barrel smoke, chickens that hear you, blood under bodies, time of day, bots with weight ----------
 window.hsVmSide=1;
 (()=>{
 const pr=k=>{try{return localStorage.getItem(KEY(k))}catch(e){return null}},pw=(k,v)=>{try{localStorage.setItem(KEY(k),v)}catch(e){}};
-// brass out of the right side, smoke off the barrel after a long spray, birds up
+// brass out of the right side, smoke off the barrel after a long spray, chickens run
 let run=0,lastS=0,smokeT=0,lastA=-1;
 const side=(r,u,f)=>{const s=Math.sin(me.yaw),c=Math.cos(me.yaw),p=Math.cos(me.pit),q=Math.sin(me.pit),ey=me.y+1.6-me.crouch*.45;return[me.x+c*r-s*p*f,ey+q*f+u,me.z-s*r-c*p*f]};
 const SK=n=>/Shotgun|Double/.test(n)?2:/AWP|Scout|Auto Sniper/.test(n)?3:/Glock|USP|Deagle|Tec|MP5|MAC|P90|Revolver/.test(n)?1:0;
 const eject=()=>{const s=Math.sin(me.yaw),c=Math.cos(me.yaw),k=1.7+Math.random()*1.1,b=.5+Math.random()*.5;HS3.effects().shell(side(scope?.05:.13*(hsVmSide??1),-.1,.42),[c*k*(hsVmSide<0?-1:1)+s*b+me.vx,1.7+Math.random()*.9,-s*k*(hsVmSide<0?-1:1)+c*b+me.vz],SK(W[me.w][0]));window.hsCase&&hsCase(SK(W[me.w][0]),me.x+c*.9,me.z-s*.9)};
-shoot=(f=>()=>{const w=me.w,a=ammo[w];f();if(!(ammo[w]<a))return;const t=performance.now(),n=W[w][0];run=t-lastS<230?run+1:1;lastS=t;HS3.birds().scare([me.x,0,me.z],/^(USP|M4)$/.test(n)?9:34);
+shoot=(f=>()=>{const w=me.w,a=ammo[w];f();if(!(ammo[w]<a))return;const t=performance.now(),n=W[w][0];run=t-lastS<230?run+1:1;lastS=t;HS3.alive().scare([me.x,0,me.z],/^(USP|M4)$/.test(n)?9:34);
 window.hsCycSnd&&hsCycSnd(); if(/Revolver|Double|Rocket|Plasma|Zeus/.test(n))return;if(/Shotgun|Scout|AWP/.test(n))setTimeout(()=>{if(started&&!me.dead&&me.w==w)eject()},n=='Shotgun'?330:520);else eject()})(shoot);
 const FX={shotA:0};
 // the bomb goes off: the ground shakes, and close to it everything turns white for a moment
@@ -15,7 +15,7 @@ window.hsC4Boom=()=>{const y=bomb.y||floorAt(bomb.x,bomb.z)||0;HS3.effects().c4(
 hsRender=(f=>function(dt,now){const fx=HS3.effects();if(quakeT>0){quakeT-=dt;shake=Math.max(shake,Math.min(1,quakeT*.8))}
  if(started&&!me.dead&&run>=7&&now-lastS>90){smokeT=1.3;run=0}
  if(smokeT>0&&!me.dead&&me.w&&hsMuzzle){smokeT-=dt;if(Math.random()<dt*30){const q=!scope&&HS3.vmMuzzle(),p=q?q.p:side(scope?0:.115*(hsVmSide??1),-.055,.95);fx.spawn({p:[...p],v:[(Math.random()-.5)*.1+me.vx*.5,.34+Math.random()*.2,(Math.random()-.5)*.1+me.vz*.5],g:-.16,s:.035,gs:.16,c:[.62,.62,.64],a:.3*Math.min(1,smokeT),t:1.1,T:1.1,k:40+(Math.random()*4|0),as:1.5,w:(Math.random()-.5)*1.2})}}
- for(const e of Object.values(others)){if(e.shotT&&e.shotT!==e._sb){e._sb=e.shotT;HS3.birds().scare([e.x,0,e.z],26)}
+ for(const e of Object.values(others)){if(e.shotT&&e.shotT!==e._sb){e._sb=e.shotT;HS3.alive().scare([e.x,0,e.z],26)}
   const r=e.dead&&e.rag;if(r&&!r.pool&&r.sleep>.12){r.pool=1;const P=r.P,c=P.chest,y=floorAt(c.x,c.z,c.y+.2);if(c.y-y<.6){if(gore){const q=()=>[Math.random()-.5,0,Math.random()-.5];bloodFloor(c.x,c.z,c.y+.2,q(),1.5,6,9);bloodFloor(P.head.x,P.head.z,P.head.y+.2,q(),.85,6,6);bloodFloor(P.pelvis.x,P.pelvis.z,P.pelvis.y+.2,q(),1.1,7)}}}}
  return f.apply(this,arguments)})(hsRender);
 // ---- time of day: your own choice in solo games, the host's in a room

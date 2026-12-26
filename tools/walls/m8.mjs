@@ -1,5 +1,5 @@
 // Kasbah: blue walls, mint tea, carpets with a licence to fly
-import{pa,re,ci,el,st,li,po,g,at,gr,tx,bow,grad,clip,rays,star,dots,hills,waves,cloud,moon,bolt,drip,tape,slips,bunny,helmet,beret,goggles,shades,phones,hop,hen,cat,camel,tort,palm,carrot,cup,gear,rng,boom,P,BD,MU,SG,GF,CV,EG,mouseDoor,win,pot,hut}from'./kit.mjs';
+import{pa,re,ci,el,st,li,po,g,at,gr,tx,bow,grad,clip,rays,star,dots,hills,waves,cloud,moon,bolt,drip,tape,slips,bunny,helmet,beret,goggles,shades,phones,hop,hen,cat,camel,tort,palm,carrot,cup,gear,rng,boom,P,BD,MU,SG,GF,CV,mouseDoor,win,pot,hut}from'./kit.mjs';
 export const bg='#c98f68';
 const k='#211a24',cr='#f6e8cc',bl='#1f4fa0',nv='#16234a',te='#c4552f',mi='#84c4a8',sf='#ecb23c',pl='#6a2f5a',sn='#e6c48c',gn='#2f7a5a';
 // a carpet seen from the side, a little wavy, with tassels
@@ -47,6 +47,4 @@ export default[P('p0',mint,{fold:1}),P('p1',cine),P('p2',lanf,{torn:[[1,1,.1]]})
  GF('g1',220,330,1.1,at(110,170,3,li('M0-46V-54',bl,3)+pa('M-20-24L0-42 20-24Z','none',st(bl,4))+pa('M-20-24H20L30 6 20 34H-20L-30 6Z','none',st(bl,4))+li('M-7-24L-10 6-7 34M7-24L10 6 7 34M-30 6H30',bl,3)+pa('M-20 34H20L12 46H-12Z','none',st(bl,4)))),
  GF('g2',430,150,1.9,tx(215,66,'FOLLOW THE CAT','Permanent Marker',46,k,{w:380,r:-3})+tx(226,122,'not that one','Permanent Marker',32,te,{r:-3})),
  GF('g3',420,140,1.6,li('M20 50H190M40 26L16 50 40 74',te,13)+tx(110,116,'EXIT','Permanent Marker',34,te)+li('M230 50H400M380 26L404 50 380 74',te,13)+tx(316,116,'ALSO EXIT','Permanent Marker',34,te,{w:170})),
- EG('e0',200,220,.26,pa('M34 216V110Q24 96 34 80 44 30 100 14 156 30 166 80 176 96 166 110V216Z','#2f6fc0',st(k,9))+[[100,52],[70,84],[130,84],[100,96],[60,130],[100,140],[140,130],[70,176],[130,176]].map(q=>ci(q[0],q[1],5,sf,st(k,2))).join('')+li('M100 150V212',k,4)+ci(112,176,6,sf,st(k,3))+pa('M36 216h128v-8H36Z','#5b3b22')+tx(100,122,'','Bebas Neue',12,k)),
- EG('e1',200,200,.32,re(3,3,194,194,cr,st(bl,5))+pa('M100 16L124 44 160 40 156 76 184 100 156 124 160 160 124 156 100 184 76 156 40 160 44 124 16 100 44 76 40 40 76 44Z',mi,st(k,4))+at(100,118,.74,cat(nv,{look:1,tail:0}))+[[22,22],[178,22],[22,178],[178,178]].map(q=>star(q[0],q[1],13,te,8,.6)).join(''),'clean'),
- EG('e2',300,340,1.15,re(0,0,300,340,'#7c4a2a')+re(22,22,256,280,'#120c16')+[[92,130],[204,196],[150,250]].map((q,i)=>ci(q[0],q[1],15,[sf,mi,sf][i])+ci(q[0]+36,q[1],15,[sf,mi,sf][i])+el(q[0]+2,q[1],4,11,'#111')+el(q[0]+38,q[1],4,11,'#111')).join('')+Array.from({length:7},(_,i)=>li(`M${22+i*43} 22V302`,'#a8683c',7)+li(`M22 ${22+i*47}H278`,'#a8683c',7)).join('')+Array.from({length:36},(_,i)=>re(43+(i%6)*43-9,45+(i/6|0)*47-9,18,18,'#a8683c','transform="rotate(45 '+(43+(i%6)*43)+' '+(45+(i/6|0)*47)+')"')).join('')+re(22,22,256,280,'none',st('#5b3318',14))+re(4,308,292,22,'#8a5a34',st(k,4)))];
+];

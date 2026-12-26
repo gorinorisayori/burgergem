@@ -1,9 +1,9 @@
 // Turns a map (boxes, roofs, arches) into a handful of merged, textured meshes with baked ambient light.
-import * as T from'three';import {LOOK,lookOf,floorLook,on} from'./looks.js';import {Facade,useScale} from'./facade.js';import {Gallery} from'./gallery.js';export {LOOK,lookOf};
+import * as T from'three';import {LOOK,lookOf,floorLook,on,MEAN,GAIN} from'./looks.js';import {Facade,useScale} from'./facade.js';import {Gallery} from'./gallery.js';export {LOOK,lookOf};
 // how many metres one repeat of each picture covers
 export const SCALE={sand:5,gravel:1.9,paving:3.2,cobble:3,asphalt:5,plaster:5.5,stucco:6.3,brick:2.7,block:4.3,concrete:5,metal:4,steel:3,shutter:2,wood:1.7,tiles:3,leaf:2.2,ftile:2.4,carpet:2,ceil:1.2,plain:1,
- adobe:4.6,flags:3.6,ashlar:4.6,cemtile:1.8,panel:4.4,tread:.9,flemish:2.4,loop:2,rubble:3.2,fan:3.2,glyph:3.6,mosaic:2.6,soot:2.6,herring:2.1,mossy:5.2,glade:4.4,tadelakt:4.8,zellige:1.7};useScale(SCALE);
-const ROUGH={sand:.97,gravel:.95,paving:.86,cobble:.8,asphalt:.9,plaster:.93,stucco:.92,brick:.9,block:.9,concrete:.85,metal:.6,steel:.5,shutter:.55,wood:.8,tiles:.78,leaf:.95,ftile:.42,carpet:1,ceil:.95,plain:.7,adobe:.96,flags:.86,ashlar:.9,cemtile:.5,panel:.55,tread:.45,flemish:.9,loop:1,rubble:.9,fan:.8,glyph:.9,mosaic:.5,soot:.6,herring:.82,mossy:.92,glade:.88,tadelakt:.5,zellige:.3};
+ adobe:4.6,flags:3.6,ashlar:4.6,cemtile:1.8,panel:4.4,tread:.9,flemish:2.4,loop:2,rubble:3.2,fan:3.2,glyph:3.6,mosaic:2.6,soot:2.6,herring:2.1,mossy:5.2,glade:4.4,tadelakt:4.8,zellige:1.7,masonry:4,ochre:4.2,slab:4.2,alley:2.9};useScale(SCALE);
+const ROUGH={sand:.97,gravel:.95,paving:.86,cobble:.8,asphalt:.9,plaster:.93,stucco:.92,brick:.9,block:.9,concrete:.85,metal:.6,steel:.5,shutter:.55,wood:.8,tiles:.78,leaf:.95,ftile:.42,carpet:1,ceil:.95,plain:.7,adobe:.96,flags:.86,ashlar:.9,cemtile:.5,panel:.55,tread:.45,flemish:.9,loop:1,rubble:.9,fan:.8,glyph:.9,mosaic:.5,soot:.6,herring:.82,mossy:.92,glade:.88,tadelakt:.5,zellige:.3,masonry:.93,ochre:.95,slab:.8,alley:.72};
 const dim=(c,k)=>c.map(v=>v*k),lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 const V3=T.Vector3;
 const NOFINE=/^(glow|glass|decal|water|art.*)$/;
@@ -62,7 +62,7 @@ export class WorldBuilder{
  lamp(p,power,ax,s){const f=(m,g,o,y,c)=>this.add(m,g,this.at(p[0]+(ax?0:s*o),p[1]+y,p[2]+(ax?s*o:0)),c,1),q=[.13,.14,.14];this.part({one:[p[0]+(ax?0:s*.3),p[1]+this.oy,p[2]+(ax?s*.3:0),ax?0:s,0,ax?s:0],k:1},()=>{f('steel',new T.CylinderGeometry(.045,.045,.03,10).applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(ax?Math.PI/2:0,0,ax?0:Math.PI/2))),-.18,.16,q);const a=[p[0]+(ax?0:-s*.18),p[1]+.16,p[2]+(ax?-s*.18:0)],b=[p[0]+(ax?0:s*.06),p[1]+.27,p[2]+(ax?s*.06:0)],c=[b[0],b[1]-.08,b[2]];this.rod('steel',a,b,.012,q,5);this.rod('steel',b,c,.012,q,5);f('steel',new T.ConeGeometry(.17,.11,14,1,true),.06,.14,[.22,.33,.31]);const g=new T.ConeGeometry(.165,.1,14,1,true),ix=g.index.array;for(let i=0;i<ix.length;i+=3){const t=ix[i];ix[i]=ix[i+1];ix[i+1]=t}f('steel',g,.06,.135,[.85,.82,.74])});f('glow',new T.SphereGeometry(.05,8,6),.06,.09,[1,.8,.52]);this.lamps.push({x:p[0]+(ax?0:s*.4),y:p[1]-.05+this.oy,z:p[2]+(ax?s*.4:0),p:power,c:[1,.72,.42]})}
  poster(){this.rnd();this.rnd()/* the pictures are hung by gallery.js now; the dice still fall, so everything else stays where it was */}
  // shipping crate: board by board, with a frame, steel straps, corner plates and skids under it
- crate({x,z,w,d,h}){const L=this.L,cn=on('wood',this.rnd()<.5?'#a8906f':'#9c8261'),k=this.rnd()*.22+.86,c=dim(L.ind&&this.rnd()<.35?[.5,.62,.42]:cn,k),f=dim(c,.7),n=h>2.1?2:1,hh=h/n,st=[.3,.31,.33],small=h<.9||Math.min(w,d)<.8;
+ crate({x,z,w,d,h}){const L=this.L,cn=on('wood',this.L.amb?this.rnd()<.5?'#c0a482':'#b39470':this.rnd()<.5?'#a8906f':'#9c8261'),k=this.rnd()*.22+.86,c=dim(L.ind&&this.rnd()<.35?[.5,.62,.42]:cn,k),f=dim(c,.7),n=h>2.1?2:1,hh=h/n,st=[.3,.31,.33],small=h<.9||Math.min(w,d)<.8;
   for(let q=0;q<n;q++){const y0=q*hh,s=q?1-.04*q:1,W=w*s,D=d*s,sk=small?0:.11,H=hh-sk,yc=y0+sk+H/2,e=Math.min(.13,W*.12),I=.035;
    if(sk){for(const a of[-.38,0,.38])this.box('wood',x+a*W,y0+sk/2,z,.12,sk,D-.04,dim(f,.8),{local:true});this.box('plain',x,y0+sk*.6,z,W-.2,sk*.7,D-.2,[.05,.04,.03])}
    this.box('wood',x,yc,z,W-.12,H-.05,D-.12,dim(c,.5),{step:1.5,local:true});
@@ -118,7 +118,7 @@ export class WorldBuilder{
      L([p[0],p[1],p[2]],[nx+ca*l*.4,ny,nz+sa*l*.4],[-sa*.022,0,ca*.022],dim(c,.8),0,1,0);
      for(const s of[-1,1])for(let j=0;j<3;j++){const f=(j+.5)/3,b=[p[0]+(nx-p[0])*f,p[1]+(ny-p[1])*f,p[2]+(nz-p[2])*f],W=w*(.85+this.rnd()*.3);L(b,[b[0]-sa*s*W+ca*W*.55,b[1]-W*(dead?.75:.34)-.02,b[2]+ca*s*W+sa*W*.55],[ca*.034,.012,sa*.034],dim(c,.8+this.rnd()*.42),-sa*s*.3,.92,ca*s*.3)}
      p=o;el=e2}};
-  for(let k=0;k<17;k++){const ring=k%3;frond(k*2.4+le,[.98,.52,.1][ring]+this.rnd()*.16,2.5+this.rnd()*.7,ring==2?[.5,.6,.27]:[.42,.66,.27],0)}
+  for(let k=0;k<17;k++){const ring=k%3;frond(k*2.4+le,[.98,.52,.1][ring]+this.rnd()*.16,2.5+this.rnd()*.7,this.L.amb?ring==2?[.96,.94,.42]:[.78,.9,.34]:ring==2?[.5,.6,.27]:[.42,.66,.27],0)}
   for(let k=0;k<6;k++)frond(k*1.05+le+.4,-1.0-this.rnd()*.2,1.5+this.rnd()*.4,[.62,.5,.29],1);
   for(let k=0;k<3;k++){const a=k*2.1+le;for(let j=0;j<7;j++)this.add('plain',new T.SphereGeometry(.05,5,4),this.at(t[0]+Math.cos(a)*(.34+j%3*.05),t[1]-.25-j*.055,t[2]+Math.sin(a)*(.34+j%2*.06)),[.62,.34,.1],1)}}
  // ---------- maps with ground height ----------
@@ -147,7 +147,9 @@ export class WorldBuilder{
   for(let i=0;i<h*(L.moss?22:7);i++){const x=(this.rnd()*2-1)*(h-1),z=(this.rnd()*2-1)*(h-1),f=this.floor(x,z);if(!f||this.solid(x,f+.1,z,.2)||this.roofed(x,z))continue;const s=.025+this.rnd()*this.rnd()*.09;this.add(L.back=='desert'?'sand':'concrete',new T.IcosahedronGeometry(s,0),this.at(x,f+s*.3,z,this.rnd()*3,this.rnd()*6,0,1.3,.7,1),dim(L.trim,.7+this.rnd()*.35),.3);
    if(this.rnd()<(L.moss?.5:L.ind?.05:.14))for(let q=0;q<5;q++){const a=this.rnd()*6.3,l=.12+this.rnd()*.25,G=this.G('leaf'),b=G.count,dx=Math.cos(a),dz=Math.sin(a);for(const[p,u]of[[[x-dz*.03,f,z+dx*.03],0],[[x+dz*.03,f,z-dx*.03],.1],[[x+dx*l*.5,f+l,z+dz*l*.5],.05]]){G.p.push(...p);G.n.push(0,1,0);G.u.push(u,p[1]);G.c.push(.6,.66,.34)}G.i.push(b,b+1,b+2,b,b+2,b+1)}}}
  // houses close together belong to one owner: same paint, same doors
- region(b){const k=Math.floor((b.x+203)/14.5)+'_'+Math.floor((b.z+207)/14.5);let g=this.regs.get(k);if(!g){const L=this.L,S=L.st,p=a=>a&&a.length?this.pick(a):null,m=S.mat(this,Math.floor((b.x+203)/14.5)*7.3,Math.floor((b.z+207)/14.5)*3.9);g={c:p(L.pal&&L.pal[m]||L.wc),m,band:S.band&&this.rnd()<S.band[0]?p(S.band[1]):null,bh:this.rnd()*.35,shut:p(L.shut),door:p(S.door||L.shut),frame:p(S.frame),arch:this.rnd()<S.arch,u:this.rnd(),v:this.rnd()};this.regs.set(k,g)}return g}
+ // the painted strip at the foot of a house: colours are mixed for plain plaster, other walls are brighter or darker than that
+ bandC(m,c){const M=MEAN[m=='masonry'?'ochre':m];return c&&GAIN[m]?c.map((v,i)=>Math.min(1,v*MEAN.plaster[i]/M[i])):c}
+ region(b){const k=Math.floor((b.x+203)/14.5)+'_'+Math.floor((b.z+207)/14.5);let g=this.regs.get(k);if(!g){const L=this.L,S=L.st,p=a=>a&&a.length?this.pick(a):null,m=S.mat(this,Math.floor((b.x+203)/14.5)*7.3,Math.floor((b.z+207)/14.5)*3.9);g={c:p(L.pal&&L.pal[m]||L.wc),m,band:S.band&&this.rnd()<S.band[0]?this.bandC(m,p(S.band[1])):null,bh:this.rnd()*.35,shut:p(L.shut),door:p(S.door||L.shut),frame:p(S.frame),arch:this.rnd()<S.arch,u:this.rnd(),v:this.rnd()};this.regs.set(k,g)}return g}
  pcrate(b){this.crate(b)}
  // surf ramp: a long wedge with two steep faces. It can point any way (ang) and drop along its length (dy), like the ramps of real surf maps.
  // The real size is in x7; the box itself is empty so nothing in the box collision touches it.
@@ -185,7 +187,7 @@ export class WorldBuilder{
   else if(t=='store'){base('block','#a9a294')}
   else if(t=='library'){base('stucco','#c7b48f');low('wood',1.4,on('wood','#6d4a30'));for(let q=k0+.45;q<k1-.2;q+=.9)put('wood',q,.72,.035,.62,.95,.02,on('wood','#7d5638'),{local:true});rail('wood',1.42,.09,.05,on('wood','#59391f'));rail('wood',.09,.18,.045,on('wood','#59391f'))}
   else if(t=='temple'||t=='cave'){base('block','#b5b09a');if(L_.moss){const n=Math.max(1,Math.round(a/2.4));for(let i=0;i<n;i++){const F=this.side(...((p)=>[p[0],p[1]])(P(0,0)),0,0,ax,s);const o=this.oy;this.oy=f;this.decal(i%2?'fret':'snake',F,(ax?s:-s)*(k0+(i+.5)*a/n),hh-.62,a/n,.6,{o:.028});this.oy=o}}else if(t=='temple'){rail('plain',hh-.75,.34,.02,[.05,.17,.17]);for(let q=k0+.3;q<k1-.2;q+=.6)put('plain',q,hh-.75,.045,.22,.2,.03,r()<.5?[.5,.32,.09]:[.36,.09,.05])}}
-  else{base('stucco',t=='shop'?'#d6c6a8':'#dccbb0');low(t=='shop'?'ftile':'stucco',1.1,t=='shop'?on('ftile','#6f9a98'):on('stucco',['#9c6a4a','#7f8f86','#b08a5c'][r()*3|0]));rail('wood',1.12,.07,.03,on('wood','#5f4029'));rail('wood',.07,.14,.03,on('wood','#5f4029'))}
+  else{const rm=L_.room;base(rm?rm[0]:'stucco',rm?rm[1]:t=='shop'?'#d6c6a8':'#dccbb0');low(t=='shop'?'ftile':'stucco',1.1,t=='shop'?on('ftile','#6f9a98'):on('stucco',['#9c6a4a','#7f8f86','#b08a5c'][r()*3|0]));rail('wood',1.12,.07,.03,on('wood','#5f4029'));rail('wood',.07,.14,.03,on('wood','#5f4029'))}
   if(a<1.5)return;
   if(t=='plant'||t=='store'){cy('steel',k,hh-.7,.16,.07,a,[.6,.3,.2],along);cy('steel',k,hh-.95,.14,.05,a,[.5,.55,.58],along)}else if(t=='home'&&a>3)cy('plain',k,hh-.5,.05,.018,a,[.14,.12,.1],along);
   for(let q=k0+1+r()*.6;q<k1-.8;q+=1.9+r()*1.3){const v=r(),n=1+r()*2|0;
@@ -411,7 +413,7 @@ export class WorldBuilder{
  bounce(x,y,z,nx,ny,nz,out){x+=nx*.08;y+=ny*.08;z+=nz*.08;const L=this.L,D=L.sun,l=this.near(x,z),f0=this.F?this.floor(x,z):0;let a=0,g=0,w=0;for(const[dx,dy,dz]of BDIR){const c=dx*nx+dy*ny+dz*nz;if(c<=.05)continue;a+=c;const h=this.hit(x,y,z,dx,dy,dz,9,l),fl=dy<-.05?(f0-y)/dy:99;if(fl>0&&fl<9&&(h<0||fl<h)){g+=c*this.sunSpot(x+dx*fl,f0+.1,z+dz*fl)*(1-fl/14)}else if(h>0)w+=c*this.sunSpot(x+dx*(h-.1),y+dy*(h-.1),z+dz*(h-.1))*(1-h/14)*.6}
   if(!a)return;const k=L.si*.085/a,W=L.wc[0];for(let i=0;i<3;i++)out[i]+=k*L.sc[i]*(g*L.gc[i]+w*W[i])}
  lampAt(x,y,z,nx,ny,nz,out){out[0]=out[1]=out[2]=0;for(const L of this.lamps){const dx=L.x-x,dy=L.y-y,dz=L.z-z,d2=dx*dx+dy*dy+dz*dz;if(d2>190)continue;const d=Math.sqrt(d2)||.01,c=nx==null?.55:(dx*nx+dy*ny+dz*nz)/d;if(c<=0)continue;if(d>1&&this.hit(x+(nx||0)*.06,y+(ny||0)*.06,z+(nz||0)*.06,dx/d,dy/d,dz/d,d-.3,this.near((x+L.x)/2,(z+L.z)/2))>=0)continue;const k=L.p*c/(1+d2*.16)*(1-d2/190)*this.L.lk;for(let q=0;q<3;q++)out[q]+=L.c[q]*k}return out}
- bake(){const tmp=[0,0,0],out={},H=this.half+3;for(const M in this.g){const m=M.replace('~',''),g=this.g[M],n=g.count,b=new Float32Array(n*4),wr=new Int8Array(n*2),w=new Int32Array(n),I=g.ins||[],ch={plaster:this.L.chip??1,stucco:this.L.chip??.9,metal:.7,panel:.7,steel:.45,shutter:.6}[m]??0;if(!n)continue;
+ bake(){const tmp=[0,0,0],out={},H=this.half+3;for(const M in this.g){const m=M.replace('~',''),g=this.g[M],n=g.count,b=new Float32Array(n*4),wr=new Int8Array(n*2),w=new Int32Array(n),I=g.ins||[],ch={plaster:this.L.chip??1,stucco:this.L.chip??.9,ochre:this.L.chip??1,metal:.7,panel:.7,steel:.45,shutter:.6}[m]??0;if(!n)continue;
    // the innermost note counts, only "flat" goes over everything
    I.forEach((q,i)=>{for(let k=q[0];k<q[1];k++)if(!w[k]||q[2].flat)w[k]=i+1});
    for(let i=0;i<n;i++){const x=g.p[i*3],y=g.p[i*3+1],z=g.p[i*3+2],a=g.n[i*3],e=g.n[i*3+1],f=g.n[i*3+2],far=Math.abs(x)>H||Math.abs(z)>H,o=w[i]?I[w[i]-1][2]:null;

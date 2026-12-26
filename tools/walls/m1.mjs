@@ -1,5 +1,5 @@
 // Dustbowl: long roads, blue doors, and a tortoise who runs the garage
-import{pa,re,ci,el,st,li,po,g,at,gr,tx,bow,grad,clip,rays,star,dots,hills,waves,cloud,moon,bolt,drip,tape,slips,bunny,helmet,goggles,shades,hop,hen,cat,camel,tort,palm,carrot,cup,gear,rng,boom,glove,P,BD,MU,SG,GF,EG,mouseDoor,win,pot,hut}from'./kit.mjs';
+import{pa,re,ci,el,st,li,po,g,at,gr,tx,bow,grad,clip,rays,star,dots,hills,waves,cloud,moon,bolt,drip,tape,slips,bunny,helmet,goggles,shades,hop,hen,cat,camel,tort,palm,carrot,cup,gear,rng,boom,glove,P,BD,MU,SG,GF,mouseDoor,win,pot,hut}from'./kit.mjs';
 export const bg='#dccbb2';
 const k='#2a221c',cr='#f4e8cd',pe='#24566b',co='#d9583b',mu='#e3ab3b',mi='#8cc0ae',br='#8a5a34';
 const wheel=(x,y,r)=>ci(x,y,r,'#23201e',st(k,3))+ci(x,y,r*.48,'#d8d0bd')+ci(x,y,r*.16,'#23201e');
@@ -27,7 +27,6 @@ const queue=re(0,0,1240,380,'#8cc0ae')+dots(0,150,1240,120,'#a9d2c2',14,1,.8)+re
  +at(604,226,.98,hen())+at(700,248,.62,hen({b:'#d9b98a'}))+at(836,238,1.12,tort('#7f8a54',pe,'#15303b'))+at(838,150,.62,cat('#2b2a33',{look:1}))
  +at(1012,212,1,cactus(0,0,.98,ci(-9,-52,4,k)+ci(9,-52,4,k)+li('M-8-32h16',k,4))+pa('M-40-92Q0-78 40-92L26-98 20-122H-20L-26-98Z',br,st(k,5)))+at(1150,250,.9,pa('M-50 56C-56 20-34-6 0-6S56 20 50 56Z','#efe2c6',st(k,5))+pa('M-30-2C-40-50-20-64-8-44L8-44C20-64 40-50 30-2 20 14-20 14-30-2Z','#efc98a',st(k,5))+ci(-11,-20,4,k)+ci(11,-20,4,k)+pa('M-5-10H5L0-4Z',k))+tx(620,66,'THE BUS IS COMING. PROBABLY.','Bungee',50,k,{w:980});
 const S=(bg,b)=>re(0,0,512,128,bg)+re(8,8,496,112,'none',st(b,5));
-const scorp=pa('M60 60C80 40 124 40 140 60 150 72 140 92 120 94H84C62 92 52 74 60 60Z','#3b2a20')+li('M138 62C176 62 196 44 184 24 176 10 158 14 160 28','#3b2a20',10)+pa('M160 28l-12 12 16 2Z','#3b2a20')+li('M70 60L50 42M62 72L34 66M66 88L42 104M88 94L78 114M106 95L108 116M124 92L138 110M84 46L76 28M106 42L108 24','#3b2a20',5)+li('M56 66C36 58 22 60 16 74M54 82C40 96 28 96 18 92','#3b2a20',7)+pa('M8 60q14 0 14 12-4 8-12 8-8-8-2-20ZM10 84q14-2 18 10-6 10-16 6-6-8-2-16Z','#3b2a20')+li('M84 52v36M100 48v44M116 52v36','#5e4634',2.4);
 export default[P('p0',garage),P('p1',bus,{fold:1}),P('p2',lost,{age:.3}),P('p3',box,{fold:2,torn:[[1,1,.11]]}),P('p4',doors),P('p5',band,{torn:[[0,0,.1]]}),P('p6',cannon,{fold:1}),P('p7',eye,{age:.6}),
  BD('b0',express),BD('b1',mid,{torn:[[0,1,.09]]}),MU('m0',1024,600,6.8,clip(re(0,0,1024,600,'#000','rx="6"'),carry)),MU('m1',1240,380,8.4,queue),
  SG('s0',S(co,cr)+wheel(66,64,34)+tx(312,64,"DUSTY'S GARAGE",'Bungee',38,cr,{w:350})+tx(312,104,'TYRES. OIL. GOSSIP.','Bebas Neue',30,'#f6cf7a',{w:320})),
@@ -38,7 +37,4 @@ export default[P('p0',garage),P('p1',bus,{fold:1}),P('p2',lost,{age:.3}),P('p3',
  GF('g1',360,250,1.7,at(164,150,1.16,gr('fill="none"',tort('none','none','#26221f')))+re(288,130,30,16,'#26221f','rx="6"')+li('M288 134H262','#26221f',5)+tx(180,34,'SPEED LIMIT','Rubik Wet Paint',34,co,{w:240})),
  GF('g2',420,170,1.9,tx(210,86,'LAST ONE ALIVE','Permanent Marker',44,'#3a3530',{w:380,r:-3})+tx(214,138,'MAKES THE TEA','Permanent Marker',44,'#3a3530',{w:360,r:-3})),
  GF('g3',220,240,1,li('M110 214V46M110 40L62 92M110 40L158 92',pe,18)+tx(110,236,'LOOK UP','Permanent Marker',26,pe)),
- EG('e0',200,220,.26,mouseDoor('#5d7f8c',k,'#3b3a38',[70,104,138,172].map(y=>li(`M40 ${y}H160`,'#3f5f6c',4)).join('')+re(50,30,100,28,mu,st(k,4))+tx(100,50,'MICE MOTORS','Bebas Neue',19,k,{w:88}),'#d9583b')),
- EG('e1',220,130,.2,g('translate(3 5)',gr('opacity=".35"',scorp))+scorp,'clean'),
- EG('e2',300,340,1.15,win(at(150,262,1.5,pa('M-30 60V10C-50 0-50-50 0-52S50 0 30 10V60Z','#8b965c',st(k,4))+ci(-20,-18,10,'#fff',st(k,3))+ci(20,-18,10,'#fff',st(k,3))+ci(-17,-16,4.5,k)+ci(23,-16,4.5,k)+li('M-16 12q16 12 32 0',k,4)+li('M-34-22h68',k,3)+ci(-20,-18,15,'none',st(co,4))+ci(20,-18,15,'none',st(co,4))),pe,'#2a2230','#c3b096',cactus(236,296,.3))),
 ];

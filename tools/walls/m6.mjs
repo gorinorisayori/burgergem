@@ -1,5 +1,5 @@
 // Rail Yard: trains that are late, cats that are not
-import{pa,re,ci,el,st,li,po,g,at,gr,tx,bow,lg,grad,clip,rays,star,dots,hills,waves,cloud,moon,bolt,drip,tape,slips,bunny,helmet,beret,goggles,shades,phones,hop,hen,cat,penguin,palm,carrot,cup,gear,rng,boom,P,BD,MU,SG,GF,CV,EG,mouseDoor,win,pot,hut}from'./kit.mjs';
+import{pa,re,ci,el,st,li,po,g,at,gr,tx,bow,lg,grad,clip,rays,star,dots,hills,waves,cloud,moon,bolt,drip,tape,slips,bunny,helmet,beret,goggles,shades,phones,hop,hen,cat,penguin,palm,carrot,cup,gear,rng,boom,P,BD,MU,SG,GF,CV,mouseDoor,win,pot,hut}from'./kit.mjs';
 export const bg='#a89a88';
 const k='#1f1d1c',cr='#f3e8cf',gn='#2f5a48',rd='#b8382c',nv='#1c2c44',ye='#e8b23c',or='#d9752e',gy='#8b8f92',lb='#a9c6d2';
 const front=(c=gn)=>pa('M-72 74V-46Q-72-98 0-98T72-46V74Z',c,st(k,6))+pa('M-58-14V-46Q-56-76-8-80V-14ZM58-14V-46Q56-76 8-80V-14Z',lb,st(k,5))+pa('M-72 14H72V30H-72Z',cr,st(k,4))+ci(0,22,20,'#fbf0b8',st(k,6))+ci(-46,52,10,'#fbf0b8',st(k,4))+ci(46,52,10,'#fbf0b8',st(k,4))+re(-82,70,164,18,rd,st(k,5))+ci(-46,82,13,'#555',st(k,4))+ci(46,82,13,'#555',st(k,4));
@@ -34,7 +34,4 @@ export default[P('p0',night),P('p1',lugg,{age:.35}),P('p2',yard,{fold:1,torn:[[1
  GF('g1',330,230,1.6,at(170,136,.98,gr('',loco('none').replace(/fill="#[0-9a-f]{3,6}"/g,'fill="none"').replace(/stroke="#[0-9a-f]{3,6}"/g,'stroke="#f0ead8"').replace(/stroke-width="[0-9.]+"/g,'stroke-width="7"')))),
  GF('g2',420,150,1.9,tx(210,66,'I WAS ON TIME','Permanent Marker',44,'#efe8d6',{w:360,r:-3})+tx(216,124,'once. nobody came.','Permanent Marker',30,'#efe8d6',{w:320,r:-2})),
  GF('g3',420,130,1.5,li('M60 26a40 40 0 1 0 .1 0M60 66h70M118 54l14 12-14 12',ye,8)+li('M180 104V44L214 22 248 44V104ZM204 104V74h20v30',ye,8)+at(330,62,.62,li('M0-52V-16',ye,1)+cat('none').replace(/fill="none"/g,`fill="none" ${st(ye,13)}`))),
- EG('e0',260,200,.34,pa('M20 196V104Q20 14 130 14T240 104V196Z','#7c7268',st(k,8))+[0,1,2,3,4,5,6].map(i=>{const a=3.1416+i*.5236,x=130+Math.cos(a)*92,y=108+Math.sin(a)*82;return li(`M${x} ${y}L${130+(x-130)*.8} ${108+(y-108)*.8}`,k,4)}).join('')+pa('M56 196V108Q56 46 130 46T204 108V196Z','#0f0c0a')+at(130,140,.52,front(rd))+li('M20 192H240',gy,8)+tx(130,36,'MOUSE LINE','Bebas Neue',19,cr,{w:80})),
- EG('e1',240,110,.18,re(4,4,232,102,'#f0c9a0',st(k,3)+'rx="4"')+li('M176 8V102',k,3,'stroke-dasharray="5 7"')+tx(90,36,'ADMIT ONE','Bebas Neue',28,rd,{w:140})+tx(90,64,'MOUSE','Alfa Slab One',30,k,{w:140})+tx(90,92,'no return. no cheese.','Special Elite',11.5,k)+tx(206,66,'9','Bebas Neue',52,rd),'clean'),
- EG('e2',300,340,1.15,win(at(150,236,1.7,cat('#8b8f96',{look:1,e:'#e8d24a',tail:0})+pa('M-34-66C-38-96-14-104 0-104S38-96 34-66Z',nv,st(k,4))+pa('M-36-70H36L38-60H-38Z',ye,st(k,3))+pa('M-18-4L0 6 18-4 0 24Z',rd,st(k,3))),gn,'#33302c','#8d8272','')),
- EG('e3',220,260,.42,re(6,6,208,248,rd,st(k,7)+'rx="8"')+re(28,70,164,130,'#2a1512',st(k,5))+carrot(110,138,1.5,24)+pa('M40 78L88 78 62 194H36Z','#fff','opacity=".14"')+tx(110,38,'IN CASE OF EMERGENCY','Bebas Neue',19,cr,{w:170})+tx(110,60,'BREAK GLASS','Bebas Neue',19,ye)+tx(110,232,'EMERGENCY CARROT','Bebas Neue',23,cr,{w:170}),'clean')];
+];

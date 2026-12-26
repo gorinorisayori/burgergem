@@ -1,5 +1,5 @@
 // Office: Northgate Office Park, in the snow
-import{pa,re,ci,el,st,li,po,g,at,gr,tx,bow,grad,clip,rays,star,dots,hills,waves,cloud,moon,bolt,drip,tape,slips,bunny,helmet,goggles,shades,phones,hop,hen,cat,penguin,carrot,cup,gear,rng,boom,P,BD,MU,SG,GF,EG,mouseDoor,win,pot,hut}from'./kit.mjs';
+import{pa,re,ci,el,st,li,po,g,at,gr,tx,bow,grad,clip,rays,star,dots,hills,waves,cloud,moon,bolt,drip,tape,slips,bunny,helmet,goggles,shades,phones,hop,hen,cat,penguin,carrot,cup,gear,rng,boom,P,BD,MU,SG,GF,mouseDoor,win,pot,hut}from'./kit.mjs';
 export const bg='#a9836f';
 const k='#22262b',cr='#f4efe4',bl='#2f5d8a',lb='#a9c9dc',or='#e5803a',ye='#f3cf5a',rd='#c33a32',gy='#8d979f',nv='#1d3049';
 const stapler=at(0,0,1,pa('M-78 34H70Q80 34 80 24V20H-78Z','#3a3f46',st(k,5)),pa('M-78 16C-74-16-40-34 0-36L64-34Q84-32 84-14L82 0C40-2-20 4-78 16Z',rd,st(k,5)),li('M-60 4C-30-12 20-20 70-18','#ee8a7c',5),ci(-62,22,6,'#c9cfca',st(k,3)));
@@ -33,7 +33,4 @@ export default[P('p0',emp),P('p1',meet,{age:.25}),P('p2',hang,{fold:1}),P('p3',f
  GF('g1',240,340,1.3,gr('',at(120,200,1.24,snowm(0,0,1).replaceAll('#fbfcfd','none').replaceAll('#4a5a3c','none').replaceAll('#2b2f26','none')))),
  GF('g2',440,150,1.9,tx(220,72,'THE PRINTER','Permanent Marker',52,'#2f3338',{w:360,r:-2})+tx(226,130,'KNOWS','Permanent Marker',52,rd,{w:220,r:-2})),
  {n:'g3',k:'clean',w:9*46+10,h:10*46+10,m:1.15,o:{},svg:px.map((r,j)=>[...r].map((c,i)=>c=='.'?'':note(4+i*46,4+j*46,[0,'#f6e27a','#f0a0b4','#6fb3d9','#f08a5a'][c],'',((i*7+j*13)%7-3)*1.1)).join('')).join('')},
- EG('e0',200,220,.26,mouseDoor('#b98a5a',k,'#6b4a30',re(58,56,84,64,'#cfe0e6',st(k,4))+li('M58 88h84M100 56v64',k,3)+re(56,146,60,34,cr,st(k,3))+tx(86,160,'M. OUSE','Special Elite',11,k,{w:50})+tx(86,173,'accounting','Special Elite',10,k,{w:50}))),
- {n:'e1',k:'clean',w:150,h:104,m:.34,o:{},svg:note(6,8,'#f6e27a','password',-4)+note(54,4,'#f0a0b4','is:',3)+note(100,10,'#9ad0a0','password',-3)+note(52,54,'#6fb3d9','2',5)},
- EG('e2',300,340,1.15,win(snow(40,300,340,4,3)+at(150,232,1.5,penguin()+cup(48,8,.4,rd,k)+pa('M-7-24L7-24 4-14 11 22 0 32-11 22-4-14Z',bl,st(k,3))),'#d8d6d0','#3a4a5c','#c3beb5',re(0,0,0,0,'none'))),
- EG('e3',300,200,.62,re(6,20,288,150,'#2b2f33',st(k,6)+'rx="10"')+re(24,36,252,86,cr)+re(24,36,252,20,'#dfe3e4')+tx(150,78,'PAPER JAM','VT323',32,k)+tx(150,106,'FLAVOUR: CARROT','VT323',26,rd)+[40,62,84].map((x,i)=>ci(x,146,7,[rd,'#4f8a52',ye][i])).join('')+re(180,136,90,20,'#454b51',st(k,3)),'clean')];
+];

@@ -1,5 +1,5 @@
 // Ruins: a camp of lost explorers in a temple that has seen it all before
-import{pa,re,ci,el,st,li,po,g,at,gr,tx,bow,grad,clip,rays,star,dots,hills,waves,cloud,moon,bolt,drip,tape,slips,bunny,helmet,beret,goggles,shades,phones,hop,hen,cat,camel,tort,frog,palm,carrot,cup,gear,rng,boom,trooper,P,BD,MU,SG,GF,CV,EG,mouseDoor,win,pot,hut}from'./kit.mjs';
+import{pa,re,ci,el,st,li,po,g,at,gr,tx,bow,grad,clip,rays,star,dots,hills,waves,cloud,moon,bolt,drip,tape,slips,bunny,helmet,beret,goggles,shades,phones,hop,hen,cat,camel,tort,frog,palm,carrot,cup,gear,rng,boom,trooper,P,BD,MU,SG,GF,CV,mouseDoor,win,pot,hut}from'./kit.mjs';
 export const bg='#a9a487';
 const k='#241f18',cr='#efe3c2',jd='#2f7d62',ms='#64803f',oc='#cf8a34',ru='#a3431f',dk='#1d3a30',ye='#e6b93e',sn='#b3ab92',dw='#33261a';
 const leaf=(x,y,s,r,c)=>g(`translate(${x} ${y}) rotate(${r}) scale(${s})`,pa('M0 0C-34-26-34-84 0-120 34-84 34-26 0 0Z',c,st(k,4)),li('M0-4V-108M0-30L-16-46M0-30L16-46M0-54L-18-72M0-54L18-72M0-78L-12-92M0-78L12-92',k,2.4));
@@ -31,7 +31,6 @@ const jam=re(0,0,1100,300,H)+re(0,0,1100,18,'#5a5a5a')+re(0,282,1100,18,'#5a5a5a
 const space=re(0,0,620,430,H)+re(10,10,600,410,'none',st(D,10))+at(310,214,1.4,pa('M-30 96C-52 20-44-60 0-122 44-60 52 20 30 96Z','#c4c4c4',st(D,7))+pa('M-34 40L-72 104-28 92ZM34 40L72 104 28 92Z','#a8a8a8',st(D,6))+ci(0,-34,25,'#777',st(D,6))+at(-4,-30,.3,hen({b:'#e6e6e6',d:'#aaa',k:D,comb:'#ccc',bk:'#ccc',w:9}))+li('M-18 104l-6 30M0 104v40M18 104l6 30',D,9))+[[90,90],[520,80],[80,330],[540,340],[150,200],[470,210]].map((q,i)=>star(q[0],q[1],24,D,[5,4,6][i%3],.4)).join('')+tx(110,386,'GG','Alfa Slab One',56,D)+tx(510,300,'GO','Alfa Slab One',40,D);
 const W=(b,h=0)=>re(0,0,512,128,'#8f6a42')+[0,1,2].map(i=>li(`M0 ${32+i*32}q128 ${(i%2?-1:1)*7} 256 0t256 0`,'#77542f',3)).join('')+[[20,20],[492,20],[20,108],[492,108]].map(q=>ci(q[0],q[1],5,'#3b3128')).join('')+b;
 const ar=(x,d)=>g(`translate(${x} 64) scale(${d} 1)`,li('M-26 0H24M8-18L28 0 8 18',cr,10));
-const pebble=(x,y,s)=>el(x,y,34*s,24*s,'#8f8a74',st(k,4));
 export default[P('p0',stat,{torn:[[1,0,.09]]}),P('p1',map,{age:.8,fold:2}),P('p2',memb,{fold:1}),P('p3',frogs),P('p4',tour,{torn:[[0,1,.1]]}),P('p5',hat,{age:.5}),P('p6',beet,{age:.6,torn:[[1,1,.1]]}),P('p7',mosq,{fold:1}),BD('b0',hotel),BD('b1',caseb,{age:.15}),
  MU('m0',1024,600,7,giant,{age:.62,z:.82}),MU('m1',1240,380,8.4,herd,{age:.62,z:.86}),
  CV('k0',640,640,3.3,clip(ci(320,320,318,'#000'),disc),{dep:1.25,z:.82}),CV('k1',1100,300,4.6,jam,{dep:1.2,z:.8}),CV('k2',620,430,2.7,space,{dep:1.2,z:.8}),
@@ -43,7 +42,4 @@ export default[P('p0',stat,{torn:[[1,0,.09]]}),P('p1',map,{age:.8,fold:2}),P('p2
  GF('g1',360,220,1.6,li('M30 150C90 60 170 200 230 100',dw,12)+li('M200 96L236 90 240 126',dw,12)+tx(160,204,'THIS WAY (NO)','Permanent Marker',38,dw,{w:300})),
  GF('g2',400,170,1.8,Array.from({length:4},(_,j)=>li(`M${20+j*78} 20V100M${36+j*78} 20V100M${52+j*78} 20V100M${68+j*78} 20V100M${10+j*78} 92L${78+j*78} 28`,dw,7)).join('')+tx(200,154,'days without a fork','Permanent Marker',30,dw,{w:350})),
  GF('g3',300,220,1.4,at(150,120,1.6,frog('none','none',dw).replace(/fill="#[0-9a-f]{6}"/g,'fill="none"').replace(/stroke="none"/g,`stroke="${dw}"`))),
- EG('e0',200,220,.28,pa('M20 216V96L52 96V58H78V26H122V58H148V96L180 96V216Z','#8f8a74',st(k,8))+pa('M62 216V128Q62 100 100 100T138 128V216Z','#14100c',st(k,6))+li('M20 160H60M140 160H180M52 128H62M138 128H148M40 188H60M140 188H160',k,4)+ci(90,150,5,ye)+ci(110,150,5,ye)+li('M84 46h32',k,5)),
- EG('e1',160,130,.14,g('translate(3 5) scale(1)',at(80,64,.9,gr('opacity=".35"',frog('#000','#000','#000'))))+at(80,64,.9,frog('#e0742a','#23507c')+[[-20,14],[16,18],[0,-6]].map(q=>ci(q[0],q[1],6,'#23507c')).join('')),'clean'),
- EG('e2',300,340,1.15,re(0,0,300,340,'#7f7a64')+[0,1,2,3,4,5].map(i=>re(0,i*57,300,3,'#5f5a48')).join('')+re(34,34,232,276,'#0b0a08',st(k,8))+Array.from({length:15},(_,i)=>{const r=rng(i*37+11),x=62+(i%5)*44+r()*14,y=82+(i/5|0)*76+r()*34,s=4+r()*6,c=[ye,'#e8e2c8','#9fd05a','#e0742a'][i%4];return ci(x,y,s,c)+ci(x+s*2.7,y,s,c)+ci(x+1,y,s*.42,'#111')+ci(x+s*2.7+1,y,s*.42,'#111')}).join('')+re(20,308,260,24,'#8f8a74',st(k,6))+tx(150,328,'hi','Rock Salt',13,k)),
- EG('e3',220,220,.5,re(4,4,212,212,'#8f8a74',st(k,7))+ci(110,104,70,'#7c7762',st(k,6))+ci(110,104,48,'#a29c84',st(k,6))+at(110,112,.4,bunny({fur:'#a29c84',sh:'#8f8a74',ink:k,inn:'#7c7762',eye:'dot',mouth:'flat',w:9,ears:[-14,14],bend:0}))+tx(110,204,'DO NOT PUSH','Bebas Neue',24,k,{w:130}),'mural')];
+];

@@ -1,5 +1,5 @@
 // Bazaar: a town that has been selling the same pyramids for 4000 years
-import{pa,re,ci,el,st,li,po,g,at,gr,tx,bow,grad,clip,rays,star,dots,hills,waves,cloud,moon,bolt,drip,tape,slips,bunny,helmet,goggles,shades,phones,hop,hen,cat,camel,croc,palm,carrot,cup,gear,rng,boom,P,BD,MU,SG,GF,CV,EG,mouseDoor,win,pot,hut}from'./kit.mjs';
+import{pa,re,ci,el,st,li,po,g,at,gr,tx,bow,grad,clip,rays,star,dots,hills,waves,cloud,moon,bolt,drip,tape,slips,bunny,helmet,goggles,shades,phones,hop,hen,cat,camel,croc,palm,carrot,cup,gear,rng,boom,P,BD,MU,SG,GF,CV,mouseDoor,win,pot,hut}from'./kit.mjs';
 export const bg='#d4b283';
 const k='#2a1d14',cr='#f5e6c4',tq='#1f8a8a',lp='#23467f',go='#e0a83a',rd='#b23c25',sa='#d9ad6a',gn='#5d8a4a',ln='#efe3c6';
 const eyeH=(x,y,s,c,i='#fff')=>at(x,y,s,pa('M-52 0C-30-30 30-32 54-4 30 20-24 20-52 0Z',i,st(c,6)),ci(2,-4,15,c),li('M-56-26C-26-52 28-52 58-28',c,8),li('M-14 16C-14 34-26 46-36 50M8 18L14 50M54-4L70 8',c,6),li('M14 50q-10 6-6-8',c,5));
@@ -37,7 +37,6 @@ const S=(bg,b)=>re(0,0,512,128,bg)+re(8,8,496,112,'none',st(b,5));
 const cv=(w,h,l)=>re(0,0,w,h,'#808080')+re(0,0,w,14,'#5a5a5a')+re(0,h-14,w,14,'#5a5a5a')+re(0,18,w,5,'#a8a8a8')+re(0,h-23,w,5,'#a8a8a8')+l;
 const row=(w,h,s,ids)=>ids.map((n,i)=>G[n](w*(i+.5)/ids.length,h/2,s,'#2a2a2a')).join('');
 const cart=(x,y,w,h,b)=>re(x-w/2,y-h/2,w,h,'#9a9a9a',st('#383838',9)+`rx="${h*.42}"`)+b;
-const scarab=g('translate(3 5)',el(60,78,40,46,'#000','opacity=".35"'))+li('M26 60L4 42M22 82H0M28 104L8 122M94 60l22-18M98 82h22M92 104l20 18',"#1b1612",7)+el(60,80,38,44,tq,st('#1b1612',5))+li('M60 50V124M26 62q34 16 68 0',"#1b1612",4)+pa('M30 48q6-30 30-30t30 30q-30 16-60 0Z',lp,st('#1b1612',5))+ci(48,30,4,go)+ci(72,30,4,go)+li('M40 80q6 18 14 30M80 80q-6 18-14 30',go,3.4);
 export default[P('p0',cruise,{fold:1}),P('p1',tailor),P('p2',tomb,{torn:[[0,0,.1]]}),P('p3',spice),P('p4',learn,{age:.7,fold:2}),P('p5',temple),P('p6',lamps,{fold:1}),P('p7',nose,{age:.35}),BD('b0',scheme),BD('b1',news,{age:.6,torn:[[1,1,.08]]}),
  MU('m0',1024,600,6.8,sun),MU('m1',1240,380,8.4,proc),
  CV('k0',1100,190,4.4,cv(1100,190,row(1100,190,1.18,[0,3,1,2,7,9,11,3,5,8]))),CV('k1',900,190,3.6,cv(900,190,row(300,190,1.18,[4,10])+g('translate(600 0)',row(300,190,1.18,[2,6]))+cart(450,95,270,124,at(400,104,.5,bunny({fur:'#4a4a4a',sh:'#4a4a4a',ink:'#1a1a1a',inn:'#707070',eye:'dot',mouth:'none',ears:[-14,14],bend:0}))+tx(505,122,'GG','Alfa Slab One',70,'#1c1c1c')))),
@@ -49,6 +48,4 @@ export default[P('p0',cruise,{fold:1}),P('p1',tailor),P('p2',tomb,{torn:[[0,0,.1
  GF('g1',300,240,1.5,at(150,120,1.9,eyeH(0,0,1,lp,'none'))+at(150,24,.2,'')+li('M128 34L116 6M170 34l14-28',lp,11)),
  GF('g2',430,150,1.9,tx(215,70,'I DUG HERE','Permanent Marker',50,'#3a2c20',{w:360,r:-3})+tx(220,126,'nothing. just more here.','Permanent Marker',26,'#3a2c20',{w:350,r:-2})),
  GF('g3',400,170,1.6,[0,1,2].map(i=>li(`M${20+i*110} 130L${66+i*110} 40 ${112+i*110} 130Z`,tq,9)).join('')+tx(372,126,'3','Permanent Marker',56,rd)),
- EG('e0',200,220,.26,mouseDoor('#d9ad6a',k,'#a87b3c',po([[100,34],[146,104],[54,104]],'#e6c384',st(k,4))+li('M66 86h68M80 66h40',k,3)+ci(100,84,6,rd)+tx(100,134,'KING','Bebas Neue',24,k)+tx(100,168,'TUTANCHEESE','Bebas Neue',17,k,{w:92}),tq)),
- EG('e1',120,140,.17,scarab,'clean'),
- EG('e2',300,340,1.15,win(at(150,214,1.36,pa('M-60 124C-64 76-40 56 0 56S64 76 60 124Z',ln,st(k,5))+li('M-58 84L58 74M-60 104L60 96','#b7a27c',4)+mummy('happy'))+cup(230,262,.8,rd,k),tq,'#2f2438','#b98f56',''))];
+];

@@ -1,5 +1,5 @@
 // Power Station: safety first, or second
-import{pa,re,ci,el,st,li,po,g,at,gr,tx,bow,grad,clip,rays,star,dots,hills,waves,cloud,moon,bolt,drip,tape,slips,bunny,helmet,goggles,shades,phones,hop,hen,cat,penguin,palm,carrot,cup,gear,rng,boom,P,BD,MU,SG,GF,EG,mouseDoor,win,pot}from'./kit.mjs';
+import{pa,re,ci,el,st,li,po,g,at,gr,tx,bow,grad,clip,rays,star,dots,hills,waves,cloud,moon,bolt,drip,tape,slips,bunny,helmet,goggles,shades,phones,hop,hen,cat,penguin,palm,carrot,cup,gear,rng,boom,P,BD,MU,SG,GF,mouseDoor,win,pot}from'./kit.mjs';
 export const bg='#b7b4ac';
 const k='#1f2224',cr='#f2ecdc',te='#1f7c86',or='#e8762d',ye='#f0c030',gn='#8fd05a',nv='#17303f',rd='#c93626';
 const atom=(x,y,r,c,w,n=3,o=0)=>Array.from({length:n},(_,i)=>g(`rotate(${o+i*180/n} ${x} ${y})`,el(x,y,r,r*.36,'none',st(c,w))+ci(x+r*Math.cos(i*2+1),y+r*.36*Math.sin(i*2+1),w*1.9,c))).join('');
@@ -25,7 +25,6 @@ const work=re(0,0,1240,380,'#e8d9b0')+rays(620,150,1000,44,'#f0e5c4',0,.5)+Array
  +[[110,te,0,ye],[270,or,1,cr],[430,nv,2,ye],[590,te,1,or],[750,or,0,te],[910,nv,2,cr],[1070,te,0,ye]].map(q=>wk(...q)).join('')
  +g('rotate(-2 620 126)',re(40,96,1090,62,'#c9cfca',st(k,6)+'rx="30"')+pa('M1100 60C1180 40 1230 80 1230 126S1180 212 1100 192Z',ye,st(k,6))+li('M1128 150V110L1146 92 1160 114 1176 92 1190 110V150',or,6)+[120,220,320].map(x=>li(`M${x} 100v54`,'#8d9699',6)).join(''))+tx(620,56,'LIGHT FOR EVERYONE','Bungee',48,nv,{w:680});
 const S=(bg,b)=>re(0,0,512,128,bg)+re(8,8,496,112,'none',st(b,5));
-const duck=(x,y,s)=>at(x,y,s,pa('M-60 10C-70-10-54-20-40-12-26-6-10-10-4-22-20-60 34-74 40-36 42-24 36-14 30-8 60 6 52 44 10 46-34 48-54 36-60 10Z',ye,st(k,4))+pa('M38-40l24 6-20 12Z',or,st(k,3))+ci(20,-42,4.5,k)+li('M-24 10q16 14 34 0',"#c9921c",4));
 export default[P('p0',days),P('p1',lick,{fold:1}),P('p2',cool),P('p3',atomB,{torn:[[1,0,.1]]}),P('p4',light),P('p5',turb,{fold:2,age:.3}),P('p6',beep,{torn:[[0,1,.11]]}),P('p7',press,{age:.3}),BD('b0',toast),BD('b1',board,{age:.2}),
  MU('m0',1024,600,7,clip(re(0,0,1024,600,'#000','rx="6"'),big),{age:.36}),MU('m1',1240,380,8.6,work,{age:.36}),
  SG('s0',haz(0,128)+re(24,20,464,88,cr,st(k,4))+tx(256,66,'REACTOR HALL','Anton',42,k,{w:400})+tx(256,98,'HELMETS ON. EARS IN.','Bebas Neue',26,rd,{w:320})),
@@ -36,7 +35,4 @@ export default[P('p0',days),P('p1',lick,{fold:1}),P('p2',cool),P('p3',atomB,{tor
  GF('g1',320,320,1.6,at(160,206,1.05,bunny({fur:'none',sh:'none',ink:'#1f2224',inn:'none',eye:'none',mouth:'none',w:8,face:ci(-23,-8,20,'none',st('#1f2224',8))+ci(23,-8,20,'none',st('#1f2224',8))+pa('M-26 18H26L18 46H-18Z','none',st('#1f2224',8))+ci(-34,40,13,'none',st(gn,7))+ci(34,40,13,'none',st(gn,7))}))),
  GF('g2',440,170,2,tx(220,84,'IT WAS GLOWING','Permanent Marker',46,'#33505c',{w:400,r:-3})+tx(226,136,'WHEN I GOT HERE','Permanent Marker',40,'#33505c',{w:380,r:-3})),
  GF('g3',300,150,1.3,tx(134,92,'E = MC','Sedgwick Ave Display',82,'#7fae3a',{w:220,r:-4})+tx(264,46,'2','Sedgwick Ave Display',50,'#7fae3a')+tx(170,142,'(i think)','Permanent Marker',34,'#33505c')),
- EG('e0',200,220,.26,mouseDoor('#8d979a','#2b2f31','#3b3f41',re(50,60,100,60,ye,st(k,4))+bolt(76,90,.55,k)+tx(116,86,'MOUSE','Bebas Neue',19,k)+tx(116,106,'POWER','Bebas Neue',19,k)+[[46,40],[154,40],[46,200],[154,200]].map(q=>ci(q[0],q[1],5,'#5d6568')).join(''),rd)),
- EG('e1',256,220,.4,re(4,4,248,212,'#c9cfca',st(k,7)+'rx="12"')+haz(18,22)+haz(180,22)+re(4,4,248,212,'none',st(k,7)+'rx="12"')+el(128,122,64,22,'#7f8a8c',st(k,5))+pa('M78 112C78 88 178 88 178 112V122C178 142 78 142 78 122Z','#8f1f14',st(k,5))+el(128,108,50,18,rd,st(k,4))+el(114,103,16,6,'#ee8a7c')+tx(128,172,'DO NOT PRESS','Bebas Neue',28,k),'clean'),
- EG('e2',300,340,1.15,win(re(0,0,300,340,'#0f3a3a')+ci(150,250,130,'#1b6a58')+ci(150,260,90,'#3fae6a')+waves(-10,320,232,9,5,'#8fe08a',5)+re(0,236,300,110,'#2f9a66')+duck(150,214,1.15)+waves(-10,320,262,8,5,'#8fe08a',4),'#5c6468','#0f3a3a','#8d979a',''),'mural'),
- EG('e3',220,300,.42,re(10,30,200,250,'#d7dcdb',st(k,6)+'rx="8"')+re(28,48,164,196,'#123026',st(k,5))+ci(110,148,74,'#1f5a38')+ci(110,148,50,'#3f9a4c')+carrot(110,150,1.5,18).replaceAll('#e0772a','#9be05a').replaceAll('#5a2c12','#2f6a2a').replaceAll('#8d4315','#4f9a3a')+pa('M40 60L92 60 60 232H40Z','#fff','opacity=".12"')+tx(110,268,'SAMPLE 7','Share Tech Mono',22,k)+re(70,16,80,18,'#8d979a',st(k,5)),'clean')];
+];

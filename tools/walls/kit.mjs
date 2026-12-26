@@ -79,7 +79,7 @@ export const lifter=(c,k,v)=>pa('M-60 92C-66 40-46 14 0 14S66 40 60 92Z',c,st(k,
 // what every sheet is made of: poster, board, mural, sign, graffiti, carved panel, small joke
 export const P=(n,svg,o={},w=256,h=360,m=.72)=>({n,k:'poster',w,h,m,o,svg}),BD=(n,svg,o={})=>({n,k:'poster',w:512,h:340,m:3,o:{age:.42,...o},svg}),
  MU=(n,w,h,m,svg,o={})=>({n,k:'mural',w,h,m,o:{age:.42,...o},svg}),SG=(n,svg,o={},w=512,h=128,m=2.2)=>({n,k:'sign',w,h,m,o:{age:.5,...o},svg}),GF=(n,w,h,m,svg,o={})=>({n,k:'spray',w,h,m,o,svg}),
- CV=(n,w,h,m,svg,o={})=>({n,k:'carve',w,h,m,o,svg}),EG=(n,w,h,m,svg,k='mural')=>({n,k,w,h,m,o:{age:0},svg});
+ CV=(n,w,h,m,svg,o={})=>({n,k:'carve',w,h,m,o,svg});
 // a mouse's front door. body: what the door is like
 export const mouseDoor=(door,k,sill,extra='',knob='#e0b64c')=>pa('M34 216V92Q34 20 100 20T166 92V216Z',door,st(k,9))+extra+ci(144,136,7,knob,st(k,3))+pa('M36 216h128v-8H36Z',sill);
 // a painted window: what is behind it, frame, sill, something in front
