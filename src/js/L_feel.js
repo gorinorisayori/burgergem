@@ -6,7 +6,7 @@ const pr=k=>{try{return localStorage.getItem(KEY(k))}catch(e){return null}},pw=(
 let run=0,lastS=0,smokeT=0,lastA=-1;
 const side=(r,u,f)=>{const s=Math.sin(me.yaw),c=Math.cos(me.yaw),p=Math.cos(me.pit),q=Math.sin(me.pit),ey=me.y+1.6-me.crouch*.45;return[me.x+c*r-s*p*f,ey+q*f+u,me.z-s*r-c*p*f]};
 const SK=n=>/Shotgun|Double/.test(n)?2:/AWP|Scout|Auto Sniper/.test(n)?3:/Glock|USP|Deagle|Tec|MP5|MAC|P90|Revolver/.test(n)?1:0;
-const eject=()=>{const s=Math.sin(me.yaw),c=Math.cos(me.yaw),k=1.7+Math.random()*1.1,b=.5+Math.random()*.5;HS3.effects().shell(side(scope?.05:.13*(hsVmSide??1),-.1,.42),[c*k*(hsVmSide<0?-1:1)+s*b+me.vx,1.7+Math.random()*.9,-s*k*(hsVmSide<0?-1:1)+c*b+me.vz],SK(W[me.w][0]));window.hsCase&&hsCase(SK(W[me.w][0]),me.x+c*.9,me.z-s*.9)};
+const eject=()=>{const s=Math.sin(me.yaw),c=Math.cos(me.yaw),k=1.7+Math.random()*1.1,b=.5+Math.random()*.5;const q=!inScope()&&HS3.vmMuzzle();HS3.effects().shell(q&&q.e?q.e:side(scope?.05:.13*(hsVmSide??1),-.1,.42),[c*k*(hsVmSide<0?-1:1)+s*b+me.vx,1.7+Math.random()*.9,-s*k*(hsVmSide<0?-1:1)+c*b+me.vz],SK(W[me.w][0]));window.hsCase&&hsCase(SK(W[me.w][0]),me.x+c*.9,me.z-s*.9)};
 shoot=(f=>()=>{const w=me.w,a=ammo[w];f();if(!(ammo[w]<a))return;const t=performance.now(),n=W[w][0];run=t-lastS<230?run+1:1;lastS=t;HS3.alive().scare([me.x,0,me.z],/^(USP|M4)$/.test(n)?9:34);
 window.hsCycSnd&&hsCycSnd(); if(/Revolver|Double|Rocket|Plasma|Zeus/.test(n))return;if(/Shotgun|Scout|AWP/.test(n))setTimeout(()=>{if(started&&!me.dead&&me.w==w)eject()},n=='Shotgun'?330:520);else eject()})(shoot);
 const FX={shotA:0};

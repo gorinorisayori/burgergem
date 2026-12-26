@@ -108,7 +108,7 @@ root.addEventListener('pointermove',e=>{
  if(edit){if(drag&&drag.id==e.pointerId){setIt(sel,{x:(e.clientX+drag.dx)/innerWidth,y:(e.clientY+drag.dy)/innerHeight});L[sel]=it(sel);layout()}return}
  const p=P.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;if(p.b=='stick'){stick(p,p.x,p.y);return}
  // dragging anywhere else turns the view, also while holding a button, so you can aim and shoot with one thumb
- if(!active()||hsWheel(dx,dy))return;const s=.0055*spd/unit()*(scope?(inScope()?.3:SCOPED(me.w)?1:.6):1);me.yaw-=dx*s;me.pit=Math.max(-1.5,Math.min(1.5,me.pit-dy*s))});
+ if(!active()||hsWheel(dx,dy))return;const s=.0055*spd/unit()*(scope?(inScope()?scopeSens()/.002:SCOPED(me.w)?1:.6):1);me.yaw-=dx*s;me.pit=Math.max(-1.5,Math.min(1.5,me.pit-dy*s))});
 for(const t of['pointerup','pointercancel','lostpointercapture'])root.addEventListener(t,e=>{if(drag&&drag.id==e.pointerId){drag=null;save()}end(e.pointerId)});
 
 // ---------- the editor ----------
@@ -119,7 +119,7 @@ ed.onclick=e=>{const a=e.target.dataset&&e.target.dataset.a;if(!a)return;if(a=='
 // ---------- turning it on and off, and pausing without a mouse to let go of ----------
 const openMenu=()=>{letGoAll();mouse=false;shots=0;pausing=true;try{document.dispatchEvent(new Event('pointerlockchange'))}finally{pausing=false}};
 window.hsFreed=(f=>()=>pausing?false:on?true:f?f():false)(window.hsFreed);
-cv.requestPointerLock=()=>on?undefined:HTMLCanvasElement.prototype.requestPointerLock.call(cv);
+cv.requestPointerLock=(...a)=>on?undefined:HTMLCanvasElement.prototype.requestPointerLock.apply(cv,a);
 freeMode=(f=>()=>on?undefined:f())(freeMode);
 function turn(v){if(v==on)return;letGoAll();on=v;document.body.dataset.touch=on?1:0;if(on){if(document.pointerLockElement)document.exitPointerLock()}else free=false;layout();tick()}
 fullscreen=(f=>()=>{f();if(on)setTimeout(()=>{try{const o=screen.orientation;if(o&&o.lock)o.lock('landscape').catch(()=>{})}catch(e){}},400)})(fullscreen);

@@ -1,4 +1,4 @@
-let SENS=1,VOL=.8,DIFF=1;const $=id=>document.getElementById(id),cv=$('c'),gl=window.HS_GL;
+let rawOff=false,SENS=1,VOL=.8,DIFF=1;const $=id=>document.getElementById(id),cv=$('c'),gl=window.HS_GL;
 // name, damage, seconds between shots, magazine, reload, spread, auto, pellets, range
 const W=[['Knife',40,.5,Infinity,0,0,0,1,2.5],['Glock',24,.15,20,1.8,.015,0,1],['USP',30,.17,12,1.8,.008,0,1],
 ['Deagle',55,.35,7,2.2,.012,0,1],['MP5',24,.08,30,2.3,.025,1,1],['P90',21,.066,50,3,.03,1,1],['AK-47',36,.1,30,2.4,.022,1,1],
@@ -397,15 +397,15 @@ addEventListener('keydown',e=>{keys[e.code]=true;if(e.code=='Space'&&!/^(INPUT|T
  const i=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','Digit0','Minus'].indexOf(e.code);
  if(e.code=='KeyB'&&!e.repeat&&!me.dead)buying=!buying;else if(e.code=='Escape'&&buying)buying=false;
  if(buying){buyKey(e.code);return}
- if(e.code=='KeyE'&&!e.repeat&&!me.dead&&!(match&&canAct(me)&&me.ground)&&me.w>0)scope=!scope;
+ if(e.code=='KeyE'&&!e.repeat&&!me.dead&&!(match&&canAct(me)&&me.ground)&&me.w>0)hsZoom();
  if(e.code=='KeyF'&&match&&me.dead&&phase=='live'){fastFwd=!fastFwd;snd(fastFwd?880:440,.08,.2,'square')}else if(e.code=='KeyF'&&!e.repeat&&!me.dead&&!buying){inspectT=INSPECT();inspectWeapon=me.w;scope=false;window.inspectSnd&&inspectSnd()}
  if(e.code=='Digit4'){throwNade('he');return}if(e.code=='Digit5'){throwNade('fl');return}if(e.code=='Digit6'){throwNade('mo');return}if(i>=0)pickSlot(i);if(e.code=='KeyG')window.hsDrop&&hsDrop();if(e.code=='KeyT')throwNade('mo');if(e.code=='KeyR')startReload()});
 addEventListener('keyup',e=>keys[e.code]=false);
-addEventListener('mousedown',e=>{if(buying||!active()||e.target!=cv&&e.target.id!='x')return;if(e.button==0){mouse=true;shoot()}if(e.button==2&&me.w>0)scope=!scope});
+addEventListener('mousedown',e=>{if(buying||!active()||e.target!=cv&&e.target.id!='x')return;if(e.button==0){mouse=true;shoot()}if(e.button==2&&me.w>0)hsZoom()});
 addEventListener('mouseup',e=>{if(e.button==0)mouse=false});
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('wheel',e=>{if(buying)return;const l=[...own].sort((a,b)=>slotOf(a)-slotOf(b));pick(l[(l.indexOf(me.w)+Math.sign(e.deltaY)+l.length)%l.length])});
-addEventListener('mousemove',e=>{if(!active())return;const s=(scope?(inScope()?.0006:SCOPED(me.w)?.0022:.0013):.0022)*SENS;me.yaw-=e.movementX*s;me.pit=Math.max(-1.5,Math.min(1.5,me.pit-e.movementY*s))});
+addEventListener('mousemove',e=>{if(!active())return;const s=(scope?(inScope()?scopeSens():SCOPED(me.w)?.0022:.0013):.0022)*SENS;me.yaw-=e.movementX*s;me.pit=Math.max(-1.5,Math.min(1.5,me.pit-e.movementY*s))});
 let started=false,free=false;
 const active=()=>free||document.pointerLockElement==cv;
 function freeMode(){if(started&&document.pointerLockElement!=cv)$('banner').textContent='Click the game to capture your mouse (use Chrome if this keeps failing)'}
@@ -413,7 +413,7 @@ function freeMode(){if(started&&document.pointerLockElement!=cv)$('banner').text
 addEventListener('keydown',e=>{if(e.code.startsWith('Arrow'))e.preventDefault();if(e.code=='KeyP'&&free){free=false;mouse=false;$('menu').style.display='flex'}});
 function fullscreen(){try{const r=document.documentElement.requestFullscreen();if(r&&r.then)r.then(()=>{navigator.keyboard&&navigator.keyboard.lock&&navigator.keyboard.lock(['KeyW','Escape']).catch(()=>{})}).catch(()=>{})}catch(e){}}
 // the browser refuses to capture the mouse for about a second after Esc, so keep asking for a moment instead of giving up
-let lockTry=0;const lockMouse=(n=0)=>{const id=n?lockTry:++lockTry,again=()=>{if(id!=lockTry||!started||document.pointerLockElement==cv||$('menu').style.display!='none')return;if(n<8)setTimeout(()=>{if(id==lockTry&&document.pointerLockElement!=cv)lockMouse(n+1)},250);else freeMode()};try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(again);else setTimeout(again,300)}catch(e){again()}};
+let lockTry=0;const lockMouse=(n=0)=>{const id=n?lockTry:++lockTry,again=()=>{if(id!=lockTry||!started||document.pointerLockElement==cv||$('menu').style.display!='none')return;if(n<8)setTimeout(()=>{if(id==lockTry&&document.pointerLockElement!=cv)lockMouse(n+1)},250);else freeMode()};try{/* straight from the mouse, without Windows speeding it up, like CS2. where that is not possible the usual way */const r=cv.requestPointerLock(rawOff?undefined:{unadjustedMovement:true});if(r&&r.catch)r.catch(e=>{if(!rawOff&&e&&e.name=='NotSupportedError'){rawOff=true;lockMouse(n)}else again()});else setTimeout(again,300)}catch(e){again()}};
 $('menu').onclick=()=>{audio();if(ac&&ac.resume)ac.resume();if(!started){onlinePlay=false;started=true;connect();if(ws)spawn()}$('menu').style.display='none';lockMouse();setTimeout(fullscreen,150);setTimeout(()=>{if(document.pointerLockElement!=cv)freeMode()},2600)};
 addEventListener('mousedown',()=>{if(started&&!buying&&$('menu').style.display=='none'&&document.pointerLockElement!=cv)lockMouse()});
 document.addEventListener('pointerlockchange',()=>{const on=document.pointerLockElement==cv;window.hsKeepGame=!on&&!!window.hsFreed&&hsFreed();if(hsKeepGame)return;$('menu').style.display=on?'none':'flex';if(on&&$('banner').textContent.startsWith('Click the game'))$('banner').textContent='';if(!on){for(const k in keys)keys[k]=false;mouse=false}});

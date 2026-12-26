@@ -201,9 +201,9 @@ die=(f=>(by,w,head)=>{const was=me.dead;f(by,w,head);if(was||!match||kzOn())retu
 const kcSkip=e=>{if(!kc)return;if(e.type=='keydown'&&e.code!='Space')return;kc=null;kcHint.style.display='none';if(e.type=='keydown')e.preventDefault()};
 addEventListener('keydown',kcSkip,true);addEventListener('mousedown',kcSkip,true);
 camHooks.push((V,dt)=>{if(kc&&(!me.dead||!match||!started))kc=null;if(kc){kc.t+=hsPaused()?0:dt;if(kc.t>=kc.T)kc=null}kcHint.style.display=kc?'block':'none';if(!kc)return;
- const C=V.cam,k=kc.k,fl=Math.min(1,kc.t/.42),dn=fl*fl,bo=kc.t>.42?Math.exp(-(kc.t-.42)*8)*Math.abs(Math.sin((kc.t-.42)*13))*.07:0,ex=kc.x,ey=kc.y+kc.h+(.92-kc.h)*dn+bo,ez=kc.z,ro=kc.r*(.21*dn-bo*.6);if(!k){Object.assign(C,{x:ex,y:ey,z:ez,yaw:kc.yaw,pit:kc.pit*(1-dn*.5)+.05*dn,roll:ro,fov:82});return}const ky=(k.y||0)+1.35,dx=k.x-ex,dz=k.z-ez,dist=Math.hypot(dx,dz)||.01;
+ const C=V.cam,k=kc.k,fl=Math.min(1,kc.t/.42),dn=fl*fl,bo=kc.t>.42?Math.exp(-(kc.t-.42)*8)*Math.abs(Math.sin((kc.t-.42)*13))*.07:0,ex=kc.x,ey=kc.y+kc.h+(.92-kc.h)*dn+bo,ez=kc.z,ro=kc.r*(.21*dn-bo*.6);if(!k){Object.assign(C,{x:ex,y:ey,z:ez,yaw:kc.yaw,pit:kc.pit*(1-dn*.5)+.05*dn,roll:ro,fov:FOV});return}const ky=(k.y||0)+1.35,dx=k.x-ex,dz=k.z-ez,dist=Math.hypot(dx,dz)||.01;
  const wy=Math.atan2(-dx,-dz),wp=Math.atan2(ky-ey,dist),a=Math.min(1,Math.max(0,kc.t-.75)/.6),e=a*a*(3-2*a),dy=Math.atan2(Math.sin(wy-kc.yaw),Math.cos(wy-kc.yaw));
- const zoom=Math.max(38,Math.min(70,82-dist*1.6));Object.assign(C,{x:ex,y:ey,z:ez,yaw:kc.yaw+dy*e,pit:kc.pit+(wp-kc.pit)*e,roll:ro*(1-e*.75),fov:82+(zoom-82)*Math.min(1,Math.max(0,(kc.t-1.05)/.7))})});
+ const zoom=Math.max(38,Math.min(70,82-dist*1.6));Object.assign(C,{x:ex,y:ey,z:ez,yaw:kc.yaw+dy*e,pit:kc.pit+(wp-kc.pit)*e,roll:ro*(1-e*.75),fov:FOV+(zoom-FOV)*Math.min(1,Math.max(0,(kc.t-1.05)/.7))})});
 
 // ---------- map vote in online rooms (CS2's end-of-match vote): 3 maps, everyone votes, the host's start plays the winner ----------
 {const vb=document.createElement('div');vb.id='mvote';vb.style.cssText='margin-top:10px';

@@ -18,7 +18,7 @@
  window.hsBeep=()=>{const d=D(bomb.x,bomb.z);hsFx(clock<10?'beep10':'beep',1.1/(1+d/16),{x:bomb.x,z:bomb.z,clear:.5+.5/(1+d/40),wet:.1})};
  let zoom=false,zw=-1,def=false,ft=0;
  frame=(f=>now=>{f(now);if(!live())return;
-  const z=!!scope&&!me.dead;if(z!=zoom){if(me.w==zw)SCOPED(me.w)?hsFx(z?'zin':'zout',1,{wet:0}):z&&hsFx('kit1',.6,{rate:1.1,wet:0});zoom=z}zw=me.w;
+  const z=scope&&!me.dead?zoomLv:0;if(z!=zoom){if(me.w==zw)SCOPED(me.w)?hsFx(z?'zin':'zout',1,{wet:0}):z&&hsFx('kit1',.6,{rate:1.1,wet:0});zoom=z}zw=me.w;
   if(match&&bomb.on&&phase=='live'){const on=me.team=='CT'&&act>0||Object.values(others).some(e=>e.team=='CT'&&!e.dead&&(e.prog>0||e.actTimer>0||e.df||!e.bot&&e.act&&nearBomb(e)));if(on&&!def)at('c4dis',1,bomb.x,bomb.z,8);def=on}else def=false;
   // petrol burns: the two nearest fires can be heard
   if(now-ft>120){ft=now;if(fires.length)[...fires].map(q=>[D(q.x,q.z),q]).sort((a,b)=>a[0]-b[0]).slice(0,2).forEach(([d,q])=>{if(d<34)hsLoop(q.snd||(q.snd='f'+now+Math.random()),'fire',Math.min(1,q.t/1.2)*Math.min(1,(q.age||0)*2+.2)*1.3/(1+Math.max(0,d-2)/6),q.x,q.z)})}})(frame);

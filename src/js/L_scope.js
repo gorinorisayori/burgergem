@@ -7,5 +7,5 @@
   st(F[0],{left:X-.5,top:Y-gap,width:1,height:gap*2});st(F[1],{left:X-gap,top:Y-.5,width:gap*2,height:1});for(const f of F)f.style.opacity=.4;st(S[0],{top:Y-R,height:R*2});st(S[1],{left:X-R,width:R*2});was=-1};
  window.hsScopeWarm=()=>paint();
  // how far off a shot could go right now is how wide the lines are
- camHooks.push(()=>{if(!inScope())return;paint();const h=innerHeight,b=Math.min(h*.3,Math.max(0,hudSpread-restSpread())*h/2/Math.tan(9.75*Math.PI/180)*1.6),v=b<2?0:Math.round(b);if(v==was)return;was=v;const X=innerWidth/2,Y=h/2,soft=Math.min(1,v/7);for(const l of L)l.style.opacity=1-soft*.85;for(const f of F)f.style.opacity=v?0:.4;
+ camHooks.push(()=>{if(!inScope())return;paint();const h=innerHeight,b=Math.min(h*.3,Math.max(0,hudSpread-restSpread())*h/2/Math.tan(scopeFov()*Math.PI/360)*1.6),v=b<2?0:Math.round(b);if(v==was)return;was=v;const X=innerWidth/2,Y=h/2,soft=Math.min(1,v/7);for(const l of L)l.style.opacity=1-soft*.85;for(const f of F)f.style.opacity=v?0:.4;
   const a=(.78/Math.sqrt(Math.max(1,v/9))).toFixed(2),c=`transparent,rgba(0,0,0,${a}) 38%,rgba(0,0,0,${a}) 62%,transparent`;S[0].style.cssText+=`;left:${X-v/2}px;width:${v}px;background:linear-gradient(90deg,${c})`;S[1].style.cssText+=`;top:${Y-v/2}px;height:${v}px;background:linear-gradient(${c})`})}

@@ -198,17 +198,21 @@ window.hsStep=dt=>{const t=performance.now()/1000,x=wx(me.w),since=t-lastShot,cs
  landT=Math.max(0,landT-dt*3.5);swing+=dt/(swingHeavy?.75:.42);drawT=Math.max(0,drawT-dt/.9);throwT+=dt;rackT+=dt;if(kick>.5||reload>0||rackT>=1.4)rackOK=false;cycT+=dt;if(started)pickDrops();for(const e of Object.values(others)){e.lx=e.x;e.lz=e.z;if(FL&&e.bot&&!e.dead)e.y=floorAt(e.x,e.z,e.y)}if(FL&&!me.dead&&me.y<floorAt(me.x,me.z)-1.2)me.y=floorAt(me.x,me.z)};
 const camHooks=[];// (view, seconds, now, who you watch): may move the camera or change what is held, right before the picture is drawn
 // how much of the recoil the view shows. from the hip about half: the spray climbs above the crosshair. through a sight or a scope all of it, so the bullets go exactly where the sight points
+// how wide you see. the numbers are CS2's own (90 there is 74 degrees up and down), so is what a scope shows: 40, and 10 for the AWP's second step (15 for the smaller ones). arcade keeps its single step
+const fovOf=n=>2*Math.atan(Math.tan(n*Math.PI/360)*.75)*180/Math.PI;let FOV=fovOf(90),zoomLv=1;
+const zoomN=()=>zoomLv>1?W[me.w][0]=='AWP'?10:15:40,scopeFov=()=>csMove()?fovOf(zoomN()):19.5,scopeSens=()=>csMove()?.0022*zoomN()/90:.0006;
+const hsZoom=()=>{if(scope&&SCOPED(me.w)&&csMove()&&zoomLv<2)zoomLv=2;else{scope=!scope;zoomLv=1}};
 const seenK=sn=>{const h=csMove()?.45:.55;return h+(1-h)*(sn?1:me.w?adsLerp:0)};
 window.hsRender=(dt,now,spec,sniper,fade)=>{feedFx(now);const eye=1.6-me.crouch*.45,C=V4.cam;/* the kick pushes the eye up quickly but does not make it jump */{const q=csMove()?1-Math.exp(-dt/.022):1;eyeP.x+=(punch.x-eyeP.x)*q;eyeP.y+=(punch.y-eyeP.y)*q}V4.dt=dt*(fastFwd&&!onlinePlay?4:1);V4.now=now;
  if(spec){const s=Math.sin(spec.yaw),c=Math.cos(spec.yaw),o=[spec.x,(spec.y||0)+1.75,spec.z],d=[s*.97+c*.22,.16,c*.97-s*.22],q=Math.min(2.2,wallDist(o,d)-.25);Object.assign(C,{x:o[0]+d[0]*q,y:o[1]+d[1]*q,z:o[2]+d[2]*q,yaw:spec.yaw,pit:-.1,roll:0,fov:70})}
- else Object.assign(C,{x:me.x,y:me.y+(me.dead?.4:eye),z:me.z,yaw:me.yaw+eyeP.y*seenK(sniper),pit:me.pit+eyeP.x*seenK(sniper),roll:0,fov:sniper?19.5:82-adsLerp*26});
+ else Object.assign(C,{x:me.x,y:me.y+(me.dead?.4:eye),z:me.z,yaw:me.yaw+eyeP.y*seenK(sniper),pit:me.pit+eyeP.x*seenK(sniper),roll:0,fov:sniper?scopeFov():FOV-adsLerp*26});
  V4.chars=Object.values(others);V4.hide=e=>match&&!dm&&e.team!=me.team&&(phase=='freeze'||now<spotGrace)&&Math.hypot(e.x-me.x,e.z-me.z)>16;for(const e of V4.chars)if(e.y<-20)e.y=0;
  V4.sites=match&&!dm||!started;V4.bomb=match&&!dm&&(bomb.on||!bomb.carrier)?{x:bomb.x,y:Math.max(0,floorAt(bomb.x,bomb.z)),z:bomb.z,blink:now%(bomb.on?Math.max(160,clock*18):1000)<90}:null;
  const sp=Math.hypot(me.vx,me.vz);if(me.ground)bobP+=dt*Math.min(sp,8)*1.55;V4.bob=bobP;let dy=prevY-me.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));const a=Math.min(1,dt*11);sX+=(Math.max(-.035,Math.min(.035,-dy*.35))-sX)*a;sY+=(Math.max(-.03,Math.min(.03,(prevP-me.pit)*.3))-sY)*a;prevY=me.yaw;prevP=me.pit;
  V4.vm=sniper||me.dead||!started?null:{c4:window.hsC4P&&hsC4P.open?hsC4P:false,w:me.w,skin:curSkin(),at:window.hsAtt?hsAtt(me.w):0,stk:STK[W[me.w][0]],ads:me.w?adsLerp:0,reload:reload>0?1-reload/W[me.w][4]:0,inspect:inspectT>0?1-inspectT/INSPECT():0,speed:sp,ground:me.ground,sx:sX,sy:sY,land:landT,crouch:me.crouch,kick,kr:Math.sin(shots*2.7),draw:1-Math.max(0,(drawT-.45)/.55),rack:rackOK?rackT/1.4:-1,drawn:rackT,vy:me.ground?0:me.vy,side:(me.vx*Math.cos(me.yaw)-me.vz*Math.sin(me.yaw))/7.3,fwd:(-me.vx*Math.sin(me.yaw)-me.vz*Math.cos(me.yaw))/7.3,nade:throwT<.8?window.hsNadeView?hsNadeView():{k:throwK,t:throwT}:null,empty:ammo[me.w]===0&&reload<=0,was:reloadEmpty,shots,cycle:cycT/Math.max(.3,W[me.w][2]),swing,heavy:swingHeavy,alt:swingAlt,flash,sil:W[me.w][0]=='USP'||W[me.w][0]=='M4'||!!(window.hsAtt&&hsAtt(me.w)&2),ct:(me.look||me.team)=='CT',look:me.skin|0};if(window.hsLobbyView)hsLobbyView(V4,now);
  for(const h of camHooks)h(V4,dt,now,spec);HS3.frame(V4)};
 const INSPECT=()=>{const q=me.w&&HS3.SEQ[W[me.w][0]];return!me.w?3.2:q&&q.in?q.in.T:slotOf(me.w)==1?3.7:4.4};
-window.hsCross=()=>{hudSpread+=(aimSpread()-hudSpread)*.35;return 4+hudSpread*(innerHeight/2)/Math.tan((82-adsLerp*26)*Math.PI/360)};
+window.hsCross=()=>{hudSpread+=(aimSpread()-hudSpread)*.35;return 4+hudSpread*(innerHeight/2)/Math.tan((FOV-adsLerp*26)*Math.PI/360)};
 loadMap=(l0=>n=>{l0(n);HS3.setMap(mapNo,theme,B,HALF)})(loadMap);
 
 // ---------- settings ----------

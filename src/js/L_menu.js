@@ -4,7 +4,7 @@
  {const oc=menu.onclick;menu.onclick=e=>{if(e.target.closest('#resume'))oc.call(menu,e)}}
  for(const t of menu.querySelectorAll('.tab'))t.onclick=()=>{menu.querySelectorAll('.tab,.pane').forEach(x=>x.classList.remove('on'));t.classList.add('on');$('p-'+t.dataset.t).classList.add('on')};
  const sens=$('sens'),vol=$('vol');
- const setS=()=>{SENS=sens.value/100;$('sensv').textContent=SENS.toFixed(2)+'x';store('hs_sens',sens.value)},setV=()=>{VOL=vol.value/100;$('volv').textContent=vol.value+'%';store('hs_vol',vol.value)};
+ const setS=()=>{SENS=sens.value/100;$('sensv').textContent=SENS.toFixed(2)+'x, '+(SENS*5.73).toFixed(2)+' in CS2';store('hs_sens',sens.value)},setV=()=>{VOL=vol.value/100;$('volv').textContent=vol.value+'%';store('hs_vol',vol.value)};
  if(store('hs_sens'))sens.value=store('hs_sens');if(store('hs_vol'))vol.value=store('hs_vol');
  sens.oninput=setS;vol.oninput=setV;setS();setV();
  for(const b of document.querySelectorAll('#diff button'))b.onclick=()=>{DIFF=+b.dataset.d;document.querySelectorAll('#diff button').forEach(x=>x.classList.toggle('on',x==b));store('hs_diff',b.dataset.d)};
