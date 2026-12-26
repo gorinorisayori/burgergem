@@ -1,8 +1,9 @@
 // Turns a map (boxes, roofs, arches) into a handful of merged, textured meshes with baked ambient light.
 import * as T from'three';import {LOOK,lookOf,floorLook,on} from'./looks.js';import {Facade,useScale} from'./facade.js';import {Gallery} from'./gallery.js';export {LOOK,lookOf};
 // how many metres one repeat of each picture covers
-export const SCALE={sand:5,gravel:1.9,paving:3.2,cobble:3,asphalt:5,plaster:5.5,stucco:6.3,brick:2.7,block:4.3,concrete:5,metal:4,steel:3,shutter:2,wood:1.7,tiles:3,leaf:2.2,ftile:2.4,carpet:2,ceil:1.2,plain:1};useScale(SCALE);
-const ROUGH={sand:.97,gravel:.95,paving:.86,cobble:.8,asphalt:.9,plaster:.93,stucco:.92,brick:.9,block:.9,concrete:.85,metal:.6,steel:.5,shutter:.55,wood:.8,tiles:.78,leaf:.95,ftile:.42,carpet:1,ceil:.95,plain:.7};
+export const SCALE={sand:5,gravel:1.9,paving:3.2,cobble:3,asphalt:5,plaster:5.5,stucco:6.3,brick:2.7,block:4.3,concrete:5,metal:4,steel:3,shutter:2,wood:1.7,tiles:3,leaf:2.2,ftile:2.4,carpet:2,ceil:1.2,plain:1,
+ adobe:4.6,flags:3.6,ashlar:4.6,cemtile:1.8,panel:4.4,tread:.9,flemish:2.4,loop:2,rubble:3.2,fan:3.2,glyph:3.6,mosaic:2.6,soot:2.6,herring:2.1,mossy:5.2,glade:4.4,tadelakt:4.8,zellige:1.7};useScale(SCALE);
+const ROUGH={sand:.97,gravel:.95,paving:.86,cobble:.8,asphalt:.9,plaster:.93,stucco:.92,brick:.9,block:.9,concrete:.85,metal:.6,steel:.5,shutter:.55,wood:.8,tiles:.78,leaf:.95,ftile:.42,carpet:1,ceil:.95,plain:.7,adobe:.96,flags:.86,ashlar:.9,cemtile:.5,panel:.55,tread:.45,flemish:.9,loop:1,rubble:.9,fan:.8,glyph:.9,mosaic:.5,soot:.6,herring:.82,mossy:.92,glade:.88,tadelakt:.5,zellige:.3};
 const dim=(c,k)=>c.map(v=>v*k),lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 const V3=T.Vector3;
 const NOFINE=/^(glow|glass|decal|water|art.*)$/;
@@ -122,7 +123,7 @@ export class WorldBuilder{
   for(let k=0;k<3;k++){const a=k*2.1+le;for(let j=0;j<7;j++)this.add('plain',new T.SphereGeometry(.05,5,4),this.at(t[0]+Math.cos(a)*(.34+j%3*.05),t[1]-.25-j*.055,t[2]+Math.sin(a)*(.34+j%2*.06)),[.62,.34,.1],1)}}
  // ---------- maps with ground height ----------
  buildF(){const{half:h,L,F}=this,{q,o,M,id,R}=F,S=L.st,hAt=(n,x,z)=>{const r=R[n];if(!r.a)return r.h;const t=r.a==1?(x-r.x0)/(r.x1-r.x0):(z-r.z0)/(r.z1-r.z0);return r.h+(r.e-r.h)*Math.max(0,Math.min(1,t))},done=new Uint8Array(M*M);
-  const mat=R.map(r=>floorLook(L,r.look));this.floorMat=mat;
+  const mat=R.map(r=>floorLook(L,S.floors&&S.floors[r.look+'In']&&this.roofed((r.x0+r.x1)/2,(r.z0+r.z1)/2)?r.look+'In':r.look));this.floorMat=mat;
   for(let j=0;j<M;j++)for(let i=0;i<M;i++){const n=id[j*M+i];if(n<0||done[j*M+i])continue;let w=1,d=1;while(i+w<M&&id[j*M+i+w]==n&&!done[j*M+i+w])w++;for(let g=true;g&&j+d<M;){for(let a=0;a<w;a++)if(id[(j+d)*M+i+a]!=n||done[(j+d)*M+i+a])g=false;if(g)d++}for(let b=0;b<d;b++)for(let a=0;a<w;a++)done[(j+b)*M+i+a]=1;
    const x0=(i-o)*q,x1=x0+w*q,z0=(j-o)*q,z1=z0+d*q,y=hAt(n,x0,z1),[m,c]=mat[n];this.quad(m,[x0,y,z1],[w*q,hAt(n,x1,z1)-y,0],[0,hAt(n,x0,z0)-y,-d*q],c,1.25);if(R[n].look=='water')this.quad('water',[x0,y+.09,z1],[w*q,0,0],[0,0,-d*q],L.moss?[.05,.12,.09]:[.04,.17,.17],3);
    if(R[n].look=='road'&&!R[n].a&&d>20&&L.back!='desert'){for(let k=0;k<d*q-2;k+=4)this.quad('plain',[(x0+x1)/2-.07,y+.012,z0+k+2.4],[.14,0,0],[0,0,-2.2],[.62,.61,.57],9)}}
@@ -410,7 +411,7 @@ export class WorldBuilder{
  bounce(x,y,z,nx,ny,nz,out){x+=nx*.08;y+=ny*.08;z+=nz*.08;const L=this.L,D=L.sun,l=this.near(x,z),f0=this.F?this.floor(x,z):0;let a=0,g=0,w=0;for(const[dx,dy,dz]of BDIR){const c=dx*nx+dy*ny+dz*nz;if(c<=.05)continue;a+=c;const h=this.hit(x,y,z,dx,dy,dz,9,l),fl=dy<-.05?(f0-y)/dy:99;if(fl>0&&fl<9&&(h<0||fl<h)){g+=c*this.sunSpot(x+dx*fl,f0+.1,z+dz*fl)*(1-fl/14)}else if(h>0)w+=c*this.sunSpot(x+dx*(h-.1),y+dy*(h-.1),z+dz*(h-.1))*(1-h/14)*.6}
   if(!a)return;const k=L.si*.085/a,W=L.wc[0];for(let i=0;i<3;i++)out[i]+=k*L.sc[i]*(g*L.gc[i]+w*W[i])}
  lampAt(x,y,z,nx,ny,nz,out){out[0]=out[1]=out[2]=0;for(const L of this.lamps){const dx=L.x-x,dy=L.y-y,dz=L.z-z,d2=dx*dx+dy*dy+dz*dz;if(d2>190)continue;const d=Math.sqrt(d2)||.01,c=nx==null?.55:(dx*nx+dy*ny+dz*nz)/d;if(c<=0)continue;if(d>1&&this.hit(x+(nx||0)*.06,y+(ny||0)*.06,z+(nz||0)*.06,dx/d,dy/d,dz/d,d-.3,this.near((x+L.x)/2,(z+L.z)/2))>=0)continue;const k=L.p*c/(1+d2*.16)*(1-d2/190)*this.L.lk;for(let q=0;q<3;q++)out[q]+=L.c[q]*k}return out}
- bake(){const tmp=[0,0,0],out={},H=this.half+3;for(const M in this.g){const m=M.replace('~',''),g=this.g[M],n=g.count,b=new Float32Array(n*4),wr=new Int8Array(n*2),w=new Int32Array(n),I=g.ins||[],ch={plaster:this.L.chip??1,stucco:this.L.chip??.9,metal:.7,steel:.45,shutter:.6}[m]??0;if(!n)continue;
+ bake(){const tmp=[0,0,0],out={},H=this.half+3;for(const M in this.g){const m=M.replace('~',''),g=this.g[M],n=g.count,b=new Float32Array(n*4),wr=new Int8Array(n*2),w=new Int32Array(n),I=g.ins||[],ch={plaster:this.L.chip??1,stucco:this.L.chip??.9,metal:.7,panel:.7,steel:.45,shutter:.6}[m]??0;if(!n)continue;
    // the innermost note counts, only "flat" goes over everything
    I.forEach((q,i)=>{for(let k=q[0];k<q[1];k++)if(!w[k]||q[2].flat)w[k]=i+1});
    for(let i=0;i<n;i++){const x=g.p[i*3],y=g.p[i*3+1],z=g.p[i*3+2],a=g.n[i*3],e=g.n[i*3+1],f=g.n[i*3+2],far=Math.abs(x)>H||Math.abs(z)>H,o=w[i]?I[w[i]-1][2]:null;

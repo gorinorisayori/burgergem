@@ -1,9 +1,9 @@
 // Draws the world's tileable textures (colour + normal map) from maths, so there is nothing to download or license.
-// node tools/textures.mjs [contact sheet.png]   ONLY=plaster,sand draws just those. Every texture runs in its own thread.
+// node tools/textures.mjs [contact sheet.png]   ONLY=plaster,sand draws just those. HD=1 draws the double sharp ones for Ultra. Every texture runs in its own thread.
 import fs from'fs';import os from'os';import sharp from'sharp';import {Worker,isMainThread,workerData} from'worker_threads';import {fileURLToPath} from'url';
-import {H,mod,sm,cl,mix,ss,vn,pn,fbm,pf,warp,cell,net,rough} from'./noise.mjs';
+import {H,mod,sm,cl,mix,ss,vn,pn,fbm,pf,warp,cell,net,rough} from'./noise.mjs';import{OWN,OSMALL,OSTR,OCAV,OMASK}from'./own.mjs';
 const OUT='src/assets/tex',ONLY=process.env.ONLY&&process.env.ONLY.split(',');
-const SMALL=new Set(['gravel','steel','tiles','leaf','metal','carpet','ceil','ftile','shutter']);
+const SMALL=new Set(['gravel','steel','tiles','leaf','metal','carpet','ceil','ftile','shutter',...OSMALL]);
 const G=(c,k)=>c.map(v=>v*k),M3=(a,b,t)=>[mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2],t)];
 // courses of stone: rows of slightly different height, each cut into stones of different width. Everything closes on itself at the borders
 const RN=s=>()=>(s=(s*16807)%2147483647)/2147483647;
@@ -56,16 +56,18 @@ const T={
  ceil:(u,v)=>{const x=mod(u*2,1),y=mod(v*2,1),d=Math.min(x,1-x,y,1-y),gr=ss(.026,.02,d),sh=ss(.045,.024,d)*(1-gr),p=cell(u,v,64,111),q=cell(u,v,22,112),ho=p[2]>.35?ss(.2,.1,p[0]):0,wr=ss(.16,.05,Math.abs(pn(u,v,30,113)-.5)*3)*(q[2]>.55?ss(.5,.3,q[0]):0),n=pf(u,v,3,114,4),g=vn(u,v,256,115),st=ss(.72,.86,pf(u,v,3,116,4)),k=.89+.05*(n-.5)+.04*(g-.5)-ho*.2-wr*.12-sh*.2;const c=mix(k,.93,gr);return[c,c*(1-st*.04*(1-gr)),c*(.985-st*.14*(1-gr)),mix(.5-ho*.3-wr*.2+g*.05,.75,gr)]},
  // roller shutter: curved slats, scratches, rust where the paint has gone
  shutter:(u,v)=>{const N=20,y=mod(v*N,1),c=Math.sin(cl(y*1.12)*Math.PI),ga=ss(0,.09,Math.min(y,1-y)),n=pf(u,v,5,121,5),st=pf(u,v,24,122,3,.5,2),g=vn(u,v,256,123),sc=ss(.82,.86,pn(u,v,6,124,90)),q=n*.75+st*.28+.06*(pn(u,v,90,125)-.5),ru=ss(.66,.7,q),k=(.8+.1*(n-.5)-.1*(st-.5)+.05*(g-.5)+sc*.06)*mix(.6,1,ga)*mix(.86,1.04,c);return[...M3([k,k,k*.99],[.47*(.8+.4*n),.31*(.8+.4*n),.2*(.8+.4*n)],ru*.85),c*.7*ga+.1-ru*.03,1-ru*.9]}};
-const STR={sand:4,gravel:5,paving:3.6,cobble:5.4,plaster:5,stucco:4.5,brick:7,block:7,concrete:4,metal:9,steel:2,wood:4.5,tiles:9,leaf:8,asphalt:5,ftile:5,carpet:2.5,ceil:5,shutter:6};
+Object.assign(T,OWN);// and the ones that only one map has, see own.mjs
+const STR={...OSTR,sand:4,gravel:5,paving:3.6,cobble:5.4,plaster:5,stucco:4.5,brick:7,block:7,concrete:4,metal:9,steel:2,wood:4.5,tiles:9,leaf:8,asphalt:5,ftile:5,carpet:2.5,ceil:5,shutter:6};
 // how much hollows darken and edges lighten: [reach in pixels at 1024, strength]
-const CAV={sand:[7,.5],gravel:[10,.5],paving:[9,.45],cobble:[9,.55],plaster:[6,.75],stucco:[6,.6],brick:[7,.65],block:[10,.65],concrete:[7,.45],wood:[5,.5],tiles:[12,.4],asphalt:[5,.5],ftile:[6,.4],carpet:[3,.3],ceil:[4,.5],shutter:[6,.3]};
-const MASK=new Set(['plaster','stucco','metal','steel','shutter']);
+const CAV={...OCAV,sand:[7,.5],gravel:[10,.5],paving:[9,.45],cobble:[9,.55],plaster:[6,.75],stucco:[6,.6],brick:[7,.65],block:[10,.65],concrete:[7,.45],wood:[5,.5],tiles:[12,.4],asphalt:[5,.5],ftile:[6,.4],carpet:[3,.3],ceil:[4,.5],shutter:[6,.3]};
+const MASK=new Set(['plaster','stucco','metal','steel','shutter',...OMASK]);
 function blur(h,N,r){const o=new Float32Array(N*N),t=new Float32Array(N*N),w=2*r+1;for(let y=0;y<N;y++){let s=0;for(let i=-r;i<=r;i++)s+=h[y*N+mod(i,N)];for(let x=0;x<N;x++){t[y*N+x]=s/w;s+=h[y*N+mod(x+r+1,N)]-h[y*N+mod(x-r,N)]}}for(let x=0;x<N;x++){let s=0;for(let i=-r;i<=r;i++)s+=t[mod(i,N)*N+x];for(let y=0;y<N;y++){o[y*N+x]=s/w;s+=t[mod(y+r+1,N)*N+x]-t[mod(y-r,N)*N+x]}}return o}
-async function draw(name){const f=T[name],N=SMALL.has(name)?512:1024,A=MASK.has(name),ch=A?4:3,c=Buffer.alloc(N*N*ch),h=new Float32Array(N*N),col=new Float32Array(N*N*3),n=Buffer.alloc(N*N*3);
+// hd: twice as sharp, for the Ultra quality, saved as 'brick2.webp' and 'brick2_n.webp'
+async function draw(name,hd=0){const f=T[name],N=(SMALL.has(name)?512:1024)*(hd?2:1),A=MASK.has(name),ch=A?4:3,c=Buffer.alloc(N*N*ch),h=new Float32Array(N*N),col=new Float32Array(N*N*3),n=Buffer.alloc(N*N*3);
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const r=f((x+.5)/N,(y+.5)/N),i=y*N+x;col[i*3]=r[0];col[i*3+1]=r[1];col[i*3+2]=r[2];h[i]=r[3];if(A)c[i*4+3]=cl(r[4]??1)*254+1}
  const cv=CAV[name],b=cv&&blur(blur(h,N,Math.max(1,cv[0]*N/1024|0)),N,Math.max(1,cv[0]*N/1024|0));for(let i=0;i<N*N;i++){const k=b?1+cl((h[i]-b[i])*cv[1],-.4,.16):1;for(let q=0;q<3;q++)c[i*ch+q]=cl(col[i*3+q]*k)*255}
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const g=(a,b)=>h[mod(b,N)*N+mod(a,N)],s=STR[name]*1.6*N/512,dx=(g(x-1,y)-g(x+1,y))*s,dy=(g(x,y+1)-g(x,y-1))*s,l=Math.hypot(dx,dy,1),i=(y*N+x)*3;n[i]=(dx/l*.5+.5)*255;n[i+1]=(dy/l*.5+.5)*255;n[i+2]=(1/l*.5+.5)*255}
- await sharp(c,{raw:{width:N,height:N,channels:ch}}).webp({quality:82,alphaQuality:70,exact:true}).toFile(`${OUT}/${name}.webp`);await sharp(n,{raw:{width:N,height:N,channels:3}}).resize(512,512,{kernel:'mitchell'}).webp({quality:80}).toFile(`${OUT}/${name}_n.webp`)}
+ await sharp(c,{raw:{width:N,height:N,channels:ch}}).webp({quality:hd?68:82,alphaQuality:hd?55:70,exact:true}).toFile(`${OUT}/${name}${hd?2:''}.webp`);const M=hd?1024:512;await sharp(n,{raw:{width:N,height:N,channels:3}}).resize(M,M,{kernel:'mitchell'}).webp({quality:hd?60:80}).toFile(`${OUT}/${name}${hd?2:''}_n.webp`)}
 // fine grain laid over every surface close to the eye: red = lighter or darker, green and blue = its slope
 async function detail(){const N=512,h=new Float32Array(N*N),c=Buffer.alloc(N*N*3);let av=0;for(let y=0;y<N;y++)for(let x=0;x<N;x++){const u=(x+.5)/N,v=(y+.5)/N,q=cell(u,v,42,301),pit=q[2]>.72?ss(.3,.06,q[0]):0,t=.36*vn(u,v,256,302)+.3*vn(u,v,120,303)+.34*fbm(u,v,22,304,3)-pit*.2;h[y*N+x]=t;av+=t}av/=N*N;
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const g=(a,b)=>h[mod(b,N)*N+mod(a,N)],i=(y*N+x)*3,dx=(g(x-1,y)-g(x+1,y))*3.2,dy=(g(x,y+1)-g(x,y-1))*3.2,l=Math.hypot(dx,dy,1);c[i]=cl(.5+(h[y*N+x]-av)*1.15)*255;c[i+1]=(dx/l*.5+.5)*255;c[i+2]=(dy/l*.5+.5)*255}
@@ -73,7 +75,7 @@ async function detail(){const N=512,h=new Float32Array(N*N),c=Buffer.alloc(N*N*3
 // big slow changes laid over whole houses and streets, so no tile is seen to repeat. red: broad light and dark, green: patches with an edge, blue: how ragged the dirt is
 async function macro(){const N=256,c=Buffer.alloc(N*N*3);for(let y=0;y<N;y++)for(let x=0;x<N;x++){const u=(x+.5)/N,v=(y+.5)/N,[a,b]=warp(u,v,4,401,.12),i=(y*N+x)*3;c[i]=cl(.5+(pf(u,v,3,402,5)-.5)*1.5)*255;c[i+1]=ss(.44,.62,pf(a,b,5,403,5))*255;c[i+2]=cl(.5+(pf(a,b,12,404,4,.62)-.5)*1.7)*255}
  await sharp(c,{raw:{width:N,height:N,channels:3}}).webp({quality:88}).toFile(`${OUT}/macro.webp`)}
-const JOB={...Object.fromEntries(Object.keys(T).map(k=>[k,()=>draw(k)])),detail,macro};
+const HD=+process.env.HD||0,JOB={...Object.fromEntries(Object.keys(T).map(k=>[k,()=>draw(k,HD)])),...(HD?{}:{detail,macro})};
 if(!isMainThread){for(const n of workerData)await JOB[n]()}
 else{fs.mkdirSync(OUT,{recursive:true});const todo=Object.keys(JOB).filter(n=>!ONLY||ONLY.includes(n)),t0=Date.now();
  // the slow ones first, one thread each, no more than five at a time

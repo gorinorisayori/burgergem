@@ -1,6 +1,6 @@
 // What a bullet really hits: the triangles you see, not the plain boxes people bump into. All triangles of the map, sorted into squares of ground.
 import {MEAN} from'./looks.js';
-const KIND={metal:'metal',steel:'metal',shutter:'metal',wood:'wood',wood2:'wood',sand:'sand',gravel:'sand',leaf:'leaf',carpet:'cloth',glass:'glass',ftile:'tile',tiles:'tile',plaster:'plaster',stucco:'plaster',ceil:'plaster'};
+const KIND={metal:'metal',steel:'metal',shutter:'metal',wood:'wood',wood2:'wood',sand:'sand',gravel:'sand',leaf:'leaf',carpet:'cloth',glass:'glass',ftile:'tile',tiles:'tile',plaster:'plaster',stucco:'plaster',ceil:'plaster',adobe:'plaster',tadelakt:'plaster',panel:'metal',tread:'metal',loop:'cloth',cemtile:'tile',mosaic:'tile',zellige:'tile'};
 export class Surf{
  constructor(geo,half){this.G=[];let n=0;for(const M in geo){const m=M.replace('~','');if(/^(glow|decal|water|art.*)$/.test(m))continue;const g=geo[M],A=g.attributes;this.G.push({m,P:A.position.array,C:A.color.array,B:A.bake.array,I:g.index.array,s:n});n+=g.index.count/3}
   const O=this.O=half+16,S=this.S=Math.max(1.5,O*2/320),N=this.N=Math.ceil(O*2/S),cnt=this.at=new Uint32Array(N*N+1),ci=v=>Math.max(0,Math.min(N-1,Math.floor((v+O)/S))),each=f=>{for(const g of this.G){const{P,I}=g;for(let t=0,i=0;i<I.length;t++,i+=3){const a=I[i]*3,b=I[i+1]*3,c=I[i+2]*3,x0=ci(Math.min(P[a],P[b],P[c])),x1=ci(Math.max(P[a],P[b],P[c])),z0=ci(Math.min(P[a+2],P[b+2],P[c+2])),z1=ci(Math.max(P[a+2],P[b+2],P[c+2]));for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++)f(z*N+x,g.s+t)}}};
