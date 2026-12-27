@@ -12,8 +12,8 @@ const PLACES={
  5:'T Start|T Street*2|Ruins|T Alley*2|A Main|Bombsite B|Bombsite A|Middle|Top of Mid|Canal|Bridge|Canal*2|B Connector|A Connector|CT Start|Temple|A Street*2|B Street*2|A Walkway|B Walkway',
  6:'T Start|Alley*2|Ivy|T Main|Brown Halls*3|Bombsite A|Pop Dog|Connector|Z Connector|Bombsite B|B Alley|Lower B Ramp|Upper B Ramp*2|CT Start|CT Ramp|CT Hall|Hell|Heaven*2|Showers*2|B Halls*2',
  7:'T Start|T Mid|Top of Mid|Middle*2|A Alley*2|A Main*2|Bombsite A|Donut*3|Red Room|B Alley*2|B Main*2|Bombsite B|Cave|Elbow*2|Ruins*3|House|CT Start|A Long*2|B Long*2',
- 8:'T Start|Tannery Street*3|Riad Alley|Bombsite A|Balcony|Riad Stairs|Riad|Town Gate*2|Sunken Court|Tea Room*2|Spice Arcade|Covered Passage|CT Stairs*3|CT Start|Upper Town|A Street*2|B Street*2|Kitchens|Bombsite B|Palm Lane*2|Weavers\' House*4'};
-const DECKN={0:'Catwalk',1:'Extended A',5:'Bridge',8:'Balcony'};
+ 8:'T Start|Town Gate|Top of Mid*2|Fountain Court|Middle|Tea Room*2|Long Lane*2|Long A*2|Workshop|Short A*3|Arcade*2|Junction*2|CT Ramp|Bombsite A|A Street|CT Start*2|Upper Town*2|B Street*3|Kitchens*3|Covered Passage*2|Bombsite B|Weavers\' Alley|Weavers\' House*2|Side Stairs|Weavers\' House*3|Loggia'};
+const DECKN={0:'Catwalk',1:'Extended A',5:'Bridge'};
 const roomNames=n=>(PLACES[n]||'').split('|').flatMap(s=>{const[m,k]=s.split('*');return Array(+k||1).fill(m)});
 // where somebody is. a wall you lean on belongs to the room next to it
 function placeOf(x,z,y=0){const F=FL;if(!F||!radarNames)return'';const N=radarNames;for(const d of F.decks)if(y>d[4]-.5&&x>d[0]-.3&&x<d[2]+.3&&z>d[1]-.3&&z<d[3]+.3)return DECKN[mapNo]||'';

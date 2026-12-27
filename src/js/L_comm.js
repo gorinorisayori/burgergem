@@ -58,12 +58,12 @@ window.hsRadNet=m=>{const e=others[m.id],r=RAD[m.k|0];if(!e||!r||!started||e.tea
 
 // ---------- the wheel ----------
 const whl=document.createElement('div');whl.id='whl';whl.innerHTML='<u></u><b>RADIO</b>'+RAD.map((r,i)=>{const a=i*Math.PI/4;return`<span style="left:${50+37*Math.sin(a)}%;top:${50-37*Math.cos(a)}%"><em>${i+1}</em>${r[0]}</span>`}).join('');document.body.insertBefore(whl,$('menu'));
-let zAt=0,wOn=false,wx_=0,wy_=0,wSel=-1;
+let zAt=0,wOn=false,wAt=0,wx_=0,wy_=0,wSel=-1;
 const wMark=()=>{const l=Math.hypot(wx_,wy_);wSel=l<26?-1:Math.round(Math.atan2(wx_,-wy_)/(Math.PI/4)+8)%8;whl.style.setProperty('--a',wSel*45-22.5+'deg');whl.classList.toggle('sel',wSel>=0);[...whl.querySelectorAll('span')].forEach((e,i)=>e.classList.toggle('on',i==wSel))};
-const wOpen=v=>{wOn=v;whl.classList.toggle('on',v);if(v){wx_=wy_=0;mouse=false;wMark()}};
+const wOpen=v=>{wOn=v;whl.classList.toggle('on',v);if(v){wAt=performance.now();wx_=wy_=0;mouse=false;wMark()}};
 window.hsWheel=(dx,dy)=>{if(!wOn)return false;wx_+=dx;wy_+=dy;const l=Math.hypot(wx_,wy_);if(l>110){wx_*=110/l;wy_*=110/l}wMark();return true};
 addEventListener('keydown',e=>{if(typing(e))return;if(wOn&&/^Digit[1-8]$/.test(e.code)){e.stopImmediatePropagation();const i=+e.code[5]-1;wOpen(false);zAt=0;radio(i);return}if(e.code!='KeyZ'||e.repeat||!started||!match||dm||buying||!active())return;zAt=performance.now()},true);
-addEventListener('keyup',e=>{if(e.code!='KeyZ'||!zAt)return;zAt=0;if(wOn){const i=wSel;wOpen(false);if(i>=0)radio(i)}else ping()},true);
+addEventListener('keyup',e=>{if(e.code!='KeyZ'||!zAt)return;zAt=0;if(wOn){const i=wSel;wOpen(false);if(i>=0)radio(i);/* one slow picture can make a quick tap look like a hold */else if(performance.now()-wAt<160)ping()}else ping()},true);
 addEventListener('mousemove',e=>{if(wOn&&active()){hsWheel(e.movementX,e.movementY);e.stopImmediatePropagation()}},true);
 addEventListener('mousedown',e=>{if(wOn){e.stopImmediatePropagation();const i=wSel;wOpen(false);zAt=0;if(e.button==0&&i>=0)radio(i);return}if(e.button!=1||!active()||!started||!match||dm)return;e.preventDefault();ping()},true);
 frame=(f=>now=>{if(zAt&&!wOn&&now-zAt>190&&started&&!hsPaused())wOpen(true);if(wOn&&(!started||!active()||hsPaused())){wOpen(false);zAt=0}f(now)})(frame);

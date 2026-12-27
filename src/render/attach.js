@@ -3,7 +3,7 @@ import * as T from 'three';import {Part,rect,round,label,inkMat,tagMat,grain} fr
 export const HOLO=1,SIL=2,GRIP=4;
 // h: sight [z of its middle, the mount that holds it], always as low as it goes; s: silencer [style, how far it slides back over the barrel]; g: grip [z, style]
 export const FIT={
- 'AK-47':{h:[-.09,'side'],s:['fat',.02],g:[-.41,'stop']},M4:{h:[-.085,'own'],g:[-.3,'stop']},'SG 556':{s:['slim',.02],g:[-.405,'angled']},G3A3:{h:[-.1,'claw'],s:['fat',.02],g:[-.4,'stop']},Galil:{h:[-.09,'cover'],s:['ribbed',.02],g:[-.24,'stop']},
+ 'AK-47':{h:[-.09,'side'],s:['fat',.02],g:[-.41,'stop']},M4:{h:[-.085,'cover'],g:[-.3,'stop']},'SG 556':{s:['slim',.02],g:[-.405,'angled']},G3A3:{h:[-.1,'claw'],s:['fat',.02],g:[-.4,'stop']},Galil:{h:[-.09,'cover'],s:['ribbed',.02],g:[-.24,'stop']},
  MP5:{h:[-.21,'claw'],s:['short',.02],g:[-.352,'stop']},P90:{s:['short',.015]},'MAC-10':{s:['ribbed',.01]},Shotgun:{h:[-.16,'saddle']},
  Glock:{s:['pistol',.004]},USP:{s:['usp',.004]},Deagle:{s:['pistol',.004]},'Tec-9':{s:['ribbed',.01]},Scout:{s:['long',.02]},AWP:{s:['long',.03]},'Auto Sniper':{s:['long',.03]}};
 // always on, not for sale: the USP comes with its silencer
@@ -62,8 +62,8 @@ const MOUNT={
  saddle(b,s,y,G,E){rail(b,y,-.038,.032,y-G+.0006);const ds=[.0008,.003,.006,.009,.0125,.0165,.0205,.0245,.0275],H=grown(E,G,ds,-.034,.03),f=d=>-.0365+Math.max(0,d-.015)**2*75,k=d=>.0305-Math.max(0,d-.015)**2*75;drape(b,G,H,.0025,f,k);for(const z of[-.0195,.0135])for(const e of[-1,1]){const x=H[6][e<0?1:2]+.0029;s.at(e*x,G-.0200,z,0,e*90,0).pull(round(.0047,28),-.0006,.0009,{ch:.0004});s.screw(.0036,.0020)}s.at();return[[5,.0036,mx(-H[5][1]-.0032,G-.0130,-.003,0,LF,0)]]}};
 // how much room each needs between the sight's body and the gun
 const ROOM={own:.0033,side:.0106,claw:.0106,cover:.0102,saddle:.0104};
-// flip-up sights lie down to make room: the M4's front tower gets low, the rear leaf folds onto the rail
-const FOLD={M4:(n,b)=>b[1]>.1&&b[2]<-.34?null:b[2]<-.34&&b[5]<-.33&&b[4]>.1&&b[4]<.11?v=>{if(v[1]>.08)v[1]=.08+(v[1]-.08)*.2}:b[2]>.0195&&b[5]<.046&&b[1]>.0935?b[3]<.0075&&b[5]<.036?v=>{const u=v[1]-.0955;v[1]=.0962+(v[2]-.0315)*.8;v[2]=.0315-u}:v=>{v[1]=.094+(v[1]-.094)*.36}:0};
+// the M4's carry handle comes off to make room, with the rear sight in it, and its front tower gets low
+const FOLD={M4:(n,b)=>b[1]>.1&&b[2]<-.34||b[1]>.077&&b[2]>-.128&&b[5]<.0545?null:b[2]<-.34&&b[5]<-.33&&b[4]>.1&&b[4]<.11?v=>{if(v[1]>.08)v[1]=.08+(v[1]-.08)*.2}:0};
 export function folded(name,g,at){const F=at&HOLO&&FOLD[name];if(!F)return g;if(g.userData.fold)return g.userData.fold;const A=g.attributes.position,I=g.index.array,id=new Map(),up=[],root=i=>{while(up[i]!=i)i=up[i]=up[up[i]];return i},own=new Int32Array(A.count).fill(-1);
  const key=i=>{if(own[i]>=0)return own[i];const k=[A.getX(i),A.getY(i),A.getZ(i)].map(v=>Math.round(v*1e5)).join();let j=id.get(k);if(j===undefined){j=up.length;up.push(j);id.set(k,j)}return own[i]=j};for(let i=0;i<I.length;i+=3){const a=root(key(I[i]));up[root(key(I[i+1]))]=a;up[root(key(I[i+2]))]=a}
  const box=new Map();for(let i=0;i<A.count;i++){if(own[i]<0)continue;const r=root(own[i]);let b=box.get(r);if(!b)box.set(r,b=[9,9,9,-9,-9,-9]);[A.getX(i),A.getY(i),A.getZ(i)].forEach((v,k)=>{b[k]=Math.min(b[k],v);b[k+3]=Math.max(b[k+3],v)})}
@@ -96,7 +96,7 @@ const cache={};
 // what to add to a gun: meshes, where the eye goes with the sight on, and the new muzzle
 export function parts(name,def,m,mask){const F=FIT[name];mask=mask&canHave(name)|builtIn(name);if(!F||!mask)return null;const key=def.f+'|'+mask;if(cache[key])return cache[key];const s=def.s||1,o={list:[],mz:def.mz};
  const add=(L,x,y,z)=>{for(const[k,g]of L){g.scale(1/s,1/s,1/s);g.translate(x,y,z);o.list.push([g,mat(k),k])}};
- if(mask&HOLO){const[z,kind]=F.h,top=reach(m,1,z-.036/s,z+.028/s)??def.sy-.02,y=top+(.0225+ROOM[kind])/s,x=def.rear?def.rear[0]/s:0;add(holo(.0225),x,y,z);
+ if(mask&HOLO){if(FOLD[name])m=Object.fromEntries(Object.entries(m).map(([k,L])=>[k,L.map(e=>[folded(name,e[0],mask),e[1]])]));const[z,kind]=F.h,top=reach(m,1,z-.036/s,z+.028/s)??def.sy-.02,y=top+(.0225+ROOM[kind])/s,x=def.rear?def.rear[0]/s:0;add(holo(.0225),x,y,z);
   const b=new Part('dark',11),t=new Part('steel',12),h=new Part('hole'),k=MOUNT[kind](b,t,-.0258,-.0225-ROOM[kind],sides(m,s,x,y,z),h);add(out(Object.fromEntries([['dark',b],['steel',t],['hole',h]].filter(q=>q[1].P.length)),(k||[]).map(l=>label(...l))),x,y,z);o.eye=[x*s,y*s,z*s]}
  if(mask&SIL){const[st,b]=F.s,[r,y]=clearOf(def,st);add(silencer(st,r),def.front?def.front[0]/s:0,y/s,def.mz[0]+b);o.mz=[def.mz[0]+b-SILS[st][1]/s,def.mz[1]]}
  if(mask&GRIP){const[z,st]=F.g,hl=.04/s,y=reach(m,-1,z-hl,z+hl,.004)??def.l[1];add(grip(st),0,y+.001,z)}

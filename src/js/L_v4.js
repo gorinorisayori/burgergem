@@ -95,18 +95,46 @@ const aimSpread=()=>{const x=wx(me.w),sc=SCOPED(me.w),a=window.hsAtt?hsAtt(me.w)
 const restSpread=()=>csMove()?wx(me.w)[11]+wx(me.w)[12]:.0012;
 // the cone every bullet has even when nothing moves. pellets spread the same aimed or not
 const coneOf=w=>wx(w)[11]*.75*(scope&&!SCOPED(w)&&W[w][7]<2?.45:1);
-// the same climb-then-sway pattern every time, so it can be learned
-const KICK=1.35,HOLD=1.2; // how hard guns kick, in both physics modes; how fast the kick fades while you keep shooting (per second)
-// sideways push of every bullet (right is plus), in the manner of the real sprays: the AK climbs, swings left, then far right, then back
-const SPR={'AK-47':[0,.05,.1,.2,.15,-.1,-.3,-.7,-1.2,-1.3,-.9,-.3,.6,1.2,1.4,1.2,1,.8,.3,-.4,-1,-1.2,-.8,-.3,.4,.8,.7,.3,-.2,-.4],M4:[0,.05,-.05,-.15,-.3,-.5,-.8,-1,-.7,-.2,.4,.9,1.2,1.1,.8,.4,0,-.4,-.9,-1.1,-.8,-.3,.2,.6,.9,.7,.4,.1,-.3,-.5],'SG 556':[0,.1,.2,.35,.5,.7,.9,.8,.4,-.2,-.8,-1.2,-1.3,-.9,-.4,.2,.8,1.1,1,.6,0,-.5,-1,-1.1,-.6,0,.5,.9,.6,.2],Galil:[0,-.05,-.1,-.2,-.35,-.5,-.5,-.2,.3,.8,1,.9,.5,0,-.5,-.9,-1.1,-.9,-.4,.2,.7,1,.9,.5,0,-.5,-.8,-.7,-.3,.2,.6,.7,.4,0,-.3],G3A3:[0,-.1,-.2,-.4,-.6,-.4,.2,.8,1.1,1,.5,-.2,-.8,-1.2,-1,-.4,.3,.9,.8,.3],MP5:[0,.1,.05,-.2,-.5,-.8,-.7,-.2,.4,.9,1.1,.8,.3,-.3,-.9,-1.1,-.8,-.2,.4,.8,1,.7,.2,-.3,-.7,-.9,-.5,0,.4,.6],'MAC-10':[0,-.2,-.4,-.7,-.9,-.6,0,.6,1.1,1.3,1,.4,-.3,-.9,-1.3,-1.2,-.6,.1,.7,1.2,1.1,.6,0,-.6,-1,-.9,-.4,.2,.6,.5],P90:[0,.1,.2,.4,.6,.5,.1,-.4,-.8,-1,-.8,-.4,.1,.6,.9,1,.7,.3,-.2,-.6,-.9,-.9,-.5,0,.5,.8,.9,.6,.2,-.3],LMG:[0,.1,.3,.5,.4,0,-.5,-.9,-1.2,-1,-.4,.3,.9,1.3,1.2,.7,.1,-.5,-1,-1.2,-.9,-.3,.3,.8,1.1,.9,.4,-.2,-.7,-1]};
+const KICK=1.35,HOLD=1.2; // how hard the few guns without a path of their own kick; how fast the kick fades while you keep shooting (per second)
+// Where every bullet of a spray goes, in degrees from where you aim: bullet, left (minus) or right, up. The points in between are filled in softly.
+// It is the same every time, so it can be learned: pull the mouse the other way. After the last point a gun goes back and forth over its last bullets.
+const SPR={
+ // pistols
+ Glock:[0,0,0, 3,.25,2, 6,-.35,3.1, 10,.55,4, 14,-.6,4.4, 19,.5,4.7],
+ USP:[0,0,0, 2,-.2,1.9, 4,-.5,3, 7,.35,4, 11,.7,4.6],
+ 'Tec-9':[0,0,0, 2,.4,2.2, 5,1.5,4.2, 9,.2,5.9, 13,-1.6,6.6, 17,-.4,7],
+ Deagle:[0,0,0, 1,.5,3.7, 2,-.7,6.6, 3,.9,8.8, 4,-1.2,10.4, 6,1,12],
+ // small and quick
+ MP5:[0,0,0, 4,.3,1.9, 8,-.9,3.6, 13,1,4.5, 18,-1,4.7, 24,.8,4.8, 29,-.2,4.7],
+ P90:[0,0,0, 5,.7,2, 11,1.2,3.6, 18,-.6,4.2, 25,-1.3,4.4, 33,.5,4.3, 41,1.3,4.4, 49,-.2,4.3],
+ 'MAC-10':[0,0,0, 4,-.8,2.2, 8,-1.8,4.1, 13,.6,5.6, 17,2.1,5, 22,.2,5.8, 26,-1.9,5.2, 29,-.9,5.6],
+ // rifles. M4: straight up, a lean to the left, then over to the right
+ M4:[0,0,0, 4,.15,3, 7,-.5,5.2, 10,-1.7,6.6, 13,-.4,7, 16,1.6,7.1, 19,1.2,7],
+ Galil:[0,0,0, 4,-.6,3.5, 8,-1.9,6.2, 11,.4,7.2, 15,2.6,6.9, 20,.2,7.9, 25,-2.5,7.2, 30,-.4,8.3, 34,1.8,7.9],
+ 'AK-47':[0,0,0, 2,.15,2.1, 5,.5,6, 8,-1.6,9.2, 10,-2.8,10.3, 13,.9,10.7, 16,4.2,9.9, 19,3.6,10.8, 22,-1.4,11.1, 25,-3.7,9.9, 29,1.2,10.3],
+ 'SG 556':[0,0,0, 3,.8,2.9, 7,2.8,6.8, 10,3.7,8.5, 13,1.1,9.9, 16,-2.7,10.1, 19,-4,8.8, 23,-.6,9.2, 26,2.6,10.2, 29,3.5,9.1],
+ G3A3:[0,0,0, 2,-.7,4.1, 4,-2,7.8, 6,.4,10.4, 8,2.7,11.7, 11,.8,13, 14,-3,12.1, 17,-.6,12.9, 19,2.3,12.2],
+ 'Auto Sniper':[0,0,0, 2,-.6,3.6, 5,.9,6, 9,-1.1,6.8, 14,1.2,7.1, 19,-.6,7.2],
+ // heavy
+ LMG:[0,0,0, 4,.6,2.9, 9,2.5,5.9, 13,0,7.2, 19,-3.1,6.8, 26,.8,8, 33,3.4,7.1, 41,-1,8.3, 49,-3.2,7.2, 58,.4,8.1],
+ Minigun:[0,0,0, 8,-.5,2.2, 18,.9,3.4, 30,-1.1,3.8, 44,1,3.8, 60,-.8,3.8],'Plasma Rifle':[0,0,0, 4,-.4,2, 10,1,3.6, 20,-1.2,4, 30,1.1,4, 39,-.5,4]};
+// slow guns settle between two shots: how far each one throws the gun, [right, up] in degrees, one after the other
+const THROW={Revolver:[[-.8,4.4],[1.1,4.7],[-1.3,4.5],[.6,4.9]],Shotgun:[[.6,3.3],[-.9,3.5],[.3,3.7]],'Double Barrel':[[-1.1,5.2],[1.3,5.6]],Scout:[[-.5,3],[.4,3.2]],AWP:[[1,4.3],[-.8,4.6]]};
+// one point for every bullet, in radians: [to the left, up]. m: arcade mode kicks a bit softer
+const SPRP={},sprayAt=(n,k)=>{const L=SPRP[n]||(SPRP[n]=(Q=>{const o=[],m=Q.length/3-1;for(let q=0;q<m;q++){const g=(i,c)=>Q[Math.max(0,Math.min(m,i))*3+c],a=g(q,0),b=g(q+1,0);
+   // a curve through the points that never swings out past them
+   for(let i=a;i<b;i++){const t=(i-a)/(b-a),h=c=>{const y0=g(q,c),y1=g(q+1,c),d=y1-y0,sl=e=>{const l=e>0?(g(e,c)-g(e-1,c))/(g(e,0)-g(e-1,0)):null,r=e<m?(g(e+1,c)-g(e,c))/(g(e+1,0)-g(e,0)):null;return l==null?r:r==null?0:l*r<=0?0:2*l*r/(l+r)},w=b-a,t2=t*t,t3=t2*t;return y0*(2*t3-3*t2+1)+y1*(3*t2-2*t3)+sl(q)*w*(t3-2*t2+t)+sl(q+1)*w*(t3-t2)};o.push([-h(1)/57.2958,h(2)/57.2958])}}
+  o.push([-Q[m*3+1]/57.2958,Q[m*3+2]/57.2958]);return o})(SPR[n]));if(k<L.length)return L[k];const z=Math.min(14,L.length-1),r=(k-L.length+1)%(2*z);return L[L.length-1-(r<=z?r:2*z-r)]};
 // every shot also knocks the view up for a moment (degrees), and it drops back before the next one. it shows how hard a gun kicks, the bullets do not care. down a sight it has settled when the next bullet leaves
 const JOLT={'AK-47':1.65,M4:1.4,'SG 556':1.5,G3A3:1.75,Galil:1.35,MP5:.95,'MAC-10':1.05,P90:.9,LMG:1.45,Minigun:.7,Glock:1,USP:1.3,'Tec-9':1.55,Deagle:2.65,Revolver:3,AWP:4.2,Scout:1.9,'Auto Sniper':1.75,Shotgun:4.4,'Double Barrel':5.2};
 let jolt={x:0,y:0,t:9,c:.1};const joltBy=(w,side,next)=>{const J=(JOLT[W[w][0]]||1.2)*Math.PI/180,q=Math.max(-.6,Math.min(.6,side*.5));jolt.x+=J*Math.sqrt(1-q*q);jolt.y+=J*q;jolt.t=0;jolt.c=Math.max(.05,next)},
  /* also when this is the last picture before it, on a slow computer */joltK=(a,dt)=>{const q=1-a*(jolt.t+dt*1.5>=jolt.c?1:Math.min(1,jolt.t/(jolt.c*.6)));return q*(1-a*.45)};
-const pattern=(w,i)=>{i=Math.max(0,Math.round(i)||0);const x=wx(w),a=W[w][6]?Math.min(1,.45+i*.14):1,up=i<10?1:i<16?.28:.06,Q=SPR[W[w][0]],sd=Q?Q[i<Q.length?i:Q.length-1-(i-Q.length)%12]*.95:i<3?.1:Math.sin((i-3)*(.36+w%5*.035)+(w%2?0:3.14))*(i<9?.8:1.35);
- if(!csMove())return[x[16]*a*up*KICK,x[17]*sd*KICK];if(!W[w][6])return[x[16]*KICK,x[17]*sd*KICK];
- // CS2 physics, full auto: hold the trigger and the spray climbs to its top in about ten bullets, stays up there and only swings left and right. each kick is what it takes to get from one bullet's height to the next one's
- const n=5*Math.sqrt(.1/W[w][2]),hi=k=>x[16]*9.7*(1-Math.exp(-Math.pow(k/n,1.6)))*(1+.035*Math.sin(k*.9+w));return[hi(i+1)*Math.exp(HOLD*W[w][2])-hi(i),x[17]*sd*KICK*1.6]};
+const pattern=(w,i)=>{i=Math.max(0,Math.round(i)||0);const x=wx(w),n=W[w][0],cy=W[w][2];const f=THROW[n];if(f){const[a,b]=f[i%f.length];return[b/57.2958,-a/57.2958]}if(!SPR[n])return[x[16]*KICK,x[17]*(i<3?.1:Math.sin((i-3)*(.36+w%5*.035)+(w%2?0:3.14))*(i<9?.8:1.35))*KICK];
+ // each kick is what it takes to get from this bullet's place to the next one's, with what fades until then on top
+ const a=sprayAt(n,i),b=sprayAt(n,i+1),e=Math.exp(HOLD*Math.min(cy,.25)),m=csMove()?1:.8;return[(b[1]*e-a[1])*m,(b[0]*e-a[0])*m]};
+// how hard a gun is to master, 1 to 4 stars: the spray, how much a miss costs, and how long you wait for the next shot
+const HARD={Glock:1,USP:1,'Tec-9':2,Deagle:4,Revolver:3,'Zeus x27':2,MP5:1,P90:1,'MAC-10':2,Shotgun:1,M4:2,Galil:3,'AK-47':4,'SG 556':3,G3A3:4,Scout:3,AWP:4,'Auto Sniper':2,LMG:3},
+ HARDT=['','Easy to pick up','Takes some practice','Hard to master','Very hard to master'];
 function hitscan(shooter,eye,d,w,foes,range){const tr=traceShot(eye,d,range||170,PEN[w]||0);let best=tr.stopDist,hit=null;for(const[id,e]of foes){const h=hitBody(eye,d,e);if(h&&h.t<best){const band=tr.bands.find(b=>h.t>=b.t0&&h.t<=b.t1);if(band){best=h.t;hit={id,e,...h,wall:band.mult}}}}return{hit,end:eye.map((v,i)=>v+d[i]*best),bands:tr.bands,dist:best}}
 // fire modes: V goes round them, the choice stays with the gun
 const FM={},AUTOP=/^(USP|Tec-9)$/,MODES=i=>i==1?['semi','burst','auto']:W[i]&&(W[i][6]||AUTOP.test(W[i][0]))?['auto','burst','semi']:['semi'],fireMode=i=>FM[i]||MODES(i)[0];let brst=0,brstW=-1;
