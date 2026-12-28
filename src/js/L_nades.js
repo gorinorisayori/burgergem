@@ -145,7 +145,7 @@ think=(f=>(e,dt)=>{
  if(e.thr){/* eyes on the throw, feet nearly still */const d=Math.atan2(Math.sin(e.thr.yaw-e.yaw),Math.cos(e.thr.yaw-e.yaw));e.yaw+=Math.max(-9*dt,Math.min(9*dt,d));e.old=e.hp;return}
  // standing in fire: get out of it first
  const y=fires.length?bodyY(e):0;if(fires.length&&inFire(e.x,e.z,y)){const F=fires.reduce((a,q)=>!a||Math.hypot(e.x-q.x,e.z-q.z)<Math.hypot(e.x-a.x,e.z-a.z)?q:a,null);if(!e.esc||(e.escT-=dt)<0){e.escT=.5;let b=null,bd=1e9;for(let k=0;k<12;k++){const a=k*.5236,x=e.x+Math.sin(a)*3,z=e.z+Math.cos(a)*3;if(hits(x,y+.05,z)||inFire(x,z,y))continue;const w=wallDist([e.x,y+.9,e.z],[Math.sin(a),0,Math.cos(a)],3);if(w<2.9)continue;const s=-Math.hypot(x-F.x,z-F.z);if(s<bd){bd=s;b=[Math.sin(a),Math.cos(a)]}}e.esc=b||[e.x-F.x,e.z-F.z]}walk(e,e.esc[0],e.esc[1],5.4,dt);if(e.vis&&!e.vis.dead){/* still fights on the way out */const v=e.vis,w=Math.atan2(e.x-v.x,e.z-v.z);e.yaw+=Math.atan2(Math.sin(w-e.yaw),Math.cos(w-e.yaw))*Math.min(1,dt*8)}else e.yaw=Math.atan2(-e.esc[0],-e.esc[1]);return}
- e.esc=null;f(e,dt);
+ e.esc=null;f(e,dt);if(e.blind>0)return;
  if(!match||dm||phase!='live'||!e.util||e.vis)return;
  // the execute: smokes on the way the defenders come from, a flash over the site, and only then in
  if(e.team=='T'&&execT&&!bomb.on&&bomb.carrier!=e&&(e.exT=(e.exT||0)-dt)<0){e.exT=.3;if(exU.r!=round)exU={r:round,sm:0,fl:0};if(e.exR!=round){e.exR=round;e.exN=6}

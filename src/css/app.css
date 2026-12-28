@@ -67,7 +67,7 @@ body[data-lobby="1"] #hud,body[data-lobby="1"] #ammo,body[data-lobby="1"] #money
 #menu input[type=range]{flex:1;max-width:340px;accent-color:#8ec5ff}
 
 
-#flashfx{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:40}
+#flashfx{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:3}#flashimg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);max-width:78vmin;max-height:78vmin;z-index:3;pointer-events:none;opacity:0;border-radius:14px;box-shadow:0 0 40px #0008}#flashfx.top{z-index:40}#flashimg.top{z-index:41}
 #menu .wal{margin-right:18px;padding:7px 16px;border-radius:999px;background:rgba(255,210,122,.18);border:1px solid #ffd27a99;color:#ffd27a;font:800 16px HSSans,system-ui}
 #top{z-index:4}body[data-buying="1"] #top{visibility:hidden}
 #result{margin-bottom:14px;padding:14px 20px;border-radius:14px;background:linear-gradient(135deg,rgba(255,210,122,.3),rgba(255,255,255,.08));border:1px solid #ffd27a88;display:none;text-align:center}

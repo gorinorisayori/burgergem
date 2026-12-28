@@ -8,8 +8,8 @@ let bus=null,rev=null;
 function setupBus(){try{
  // the crack of a shot has to come through whole: this one only leans on things that stay loud, and the very end rounds off what would go over the top
  const comp=ac.createDynamicsCompressor();comp.threshold.value=-6;comp.knee.value=6;comp.ratio.value=4;comp.attack.value=.06;comp.release.value=.25;
- const up=ac.createGain();up.gain.value=.75;const soft=ac.createWaveShaper(),cu=new Float32Array(2049);for(let i=0;i<2049;i++){const v=(i/1024-1)*3,a=Math.abs(v);cu[i]=a<.62?v:Math.sign(v)*(.62+.36*Math.tanh((a-.62)/.36))}soft.curve=cu;comp.connect(up);up.connect(soft);soft.connect(ac.destination);window.hsLast=soft;
- const master=ac.createGain();master.gain.value=.9;master.connect(comp);
+ const up=ac.createGain();up.gain.value=.75;const soft=ac.createWaveShaper(),cu=new Float32Array(2049);for(let i=0;i<2049;i++){const v=(i/1024-1)*3,a=Math.abs(v);cu[i]=a<.62?v:Math.sign(v)*(.62+.36*Math.tanh((a-.62)/.36))}soft.curve=cu;const muf=ac.createBiquadFilter();muf.type='lowpass';muf.frequency.value=ac.sampleRate/2;window.hsMuf=muf;comp.connect(up);up.connect(soft);soft.connect(ac.destination);window.hsLast=soft;
+ const master=ac.createGain();master.gain.value=.9;master.connect(muf);muf.connect(comp);
  const conv=ac.createConvolver(),len=Math.floor(ac.sampleRate*1.7),ir=ac.createBuffer(2,len,ac.sampleRate);
  for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++){const t=i/len;d[i]=(Math.random()*2-1)*Math.pow(1-t,3.4)*(i<ac.sampleRate*.01?.15:1)}}
  conv.buffer=ir;const wet=ac.createGain();wet.gain.value=.6;conv.connect(wet);wet.connect(master);bus=master;rev=conv}catch(e){bus=null}}
@@ -49,16 +49,7 @@ function reloadSnd(dur){if(!ac)return;dur=Number.isFinite(dur)?Math.max(.05,dur)
 
 
 // ---------- grenades: HE, flashbang, molotov ----------
-function flashAt(o,team,by,g){boomSnd(o,1);HS3.effects().pop(o);
- for(let k=0;k<14;k++)puffs.push({p:[...o],v:[Math.random()*8-4,Math.random()*5,Math.random()*8-4],t:.25});
- const hit=(p,isMe)=>{const ex=p.x,ey=(p.y||0)+1.5,ez=p.z,v=[o[0]-ex,o[1]-ey,o[2]-ez],l=Math.hypot(...v)||1;if(l>40)return 0;
-  const d=v.map(a=>a/l);if(wallDist([ex,ey,ez],d)<l-.2)return 0;
-  const fw=isMe?[-Math.sin(me.yaw)*Math.cos(me.pit),Math.sin(me.pit),-Math.cos(me.yaw)*Math.cos(me.pit)]:[-Math.sin(p.yaw||0),0,-Math.cos(p.yaw||0)];
-  const face=(d[0]*fw[0]+d[1]*fw[1]+d[2]*fw[2]+1)/2;return Math.max(0,1-l/40)*(.25+.75*face)};
- let m=me.dead||!started?0:hit(me,true);
- if(m>.02){if(g&&g.by&&g.by!=me&&!dm&&g.tm==me.team)m*=.45;/* your own team's flash: half as bad */me.flBy=g&&g.by||null;flashMax=flashT=.9+m*4.2;window.hsDeaf&&hsDeaf(m);me.flT=performance.now()+flashT*650}
- for(const e of Object.values(others)){if(e.dead||e===by||(team&&e.team==team))continue;const k=hit(e,false);if(k>.02){e.blind=.8+k*3.5;e.flBy=g&&g.by||by||null;e.flT=performance.now()+e.blind*1000;if(e.flBy&&ownStats(e.flBy))stOf(e.flBy).ef++}}}
-{const t0=think;think=(e,dt)=>{if(e.blind>0){e.blind-=dt;if(Math.random()<dt*3)e.yaw+=Math.random()-.5;return}t0(e,dt)}}
+{const t0=think;think=(e,dt)=>{if(e.blind>0){e.blind-=dt;hsBlind(e,dt);return}t0(e,dt)}}
 const grenText=()=>(nades?`<br>G  HE × ${nades}`:'')+(flashes?`<br>V  Flash × ${flashes}`:'')+(molos?`<br>T  Molotov × ${molos}`:'');
 
 // ---------- ragdolls and dropped guns ----------
@@ -363,11 +354,6 @@ renderSkins();
 // ---------- nobody sees anybody at the start of a round / respawn
 {let lastPh='';const ms=matchStep;matchStep=dt=>{ms(dt);if(phase!=lastPh){if(phase=='live')spotGrace=performance.now()+(dm?2500:7000);lastPh=phase}}}
 {const ds=dmSpawn;dmSpawn=p=>{ds(p);if(p==me)spotGrace=performance.now()+2500}}
-// ---------- flash overlay ----------
-{const d=document.createElement('div');d.id='flashfx';document.body.insertBefore(d,$('menu'));
- let lastF=performance.now();const f1=frame;frame=function(now){const dt=Math.min(.05,(now-lastF)/1000);lastF=now;
-  if(flashT>0){if(!hsPaused())flashT-=dt;d.style.opacity=Math.min(1,flashT>flashMax*.55?1:flashT/(flashMax*.55))*.98}else d.style.opacity=0;f1(now)}}
-
 // ---------- weapon slots: 1 primary, 2 secondary, 3 knife ----------
 const SEC=['Glock','USP','Deagle','Revolver','Tec-9'];
 function slotOf(i){return i==0?2:SEC.includes(W[i][0])?1:0}
