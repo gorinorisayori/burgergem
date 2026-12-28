@@ -27,19 +27,20 @@ class Shadow extends SunLightShadow{
   for(let i=0;i<(this.far?2:1);i++){const r=this.r[i],q=2*r/(n*(1-2*inset));this._viewports[i].set(i+inset,inset,1-2*inset,1-2*inset);if(i)c.copy(this.wide);else c.set(this.at.x-Math.sin(this.yaw)*r*.59,this.at.y,this.at.z-Math.cos(this.yaw)*r*.59);
    const a=Math.round(c.dot(rt)/q)*q,b=Math.round(c.dot(up)/q)*q,d=c.dot(D),k=this._cameras[i];k.position.set(0,0,0).addScaledVector(rt,a).addScaledVector(up,b).addScaledVector(D,d+(i?r+36:42));k.quaternion.setFromRotationMatrix(m);k.left=k.bottom=-r;k.right=k.top=r;k.near=1;k.far=i?2*r+80:76;/* how far a point steps aside before it looks: a pixel or so, or walls would shade themselves in stripes */{const px=2*r/n;if(i){this.normalBias=px*1.02;this.radius=px*1.28/(2*r+79)*(this.soft?-1:1)}else this.bias=px*1.3}k.coordinateSystem=this.camera.coordinateSystem;k._reversedDepth=this.camera._reversedDepth;k.updateProjectionMatrix();k.updateMatrixWorld();this._cascadeData[i].set(0,1e9,1e9,0);this._updateMatrix(k,this._matrices[i],this._frustums[i],this._viewports[i])}}}
 export class Sun extends SunLight{constructor(c,i){super(c,i);this.shadow.dispose?.();this.shadow=new Shadow();this.target={position:new T.Vector3()}}}
-// smooth edges without the dotted noise: nine reads that together cover 5x5 pixels (the weights of a small tent, after I. Castano)
+// smooth edges without the dotted noise: nine reads that together cover 5x5 pixels (the weights of a small tent, after I. Castano).
+// textureLod: the shadow has no smaller copies. Said like this, Windows can skip the reads a pixel does not need instead of doing all of them everywhere
 const PCF=`
 float hsPcf(sampler2DShadow s,vec2 sz,vec3 p){vec2 uv=p.xy*sz,b=floor(uv+.5);vec2 f=uv+.5-b;b=(b-.5)/sz;vec2 w0=4.-3.*f,w1=vec2(7.),w2=1.+3.*f,o0=(3.-2.*f)/w0-2.,o1=(3.+f)/w1,o2=f/w2+2.,t=1./sz;
- return(w0.x*w0.y*texture(s,vec3(b+vec2(o0.x,o0.y)*t,p.z))+w1.x*w0.y*texture(s,vec3(b+vec2(o1.x,o0.y)*t,p.z))+w2.x*w0.y*texture(s,vec3(b+vec2(o2.x,o0.y)*t,p.z))
- +w0.x*w1.y*texture(s,vec3(b+vec2(o0.x,o1.y)*t,p.z))+w1.x*w1.y*texture(s,vec3(b+vec2(o1.x,o1.y)*t,p.z))+w2.x*w1.y*texture(s,vec3(b+vec2(o2.x,o1.y)*t,p.z))
- +w0.x*w2.y*texture(s,vec3(b+vec2(o0.x,o2.y)*t,p.z))+w1.x*w2.y*texture(s,vec3(b+vec2(o1.x,o2.y)*t,p.z))+w2.x*w2.y*texture(s,vec3(b+vec2(o2.x,o2.y)*t,p.z)))/144.;}
+ return(w0.x*w0.y*textureLod(s,vec3(b+vec2(o0.x,o0.y)*t,p.z),0.)+w1.x*w0.y*textureLod(s,vec3(b+vec2(o1.x,o0.y)*t,p.z),0.)+w2.x*w0.y*textureLod(s,vec3(b+vec2(o2.x,o0.y)*t,p.z),0.)
+ +w0.x*w1.y*textureLod(s,vec3(b+vec2(o0.x,o1.y)*t,p.z),0.)+w1.x*w1.y*textureLod(s,vec3(b+vec2(o1.x,o1.y)*t,p.z),0.)+w2.x*w1.y*textureLod(s,vec3(b+vec2(o2.x,o1.y)*t,p.z),0.)
+ +w0.x*w2.y*textureLod(s,vec3(b+vec2(o0.x,o2.y)*t,p.z),0.)+w1.x*w2.y*textureLod(s,vec3(b+vec2(o1.x,o2.y)*t,p.z),0.)+w2.x*w2.y*textureLod(s,vec3(b+vec2(o2.x,o2.y)*t,p.z),0.))/144.;}
 // the same with four reads over 3x3 pixels, for everything further out
 float hsPcf4(sampler2DShadow s,vec2 sz,vec3 p){vec2 uv=p.xy*sz,b=floor(uv+.5);vec2 f=uv+.5-b;b=(b-.5)/sz;vec2 w0=3.-2.*f,w1=1.+2.*f,o0=(2.-f)/w0-1.,o1=f/w1+1.,t=1./sz;
- return(w0.x*w0.y*texture(s,vec3(b+vec2(o0.x,o0.y)*t,p.z))+w1.x*w0.y*texture(s,vec3(b+vec2(o1.x,o0.y)*t,p.z))+w0.x*w1.y*texture(s,vec3(b+vec2(o0.x,o1.y)*t,p.z))+w1.x*w1.y*texture(s,vec3(b+vec2(o1.x,o1.y)*t,p.z)))/16.;}
+ return(w0.x*w0.y*textureLod(s,vec3(b+vec2(o0.x,o0.y)*t,p.z),0.)+w1.x*w0.y*textureLod(s,vec3(b+vec2(o1.x,o0.y)*t,p.z),0.)+w0.x*w1.y*textureLod(s,vec3(b+vec2(o0.x,o1.y)*t,p.z),0.)+w1.x*w1.y*textureLod(s,vec3(b+vec2(o1.x,o1.y)*t,p.z),0.))/16.;}
 // High and Ultra: a shadow gets softer the further away the thing is that throws it. m: metres per pixel of the map. How far that thing is, is guessed from looks at a few depths (the map covers 75 m)
-float hsSoft(sampler2DShadow s,vec2 sz,vec3 p,float m){vec2 t=1./sz;float R=.14/m,o=0.;for(int i=0;i<9;i++){float a=float(i)*2.2,q=i==0?0.:i<5?.5:1.;o+=texture(s,vec3(p.xy+vec2(cos(a),sin(a))*q*R*t,p.z));}
- if(o>8.99||o<.01)return step(4.,o);o=9.-o;vec3 b=vec3(0.);for(int i=0;i<4;i++){float a=float(i)*1.571+.4;vec2 u=p.xy+vec2(cos(a),sin(a))*(i%2==0?.45:.95)*R*t;b+=1.-vec3(texture(s,vec3(u,p.z-.9/75.)),texture(s,vec3(u,p.z-2.6/75.)),texture(s,vec3(u,p.z-7./75.)));}
- b*=.25*9./o;float d=.35+b.x*1.2+b.y*3.+b.z*7.,r=clamp(d*.0095/m,1.6,R),c=0.;for(int i=0;i<24;i++){float a=float(i)*2.39996;c+=texture(s,vec3(p.xy+vec2(cos(a),sin(a))*sqrt((float(i)+.5)/24.)*r*t,p.z));}return c/24.;}
+float hsSoft(sampler2DShadow s,vec2 sz,vec3 p,float m){vec2 t=1./sz;float R=.14/m,o=0.;for(int i=0;i<9;i++){float a=float(i)*2.2,q=i==0?0.:i<5?.5:1.;o+=textureLod(s,vec3(p.xy+vec2(cos(a),sin(a))*q*R*t,p.z),0.);}
+ if(o>8.99||o<.01)return step(4.,o);o=9.-o;vec3 b=vec3(0.);for(int i=0;i<4;i++){float a=float(i)*1.571+.4;vec2 u=p.xy+vec2(cos(a),sin(a))*(i%2==0?.45:.95)*R*t;b+=1.-vec3(textureLod(s,vec3(u,p.z-.9/75.),0.),textureLod(s,vec3(u,p.z-2.6/75.),0.),textureLod(s,vec3(u,p.z-7./75.),0.));}
+ b*=.25*9./o;float d=.35+b.x*1.2+b.y*3.+b.z*7.,r=clamp(d*.0095/m,1.6,R),c=0.;for(int i=0;i<24;i++){float a=float(i)*2.39996;c+=textureLod(s,vec3(p.xy+vec2(cos(a),sin(a))*sqrt((float(i)+.5)/24.)*r*t,p.z),0.);}return c/24.;}
 float getSunShadow(sampler2DShadow shadowMap,SunLightShadow s,int k){vec3 w=vSunShadowWorldPosition.xyz,n=vSunShadowWorldNormal;
 #ifndef DOUBLE_SIDED
  if(dot(n,vec3(sunShadowMatrix[0][0][2],sunShadowMatrix[0][1][2],sunShadowMatrix[0][2][2]))>0.)return 1.-s.shadowIntensity;// turned away from the sun: no need to look

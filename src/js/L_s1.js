@@ -420,7 +420,7 @@ document.addEventListener('pointerlockchange',()=>{const on=document.pointerLock
 
 let last=performance.now(),net=0;
 // a solo match stands still while the menu is open; an online one has to go on for the others
-const hsPaused=()=>started&&!(onlinePlay&&hsRoomJoined)&&$('menu').style.display!='none';
+const hsPaused=()=>started&&!(onlinePlay&&hsRoomJoined)&&(!!window.hsPrep||$('menu').style.display!='none');
 function frame(now){if(window.HS_DEV_BUILD){money=Infinity;wallet=Infinity}const el=now-last,paused=hsPaused(),real=Math.min(.03,el/1000),dt=paused?0:real;last=now;
  if(paused){spotGrace+=el;lastShot+=el/1000;window.__bh=(window.__bh||0)+el;for(const f of feed)f[1]+=el}
  if(!(match&&me.dead&&phase=='live'))fastFwd=false;

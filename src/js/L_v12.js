@@ -332,7 +332,8 @@ function renderCharacterSkins(){const wrap=$('charSkins');if(!wrap)return;const 
 const SKP={},skQ=[],BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 // <img> attributes for a skin picture: right away when it is ready, otherwise it fills in a moment later
 window.skImg=(g,k)=>{const key=g+'_'+k;if(SKP[key])return`src="${SKP[key]}"`;if(!skQ.includes(key)){skQ.push(key);if(skQ.length==1)HS3.before(skStep)}return`src="${BLANK}" data-sk="${key}"`};
-const skStep=()=>{const t=performance.now();while(skQ.length&&performance.now()-t<7){const key=skQ[0],[g,k]=key.split('_');let u=BLANK;try{u=skPrev(+g,+k)}catch(e){}skQ.shift();document.querySelectorAll(`img[data-sk="${key}"]`).forEach(i=>{i.src=u;i.removeAttribute('data-sk')})}if(skQ.length)HS3.before(skStep)};
+// not while you play: every picture has to be fetched back from the graphics card, and that costs a frame
+const skStep=()=>{if(started&&$('menu').style.display=='none'){setTimeout(()=>HS3.before(skStep),500);return}const t=performance.now();while(skQ.length&&performance.now()-t<7){/* the case that is being opened goes first */const w=document.querySelector('#csStrip img[data-sk]'),key=skQ.splice(Math.max(0,w?skQ.indexOf(w.dataset.sk):0),1)[0],[g,k]=key.split('_');let u=BLANK;try{u=skPrev(+g,+k)}catch(e){}document.querySelectorAll(`img[data-sk="${key}"]`).forEach(i=>{i.src=u;i.removeAttribute('data-sk')})}if(skQ.length)HS3.before(skStep)};
 const skPrev=(g,k)=>{const key=g+'_'+k;if(!SKP[key]){SKP[key]=renderGun(g,k?SKINS[k]:null).toDataURL();gl.viewport(0,0,cv.width,cv.height);gl.uniform1f(U.view,0)}return SKP[key]};
 gl.viewport(0,0,cv.width,cv.height);gl.uniform1f(U.view,0);
 

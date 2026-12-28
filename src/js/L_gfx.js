@@ -13,7 +13,7 @@ const chips=(id,t,l)=>`<div class="row"><label>${t}</label><span id="${id}">${l.
  end=i=>`<div class="row"><button class="sb" id="${i}rs">Reset this page</button><button class="sb peek" id="${i}pk">Hold to look</button></div>`;
 G.innerHTML=chips('gq','QUALITY',[['low','Low'],['medium','Medium'],['high','High'],['ultra','Ultra']])+'<p class="hint" id="gnow"></p>'+A.map(row).join('')+end('ga');L.innerHTML=B.map(row).join('')+end('gb');
 // "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x2D18) Direct3D11 vs_5_0 ps_5_0, D3D11)" is a bit much to read
-const chip=s=>/swiftshader|llvmpipe|basic render/i.test(s)?'none, the processor draws it (turn on hardware acceleration in the browser)':((/^ANGLE \([^,]*, *(?:ANGLE Metal Renderer: *)?(.*)\)$/.exec(s)||[])[1]||s).replace(/ *(\(0x|Direct3D|OpenGL|Vulkan|vs_|\/PCIe|, *(D3D|OpenGL|Unspecified|Version)).*$/i,'').replace(/^Mesa (DRI )?/,'').trim();
+const chip=s=>/swiftshader|llvmpipe|basic render/i.test(s)?'none, the processor draws it (turn on hardware acceleration in the browser)':((/^ANGLE \([^,]*, *(?:ANGLE Metal Renderer: *)?(.*)\)$/.exec(s.replace(/, or similar$/,''))||[])[1]||s).replace(/ *(\(0x|Direct3D|OpenGL|Vulkan|vs_|\/PCIe|, *(D3D|OpenGL|Unspecified|Version)).*$/i,'').replace(/^Mesa (DRI )?/,'').trim();
 const small=s=>/Windows/.test(navigator.userAgent)&&/intel|radeon(\(tm\))? graphics|vega/i.test(s)&&!/\barc\b/i.test(s);
 const show=()=>{const s=HS3.settings(),on=(id,v)=>$(id).querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v==String(v)));on('gq',s.quality);
  for(const[k,,o]of[...A,...B]){const e=$('g_'+k),v=s.now[k];if(Array.isArray(o[0]))on('g_'+k,v);else{e.value=v;e.nextElementSibling.textContent=v+'%'}}now()};
@@ -28,4 +28,6 @@ if(!get('hs_gfx'))V4.auto=q=>{put('hs_gauto',(window.HS_BUILD||'')+' '+q);show()
 // on these two pages the menu steps aside, so you can see what you change
 let live=null;const look=()=>{const v=!!(G.offsetParent||L.offsetParent);if(v!==live){live=v;M.toggleAttribute('data-live',v);if(v)show()}else if(v)now()};
 window.hsSubShown=(f=>function(){const r=f&&f.apply(this,arguments);setTimeout(look);return r})(window.hsSubShown);addEventListener('click',()=>setTimeout(look));setInterval(look,500);show();
+// Firefox and Zen cannot get the graphics ready in the background, so it all happens while the menu is open. Whoever starts faster than that waits here a moment, instead of again and again in the middle of a fight
+if(HS3.prep()<1){const w=document.createElement('div');w.id='prep';w.innerHTML='<b>GETTING THE GRAPHICS READY</b><i><u></u></i>';document.body.append(w);let t0=0;const t=setInterval(()=>{const k=HS3.prep(),n=performance.now(),on=started&&$('menu').style.display=='none'&&k<1;if(on&&!t0)t0=n;/* never longer than this, whatever the graphics chip is up to */V4.hold=window.hsPrep=on&&n-t0<20000;w.classList.toggle('on',window.hsPrep);w.lastChild.firstChild.style.width=k*100+'%';if(k>=1){clearInterval(t);w.remove()}},100)}
 window.hsGfx={show}})();
