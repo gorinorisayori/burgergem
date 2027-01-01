@@ -196,16 +196,18 @@ function think(e,dt){
   if(!e.watch||e.watchFor!=goal){const to=e.team=='CT'?SPOT.T[0]:SPOT.CT[0],p=path(e.x,e.z,...to);e.watch=p[Math.min(NC==1?11:5,p.length-1)]||to;e.watchFor=goal}
   if((e.glT=(e.glT||0)-dt)<0){const far=Math.random()<.35,w=far?18:4;e.glT=far?.5+Math.random()*.9:1.2+Math.random()*2.4;e.gl=[(Math.random()-.5)*w,(Math.random()-.5)*w]}turn(e,e.watch[0]+e.gl[0],e.watch[1]+e.gl[1],dt,3.6);e.held=1;
   /* nobody holds one corner for a whole round */if((e.mvT=(e.mvT??6+Math.random()*9)-dt)<0){e.mvT=7+Math.random()*10;if(!(bomb.on&&e.team=='CT')&&bomb.carrier!=e)e.hold=null}}}
+// what the real players on your team see shows on your radar too (bots do that in think)
+function hsSpot(e,dt){if(e.team!=me.team||(e.scan=(e.scan||0)-dt)>0)return;e.scan=.15;for(const p of everyone()){if(p==me||p.dead||p.team==e.team)continue;const dx=p.x-e.x,dz=p.z-e.z,d=Math.hypot(dx,dz);if(d<75&&-Math.sin(e.yaw)*dx-Math.cos(e.yaw)*dz>d*.1&&sees(e,p))p.spotted=2}}
 function botThink(dt){
  rocketStep(dt);
  if(!match)return;
- matchStep(dt);if(banner>0&&(banner-=dt)<=0)$('banner').textContent='';
+ HS3.attempt('round',()=>matchStep(dt));if(banner>0&&(banner-=dt)<=0)$('banner').textContent='';
  if(phase!='live')return;
  for(const t in intel)intel[t].t-=dt;
  const ts=alive('T');if(!execT&&(clock<75||bomb.carrier==me||ts.filter(p=>Math.hypot(p.x-stage[0],p.z-stage[1])<8).length>=Math.ceil(ts.length*.6))){execT=true;if(me.team=='T')say('Team: going '+plan+'!')}
  for(const e of Object.values(others)){
-  e.spotted=(e.spotted||0)-dt;if(e.dead)continue;if(!e.brain)resetBot(e);
-  think(e,dt);
+  e.spotted=(e.spotted||0)-dt;if(e.dead)continue;/* a friend plays for themselves: this brain is only for bots, or the host would aim, shoot and plant for them */if(!e.bot){hsSpot(e,dt);continue}if(!e.brain)resetBot(e);
+  HS3.attempt('bot',()=>think(e,dt),()=>resetBot(e));
   if(e.team==me.team&&e.vis&&e.vis!=me)e.vis.spotted=2;
   for(const o of Object.values(others)){if(o==e||o.dead)continue;const dx=e.x-o.x,dz=e.z-o.z,d=Math.hypot(dx,dz);if(d>0&&d<.9)walk(e,dx,dz,2,dt)}}}
 const matchPlain=startMatch;startMatch=()=>{matchPlain();newPlan()};

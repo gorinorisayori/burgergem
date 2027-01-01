@@ -68,7 +68,7 @@ void main(){vec4 t=texture2D(map,q);float a=t.a*al;if(a<.012)discard;vec3 n=text
   // shell casings
   this.L=[];this.SM=60;this.sh=[];this.sm=new T.InstancedMesh(new T.LatheGeometry([[.0,-.5],[1.12,-.5],[1.12,-.44],[.86,-.42],[1,-.36],[1,.2],[.78,.34],[.78,.5],[.62,.5],[.62,.1]].map(([a,b])=>new T.Vector2(a,b)),9),new T.MeshStandardMaterial({color:0xffffff,metalness:.85,roughness:.38,side:T.DoubleSide}),this.SM);this.sm.setColorAt(0,new T.Color(1,1,1));this.sm.count=0;this.sm.frustumCulled=false;scene.add(this.sm);this.all=scene.children.slice(n0)}
  // a short light in the world: position, colour, strength, seconds
- light(p,c,s,t){this.L.push({p:[...p],c,s,t,T:t});if(this.L.length>12)this.L.shift()}
+ light(p,c,s,t){if(!Number.isFinite(p[0]+p[1]+p[2]))return;this.L.push({p:[...p],c,s,t,T:t});if(this.L.length>12)this.L.shift()}
  clear(){this.P.length=0;this.L.length=0;this.sh.length=0;this.dm.count=0;this.di=0;this.near.clear();this.B.clear()}
  // the light at a point: [sky and lamps r g b, sun r g b]. amb: set by engine.js
  at(p){const k=Math.round(p[0])*4096+Math.round(p[2])+Math.round(p[1])/64;let l=this.near.get(k);if(!l){if(this.near.size>400)this.near.clear();this.near.set(k,l=this.amb?this.amb(p):[.6,.6,.6,.4,.4,.4])}return l}

@@ -9,6 +9,7 @@ const V3=T.Vector3;
 const NOFINE=/^(glow|glass|decal|shade|water|art.*)$/;
 class Geo{constructor(){this.p=[];this.n=[];this.u=[];this.c=[];this.i=[];/* stretches that work out their light in a special way: [from, to, how] */this.ins=null}
  get count(){return this.p.length/3}}
+const NONE=[];// nothing stands at a place that is not one
 export class WorldBuilder{
  constructor(no,theme,B,half,look){this.no=no;this.theme=theme;this.half=half;this.L=look||lookOf(no,theme);this.g={};this.lamps=[];this.late=[];this.pits=[];this.regs=new Map();
   this.B=B.map(b=>({x:b[0],z:b[1],w:b[2],d:b[3],h:b[4],kind:b[5],base:b[6]||0,x7:b[7],a:[b[0]-b[2]/2,0,b[1]-b[3]/2],b:[b[0]+b[2]/2,b[4],b[1]+b[3]/2]}));
@@ -21,7 +22,7 @@ export class WorldBuilder{
  ci(v){return Math.max(0,Math.min(this.N-1,Math.floor((v+this.O)/this.C)))}
  // ground height (0 on flat maps, or where there is no room)
  floor(x,z){const F=this.F;if(!F)return 0;const i=Math.floor(x/F.q)+F.o,j=Math.floor(z/F.q)+F.o;if(!(i>=0&&j>=0&&i<F.M&&j<F.M))return 0;const n=F.id[j*F.M+i];if(n<0)return 0;const r=F.R[n];if(!r.a)return r.h;const t=r.a==1?(x-r.x0)/(r.x1-r.x0):(z-r.z0)/(r.z1-r.z0);return r.h+(r.e-r.h)*Math.max(0,Math.min(1,t))}
- near(x,z){return this.cells[this.ci(z)*this.N+this.ci(x)]}
+ near(x,z){return this.cells[this.ci(z)*this.N+this.ci(x)]||NONE}
  G(m){if(this.fn>0&&!NOFINE.test(m))m+='~';return this.g[m]||(this.g[m]=new Geo())}
  // thin bars, slats, bolts: kept apart ("steel~"), so they can be left out far away and in the wide shadow picture
  fine(f){const o=this.fn;if(o!==-1)this.fn=1;f();this.fn=o}

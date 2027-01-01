@@ -421,33 +421,34 @@ document.addEventListener('pointerlockchange',()=>{const on=document.pointerLock
 let last=performance.now(),net=0;
 // a solo match stands still while the menu is open; an online one has to go on for the others
 const hsPaused=()=>started&&!(onlinePlay&&hsRoomJoined)&&(!!window.hsPrep||$('menu').style.display!='none');
-function frame(now){if(window.HS_DEV_BUILD){money=Infinity;wallet=Infinity}const el=now-last,paused=hsPaused(),real=Math.min(.03,el/1000),dt=paused?0:real;last=now;
+// every part of a frame runs on its own: if one of them trips, the rest still goes on and the game never stands still
+let hsRan=0;
+function frame(now){hsRan++;const part=HS3.attempt;if(window.HS_DEV_BUILD){money=Infinity;wallet=Infinity}const el=now-last,paused=hsPaused(),real=Math.min(.03,el/1000),dt=paused?0:real;last=now;
  if(paused){spotGrace+=el;lastShot+=el/1000;window.__bh=(window.__bh||0)+el;for(const f of feed)f[1]+=el}
  if(!(match&&me.dead&&phase=='live'))fastFwd=false;
  if(started&&!paused&&(ws||active())){
-  cool-=dt;if(reload>0){reload-=dt;if(reload<=0)hsReloadDone()}
-  if(me.dead){me.dead-=dt;if(me.dead<=0)spawn()}else if(phase!='freeze'){if(!acting())move(dt);if(mouse||window.hsBurst&&hsBurst())shoot()}
-  me.yaw+=((keys.ArrowLeft?1:0)-(keys.ArrowRight?1:0))*2.5*dt;me.pit+=((keys.ArrowUp?1:0)-(keys.ArrowDown?1:0))*1.5*dt;
+  part('you',()=>{cool-=dt;if(reload>0){reload-=dt;if(reload<=0)hsReloadDone()}
+   if(me.dead){me.dead-=dt;if(me.dead<=0)spawn()}else if(phase!='freeze'){if(!acting())move(dt);if(mouse||window.hsBurst&&hsBurst())shoot()}
+   me.yaw+=((keys.ArrowLeft?1:0)-(keys.ArrowRight?1:0))*2.5*dt;me.pit+=((keys.ArrowUp?1:0)-(keys.ArrowDown?1:0))*1.5*dt});
   const simSteps=fastFwd&&!onlinePlay?4:1;
-  for(let s=0;s<simSteps;s++){if(window.hsNetClient&&hsNetClient())clientStep(dt);else botThink(dt);nadeStep(dt)}}
- if(window.hsNetTick)hsNetTick(dt);
+  for(let s=0;s<simSteps;s++){part('bots',()=>{if(window.hsNetClient&&hsNetClient())clientStep(dt);else botThink(dt)});part('grenades',()=>nadeStep(dt),()=>{flying.length=0})}}
+ if(window.hsNetTick)part('net',()=>hsNetTick(dt));
  const sniperScope=inScope();$('adsDot').style.display='none';
  adsLerp+=((scope&&!SCOPED(me.w)&&me.w?1:0)-adsLerp)*Math.min(1,dt*14);
- const spec=match&&me.dead&&hsSpec();
- drawBodies(dt);const speed=Math.hypot(me.vx,me.vz);
- if(started&&me.ground&&speed>3.4&&!walkKey&&me.crouch<.5&&!me.dead&&(step-=dt)<0){step=.32;footStep(me.crouch,speed)}
+ part('steps',()=>{drawBodies(dt);const speed=Math.hypot(me.vx,me.vz);
+  if(started&&me.ground&&speed>3.4&&!walkKey&&me.crouch<.5&&!me.dead&&(step-=dt)<0){step=.32;footStep(me.crouch,speed)}});
  kick=Math.max(0,kick-dt*8);flash-=dt;hurt=Math.max(0,hurt-dt);if(inspectWeapon!==me.w)inspectT=0;if(inspectT>0)inspectT=Math.max(0,inspectT-dt);
- hsStep(dt);hsRender(real,now,spec,sniperScope&&!me.dead);
- const w=W[me.w],X=$('x');
- X.style.display=me.dead||sniperScope?'none':'block';
- const crouchGap=1-me.crouch*.45;
- const adsGap=1-adsLerp*.45;$('x').style.visibility=adsLerp>.35?'hidden':'';
- X.style.setProperty('--g',hsCross().toFixed(1)+'px');
- $('hurt').style.opacity=hurt;$('scope').style.display=sniperScope&&!me.dead?'block':'none';
- feedback(dt);
- $('buy').style.display=buying?'block':'none';document.body.dataset.buying=buying?'1':'0';
- if(window.v12){if(buying)buyRender();else buyCol=-1}
- if(started)radarFrame(now);
- if(match)matchHud();else $('score').textContent=[{...me,name:name+' (you)'},...Object.values(others)].sort((a,b)=>b.k-a.k).map(p=>`${p.name}  ${p.k} / ${p.d}`).join('\n');
- feed=feed.filter(f=>f[1]>now).slice(-5);if(window.hsFeed&&started)hsFeed(feed);else $('feed').textContent=feed.map(f=>f[0]).join('\n');
- requestAnimationFrame(frame)}
+ part('gun',()=>hsStep(dt));part('picture',()=>hsRender(real,now,match&&me.dead&&hsSpec(),sniperScope&&!me.dead));
+ part('screen',()=>{const X=$('x');
+  X.style.display=me.dead||sniperScope?'none':'block';
+  $('x').style.visibility=adsLerp>.35?'hidden':'';
+  X.style.setProperty('--g',hsCross().toFixed(1)+'px');
+  $('hurt').style.opacity=hurt;$('scope').style.display=sniperScope&&!me.dead?'block':'none'});
+ part('feedback',()=>feedback(dt));
+ part('shop',()=>{$('buy').style.display=buying?'block':'none';document.body.dataset.buying=buying?'1':'0';
+  if(window.v12){if(buying)buyRender();else buyCol=-1}});
+ if(started)part('radar',()=>radarFrame(now));
+ part('numbers',()=>{if(match)matchHud();else $('score').textContent=[{...me,name:name+' (you)'},...Object.values(others)].sort((a,b)=>b.k-a.k).map(p=>`${p.name}  ${p.k} / ${p.d}`).join('\n')});
+ part('feed',()=>{feed=feed.filter(f=>f[1]>now).slice(-5);if(window.hsFeed&&started)hsFeed(feed);else $('feed').textContent=feed.map(f=>f[0]).join('\n')})}
+// asks for the next picture first, so nothing that goes wrong in this one can stop the game. if something that wraps the frame trips before the frame itself had its turn, it gets it here
+const hsBase=frame;function hsRun(now){requestAnimationFrame(hsRun);const n=hsRan;HS3.attempt('frame',()=>frame(now));if(hsRan==n)HS3.attempt('frame',()=>hsBase(now))}
